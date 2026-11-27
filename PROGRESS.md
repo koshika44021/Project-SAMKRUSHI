@@ -81,8 +81,8 @@ Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013.
 - [x] 5.2 pgTAP `010_customer_browse.test.sql` + role matrix + security baseline allowlist (categories public): serviceability results, one default address, ownership, archive, role trigger (phone only), role matrix rows.
 - [x] 5.3 Shared contracts `customer.ts`, `cart.ts` (+ tests); `get-catalog` gains `q`, `productIds`, pagination: app config, serviceability, slots, address, profile, cart line + `revalidateCart` (pure, tested).
 - [x] 5.4 Edge Functions (+ `tests/integration/src/customer.test.ts`, real phone OTP sign-in): `get-app-config`, `get-serviceability`, `get-delivery-slots`, `save-address`, `archive-address` (+ integration tests). Local phone auth with `[auth.sms.test_otp]`.
-- [ ] 5.5 Mobile plumbing (no screens): Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
-- [ ] 5.6 **UI checkpoint**: send the screen inventory to the user; wait.
+- [x] 5.5 Mobile plumbing (no screens) — `apps/mobile/src/lib` (env, chunked secure session storage, Supabase client, API client), `src/store` (cart, location), `src/features/data` (query client, hooks, phone auth); 13 unit tests: Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
+- [ ] 5.6 **UI checkpoint — WAITING FOR THE USER (2026-11-27).** Inventory sent: `docs/ui/phase5-screen-inventory.md`. Do not build screens until the user provides designs or says to proceed.
 - [ ] 5.7 Screens (after the user's designs): splash/init, serviceability, home, category, search, product detail, cart (+ post-login revalidation), phone sign-in + OTP, profile, addresses list/form.
 - [ ] 5.8 Tests (component + E2E where feasible), Android debug build, docs, tracker, commit.
 
@@ -99,7 +99,8 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. Phase 5: 5.1–5.4 done (pgTAP 1171, integration 32). Next: 5.5 mobile plumbing (no screens), then the 5.6 UI checkpoint.
+1. Phase 5 is **paused at the 5.6 UI checkpoint**: waiting for the user's screen designs (`docs/ui/phase5-screen-inventory.md`). Then 5.7 screens and 5.8 tests/Android build.
+   - Still to verify in 5.8: a local Android debug build with the new native modules (expo-secure-store, async-storage).
 2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
 

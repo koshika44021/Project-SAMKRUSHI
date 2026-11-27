@@ -112,6 +112,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-router',
       'expo-dev-client',
       './plugins/with-short-cxx-dir.js',
+      'expo-secure-store',
       [
         'expo-splash-screen',
         {
