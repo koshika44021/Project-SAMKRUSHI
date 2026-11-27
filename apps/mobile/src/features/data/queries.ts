@@ -1,0 +1,266 @@
+import {
+  ADDRESS_COLUMNS,
+  type Address,
+  addressFromRow,
+  appConfigDataSchema,
+  archiveAddressRequestSchema,
+  type CatalogSku,
+  catalogResponseDataSchema,
+  deliverySlotsDataSchema,
+  profileSchema,
+  type ProfileUpdate,
+  profileUpdateSchema,
+  readAppConfig,
+  revalidateCart,
+  type SaveAddressRequest,
+  saveAddressDataSchema,
+  serviceabilityDataSchema,
+} from '@samkrushi/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import { apiGet, apiPost } from '@/lib/api';
+import { accessToken, supabase } from '@/lib/supabase';
+import { useCartStore } from '@/store/cart-store';
+
+/**
+ * Data hooks for Phase 5 screens. Everything here reads backend-owned data
+ * (ANDROID §5.1); screens only render it. Query keys include every input, so
+ * a stale search response can never replace the result of a newer query.
+ */
+export const queryKeys = {
+  appConfig: ['app-config'] as const,
+  serviceability: (pin: string) => ['serviceability', pin] as const,
+  slots: (zoneId: string) => ['slots', zoneId] as const,
+  categories: ['categories'] as const,
+  catalog: (input: CatalogInput) => ['catalog', input] as const,
+  product: (productId: string, businessDate: string, zoneId?: string) =>
+    ['product', productId, businessDate, zoneId ?? null] as const,
+  profile: ['profile'] as const,
+  addresses: ['addresses'] as const,
+  cartRevalidation: (date: string, ids: string[]) => ['cart-revalidation', date, ids] as const,
+};
+
+export function useAppConfig() {
+  return useQuery({
+    queryKey: queryKeys.appConfig,
+    queryFn: async ({ signal }) => {
+      const data = await apiGet('get-app-config', appConfigDataSchema, {}, { signal });
+      return { ...data, config: readAppConfig(data.settings) };
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useServiceability(pin: string | null) {
+  return useQuery({
+    queryKey: queryKeys.serviceability(pin ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet('get-serviceability', serviceabilityDataSchema, { pin: pin ?? '' }, { signal }),
+    enabled: Boolean(pin),
+    staleTime: 60_000,
+  });
+}
+
+export function useDeliverySlots(zoneId: string | null, days = 7) {
+  return useQuery({
+    queryKey: queryKeys.slots(zoneId ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet(
+        'get-delivery-slots',
+        deliverySlotsDataSchema,
+        { zoneId: zoneId ?? '', days: String(days) },
+        { signal },
+      ),
+    enabled: Boolean(zoneId),
+  });
+}
+
+const categoryRowSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  display_order: z.int(),
+});
+
+/** Category list: RLS-direct, active rows only (master §7). */
+export function useCategories() {
+  return useQuery({
+    queryKey: queryKeys.categories,
+    queryFn: async () => {
+      const { data, error } = await supabase()
+        .from('categories')
+        .select('id, code, name, display_order')
+        .order('display_order')
+        .order('name');
+      if (error) throw error;
+      return z.array(categoryRowSchema).parse(data);
+    },
+    staleTime: 10 * 60_000,
+  });
+}
+
+export interface CatalogInput {
+  businessDate: string;
+  zoneId?: string | undefined;
+  categoryCode?: string | undefined;
+  q?: string | undefined;
+  page?: number;
+  pageSize?: number;
+}
+
+export function useCatalog(input: CatalogInput | null) {
+  return useQuery({
+    queryKey: queryKeys.catalog(input ?? { businessDate: '' }),
+    queryFn: ({ signal }) =>
+      apiGet(
+        'get-catalog',
+        catalogResponseDataSchema,
+        {
+          businessDate: input?.businessDate,
+          zoneId: input?.zoneId,
+          categoryCode: input?.categoryCode,
+          q: input?.q?.trim() || undefined,
+          page: String(input?.page ?? 1),
+          pageSize: String(input?.pageSize ?? 50),
+        },
+        { signal },
+      ),
+    enabled: Boolean(input?.businessDate),
+    placeholderData: keepPreviousData,
+  });
+}
+
+const productDetailDataSchema = z.object({
+  businessDate: z.string(),
+  product: catalogResponseDataSchema.shape.products.element,
+});
+
+export function useProductDetail(
+  productId: string | null,
+  businessDate: string | null,
+  zoneId?: string,
+) {
+  return useQuery({
+    queryKey: queryKeys.product(productId ?? '', businessDate ?? '', zoneId),
+    queryFn: ({ signal }) =>
+      apiGet(
+        'get-product-detail',
+        productDetailDataSchema,
+        { productId: productId ?? '', businessDate: businessDate ?? '', zoneId },
+        { signal },
+      ),
+    enabled: Boolean(productId && businessDate),
+  });
+}
+
+/**
+ * Cart revalidation (master §13.4): reads the CURRENT SKUs for the cart's
+ * products for the delivery date (including unavailable ones) and flags each
+ * line. Lines are never changed or dropped here.
+ */
+export function useCartRevalidation(businessDate: string | null, zoneId?: string) {
+  const lines = useCartStore((state) => state.cart.lines);
+  const productIds = [...new Set(lines.map((line) => line.productId))].sort();
+  return useQuery({
+    queryKey: queryKeys.cartRevalidation(businessDate ?? '', productIds),
+    queryFn: async ({ signal }) => {
+      const data = await apiGet(
+        'get-catalog',
+        catalogResponseDataSchema,
+        {
+          businessDate: businessDate ?? '',
+          zoneId,
+          includeUnavailable: 'true',
+          productIds: productIds.join(','),
+          pageSize: '100',
+        },
+        { signal },
+      );
+      const skus = new Map<string, CatalogSku>();
+      for (const product of data.products) for (const sku of product.skus) skus.set(sku.skuId, sku);
+      return skus;
+    },
+    enabled: Boolean(businessDate) && productIds.length > 0,
+    // Recomputed on every quantity change without refetching.
+    select: (skus) => revalidateCart(lines, skus),
+    staleTime: 0,
+  });
+}
+
+// ----------------------------------------------------------- customer data
+export function useProfile(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.profile,
+    queryFn: async () => {
+      const { data: auth } = await supabase().auth.getUser();
+      const { data, error } = await supabase()
+        .from('profiles')
+        .select('full_name, email, phone_e164')
+        .eq('id', auth.user?.id ?? '')
+        .maybeSingle();
+      if (error) throw error;
+      return profileSchema.parse({
+        fullName: data?.full_name ?? null,
+        email: data?.email ?? null,
+        phone: data?.phone_e164 ?? null,
+      });
+    },
+    enabled,
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: unknown) => {
+      const value: ProfileUpdate = profileUpdateSchema.parse(input);
+      const { data, error } = await supabase().rpc('customer_update_profile', {
+        p_full_name: value.fullName,
+        p_email: value.email ?? null,
+      });
+      if (error) throw error;
+      return profileSchema.parse(data);
+    },
+    onSuccess: (profile) => queryClient.setQueryData(queryKeys.profile, profile),
+  });
+}
+
+/** Own non-archived addresses, RLS-direct (master §7). */
+export function useAddresses(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.addresses,
+    queryFn: async (): Promise<Address[]> => {
+      const { data, error } = await supabase()
+        .from('customer_addresses')
+        .select(ADDRESS_COLUMNS)
+        .order('is_default', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((row) => addressFromRow(row as Record<string, unknown>));
+    },
+    enabled,
+  });
+}
+
+export function useSaveAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: SaveAddressRequest) =>
+      apiPost('save-address', saveAddressDataSchema, request, { token: await accessToken() }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.addresses }),
+  });
+}
+
+export function useArchiveAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { addressId: string; expectedVersion: number }) =>
+      apiPost(
+        'archive-address',
+        z.object({ id: z.uuid(), archived: z.literal(true) }),
+        archiveAddressRequestSchema.parse(input),
+        { token: await accessToken() },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.addresses }),
+  });
+}
