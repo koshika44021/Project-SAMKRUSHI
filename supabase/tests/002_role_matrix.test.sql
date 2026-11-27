@@ -82,6 +82,16 @@ insert into public.product_recall_batches (recall_id, batch_id)
   values ('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000b5');
 insert into public.operations_exceptions (exception_type, product_id) values ('supply_shortfall', '00000000-0000-0000-0000-0000000000a2');
 
+-- Phase 5 fixtures: one test zone, PIN, slot and a customer address.
+insert into public.service_zones (id, code, name, is_test) values ('00000000-0000-0000-0000-0000000000d1', 'RM-ZONE', 'RM test zone', true);
+insert into public.zone_pin_codes (pin_code, zone_id) values ('999801', '00000000-0000-0000-0000-0000000000d1');
+insert into public.delivery_slots (zone_id, slot_date, starts_at, ends_at, cutoff_at, capacity)
+  values ('00000000-0000-0000-0000-0000000000d1', public.current_business_date() + 1, '06:00', '08:00', now() + interval '1 day', 10);
+insert into public.customer_addresses (user_id, recipient_name, contact_phone, line1, locality, city, state, pin_code, serviceability, zone_id, is_default)
+  select user_id, 'RM Customer', '+919900001111', 'RM line one', 'RM Locality', 'RM City', 'RM State', '999801', 'serviceable',
+         '00000000-0000-0000-0000-0000000000d1', true
+  from actors where label = 'customer';
+
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
 create temporary table expected (tbl text, label text, visible boolean);
@@ -93,7 +103,8 @@ from (values
   ('suppliers',                   '{super_admin,operations_admin,finance_admin,viewer}'::text[]),
   ('farmer_profiles',             '{super_admin,operations_admin,finance_admin,viewer}'),
   ('supplier_contacts',           '{super_admin,operations_admin,finance_admin}'),
-  ('categories',                  '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
+  -- Public category list (master §7): active rows for everyone, incl. anon.
+  ('categories',                  '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,rider,viewer,customer,inactive_ops,staff_no_role,anon}'),
   ('products',                    '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
   ('product_skus',                '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
   ('product_images',              '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
@@ -117,6 +128,11 @@ from (values
   ('product_recalls',             '{super_admin,operations_admin,finance_admin}'),
   ('product_recall_batches',      '{super_admin,operations_admin,finance_admin}'),
   ('operations_exceptions',       '{super_admin,operations_admin,finance_admin}'),
+  -- Phase 5 (ADR-0013): zones/PINs/slots for super/ops/dispatch; addresses own rows only.
+  ('service_zones',               '{super_admin,operations_admin,dispatch_admin}'),
+  ('zone_pin_codes',              '{super_admin,operations_admin,dispatch_admin}'),
+  ('delivery_slots',              '{super_admin,operations_admin,dispatch_admin}'),
+  ('customer_addresses',          '{customer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -195,7 +211,13 @@ cross join (values
   ($$update public.product_batches set status = 'active'$$),
   ($$update public.inventory_reservations set status = 'active'$$),
   ($$update public.operations_exceptions set status = 'resolved'$$),
-  ($$delete from public.goods_receipt_lines$$)
+  ($$delete from public.goods_receipt_lines$$),
+  ($$insert into public.service_zones (code, name) values ('X-ZONE', 'X')$$),
+  ($$update public.zone_pin_codes set is_active = false$$),
+  ($$update public.delivery_slots set capacity = 0$$),
+  ($$update public.customer_addresses set line1 = 'Hacked'$$),
+  ($$insert into public.customer_addresses (user_id, recipient_name, contact_phone, line1, locality, city, state, pin_code, serviceability) values (auth.uid(), 'X', '+919900002222', 'X line', 'X loc', 'X city', 'X st', '999801', 'not_serviceable')$$),
+  ($$update public.categories set name = 'Hacked'$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text
