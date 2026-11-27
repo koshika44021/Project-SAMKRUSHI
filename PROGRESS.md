@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-11-26 · **Current phase:** 4 — Procurement & inventory **done**. Phase 5 (customer browse and cart) **awaits user approval**
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-11-26 · **Current phase:** 5 — Customer browse and cart (**in progress**, approved by user 2026-11-27)
 
 ## Phase status (master spec §10)
 
@@ -71,20 +71,36 @@ Scope: master §10 Phase 3, WEB_ADMIN §1.1 MVP deliverables and §19 MVP accept
 - [x] 4.6 Integration (`tests/integration/src/inventory.test.ts`) + E2E (`apps/admin-web/e2e/inventory.spec.ts`) (PO → receipt → batch → availability; rejection; hold; recall).
 - [x] 4.7 Docs: `docs/api-contracts/inventory-rpcs.md`, `docs/runbooks/inventory.md`, ADR index; tracker; commit.
 
+## Phase 5 checklist
+
+Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013. Decisions 21–25 approved 2026-11-27.
+
+> **UI checkpoint (user instruction, 2026-11-27):** the user drafts the UI designs. **Before building any screen, stop and send the user a screen inventory** (purpose, data, actions, empty/loading/error states) and wait for their designs or go-ahead. Backend and non-visual app plumbing may proceed.
+
+- [x] 5.1 Migration `20261127090000_customer_browse.sql` + seed `002_dev_customer.sql` + local phone auth (config.toml test OTPs, placeholder SMS provider): `service_zones`, `zone_pin_codes`, `delivery_slots`, `customer_addresses`, phone sign-up → profile + `customer` role trigger, `customer_update_profile`, profile column grants, customer-visible settings; RLS, audit, grants. Dev seed: DEV Zone, test PINs, synthetic slots, DEV contacts.
+- [x] 5.2 pgTAP `010_customer_browse.test.sql` + role matrix + security baseline allowlist (categories public): serviceability results, one default address, ownership, archive, role trigger (phone only), role matrix rows.
+- [ ] 5.3 Shared contracts: app config, serviceability, slots, address, profile, cart line + `revalidateCart` (pure, tested).
+- [ ] 5.4 Edge Functions: `get-app-config`, `get-serviceability`, `get-delivery-slots`, `save-address`, `archive-address` (+ integration tests). Local phone auth with `[auth.sms.test_otp]`.
+- [ ] 5.5 Mobile plumbing (no screens): Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
+- [ ] 5.6 **UI checkpoint**: send the screen inventory to the user; wait.
+- [ ] 5.7 Screens (after the user's designs): splash/init, serviceability, home, category, search, product detail, cart (+ post-login revalidation), phone sign-in + OTP, profile, addresses list/form.
+- [ ] 5.8 Tests (component + E2E where feasible), Android debug build, docs, tracker, commit.
+
 ## In progress / partially done
 
 Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 - The local gateway adds `Access-Control-Allow-Origin: *` to functions. Verify CORS on the hosted project.
 - Supabase-js `.select('*')` on `farmer_profiles` / `supply_confirmations` / `goods_receipt_lines` fails by design (column grants hide private keys). Always list columns.
+- Local phone sign-in: test numbers `+919999900001`–`03`, code `123456` (config.toml). Other numbers fail (placeholder SMS provider, nothing sent).
 - Tests: `SEED-VEG-02` is reserved for inventory tests (posted stock counts for every date). Inventory tests assert relative ATP and recall their batch at the end.
 - `db lint` reports one `warning extra`: the unused `p_zone_id` in `private.product_availability_core`. It has been unused since Phase 1 on purpose; zone validation comes in Phase 5.
 - Scheduling of `sweep-orphan-objects` on the hosted project (pg_cron + pg_net, with `CRON_SECRET`) is a deploy step (see `docs/runbooks/storage.md`).
 
 ## Next actions
 
-1. **Wait for user approval of Phase 5** (customer browse and cart on mobile, master §10). Do not start it before approval.
-2. Founder confirmations still open: document number formats (`SAM-PO-`, `SAM-GRN-`, `SAM-B-`, `SAM-RC-` are dev defaults), and the hosted payment domain (Phase 6).
+1. Phase 5: 5.1–5.2 done (pgTAP 1171 PASS). Next: 5.3 shared contracts, 5.4 Edge Functions. Remember the UI checkpoint at 5.6.
+2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
 
 ## Environment notes (Windows dev machine)

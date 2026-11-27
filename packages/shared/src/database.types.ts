@@ -120,6 +120,147 @@ export type Database = {
         };
         Relationships: [];
       };
+      customer_addresses: {
+        Row: {
+          archived_at: string | null;
+          city: string;
+          contact_phone: string;
+          created_at: string;
+          id: string;
+          is_default: boolean;
+          label: Database['public']['Enums']['address_label'];
+          landmark: string | null;
+          latitude: number | null;
+          line1: string;
+          line2: string | null;
+          locality: string;
+          longitude: number | null;
+          pin_code: string;
+          recipient_name: string;
+          serviceability: Database['public']['Enums']['serviceability_result'];
+          serviceability_checked_at: string;
+          state: string;
+          updated_at: string;
+          user_id: string;
+          version: number;
+          zone_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          city: string;
+          contact_phone: string;
+          created_at?: string;
+          id?: string;
+          is_default?: boolean;
+          label?: Database['public']['Enums']['address_label'];
+          landmark?: string | null;
+          latitude?: number | null;
+          line1: string;
+          line2?: string | null;
+          locality: string;
+          longitude?: number | null;
+          pin_code: string;
+          recipient_name: string;
+          serviceability: Database['public']['Enums']['serviceability_result'];
+          serviceability_checked_at?: string;
+          state: string;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+          zone_id?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          city?: string;
+          contact_phone?: string;
+          created_at?: string;
+          id?: string;
+          is_default?: boolean;
+          label?: Database['public']['Enums']['address_label'];
+          landmark?: string | null;
+          latitude?: number | null;
+          line1?: string;
+          line2?: string | null;
+          locality?: string;
+          longitude?: number | null;
+          pin_code?: string;
+          recipient_name?: string;
+          serviceability?: Database['public']['Enums']['serviceability_result'];
+          serviceability_checked_at?: string;
+          state?: string;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+          zone_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'customer_addresses_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      delivery_slots: {
+        Row: {
+          capacity: number;
+          created_at: string;
+          created_by: string | null;
+          cutoff_at: string;
+          ends_at: string;
+          id: string;
+          slot_date: string;
+          starts_at: string;
+          status: Database['public']['Enums']['delivery_slot_status'];
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity: number;
+          created_at?: string;
+          created_by?: string | null;
+          cutoff_at: string;
+          ends_at: string;
+          id?: string;
+          slot_date: string;
+          starts_at: string;
+          status?: Database['public']['Enums']['delivery_slot_status'];
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          zone_id: string;
+        };
+        Update: {
+          capacity?: number;
+          created_at?: string;
+          created_by?: string | null;
+          cutoff_at?: string;
+          ends_at?: string;
+          id?: string;
+          slot_date?: string;
+          starts_at?: string;
+          status?: Database['public']['Enums']['delivery_slot_status'];
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_slots_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       farmer_profiles: {
         Row: {
           created_at: string;
@@ -1096,6 +1237,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      service_zones: {
+        Row: {
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_test: boolean;
+          name: string;
+          status: Database['public']['Enums']['service_zone_status'];
+          suspension_message: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_test?: boolean;
+          name: string;
+          status?: Database['public']['Enums']['service_zone_status'];
+          suspension_message?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_test?: boolean;
+          name?: string;
+          status?: Database['public']['Enums']['service_zone_status'];
+          suspension_message?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
       sku_price_history: {
         Row: {
           changed_by: string | null;
@@ -1482,6 +1666,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      zone_pin_codes: {
+        Row: {
+          created_at: string;
+          is_active: boolean;
+          pin_code: string;
+          updated_at: string;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          is_active?: boolean;
+          pin_code: string;
+          updated_at?: string;
+          zone_id: string;
+        };
+        Update: {
+          created_at?: string;
+          is_active?: boolean;
+          pin_code?: string;
+          updated_at?: string;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'zone_pin_codes_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1792,8 +2009,42 @@ export type Database = {
         Returns: number;
       };
       current_business_date: { Args: Record<PropertyKey, never>; Returns: string };
+      customer_archive_address: {
+        Args: { p_address_id: string; p_expected_version: number; p_request_id?: string };
+        Returns: Json;
+      };
+      customer_save_address: {
+        Args: {
+          p_address_id: string;
+          p_city: string;
+          p_contact_phone: string;
+          p_expected_version: number;
+          p_label: Database['public']['Enums']['address_label'];
+          p_landmark: string;
+          p_line1: string;
+          p_line2: string;
+          p_locality: string;
+          p_make_default?: boolean;
+          p_pin_code: string;
+          p_recipient_name: string;
+          p_request_id?: string;
+          p_state: string;
+        };
+        Returns: Json;
+      };
+      customer_set_default_address: {
+        Args: { p_address_id: string; p_request_id?: string };
+        Returns: Json;
+      };
+      customer_update_profile: { Args: { p_email?: string; p_full_name: string }; Returns: Json };
       dashboard_overview: { Args: { p_business_date: string }; Returns: Json };
       dashboard_procurement_widgets: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_customer_app_config: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_delivery_slots: {
+        Args: { p_days?: number; p_from?: string; p_zone_id: string };
+        Returns: Json;
+      };
+      get_serviceability: { Args: { p_pin: string }; Returns: Json };
       my_access: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1864,6 +2115,7 @@ export type Database = {
       };
     };
     Enums: {
+      address_label: 'home' | 'work' | 'other';
       app_role:
         | 'customer'
         | 'super_admin'
@@ -1874,6 +2126,7 @@ export type Database = {
         | 'rider'
         | 'viewer';
       batch_status: 'active' | 'on_hold' | 'recalled' | 'depleted';
+      delivery_slot_status: 'open' | 'closed';
       goods_receipt_status: 'draft' | 'posted' | 'cancelled';
       inventory_movement_type:
         | 'receipt'
@@ -1893,6 +2146,8 @@ export type Database = {
       policy_type: 'substitution' | 'cancellation' | 'refund' | 'delivery' | 'privacy' | 'terms';
       purchase_order_status: 'draft' | 'sent' | 'partially_received' | 'received' | 'cancelled';
       reservation_status: 'active' | 'consumed' | 'released' | 'expired';
+      service_zone_status: 'active' | 'suspended' | 'inactive';
+      serviceability_result: 'serviceable' | 'suspended' | 'not_serviceable' | 'invalid_pin';
       supplier_contact_type: 'primary' | 'secondary' | 'authorized';
       supplier_status: 'pending_verification' | 'active' | 'suspended' | 'inactive';
       supplier_type: 'farmer' | 'fpo' | 'aggregator' | 'approved_source' | 'other';
@@ -2009,6 +2264,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      address_label: ['home', 'work', 'other'],
       app_role: [
         'customer',
         'super_admin',
@@ -2020,6 +2276,7 @@ export const Constants = {
         'viewer',
       ],
       batch_status: ['active', 'on_hold', 'recalled', 'depleted'],
+      delivery_slot_status: ['open', 'closed'],
       goods_receipt_status: ['draft', 'posted', 'cancelled'],
       inventory_movement_type: [
         'receipt',
@@ -2043,6 +2300,8 @@ export const Constants = {
       policy_type: ['substitution', 'cancellation', 'refund', 'delivery', 'privacy', 'terms'],
       purchase_order_status: ['draft', 'sent', 'partially_received', 'received', 'cancelled'],
       reservation_status: ['active', 'consumed', 'released', 'expired'],
+      service_zone_status: ['active', 'suspended', 'inactive'],
+      serviceability_result: ['serviceable', 'suspended', 'not_serviceable', 'invalid_pin'],
       supplier_contact_type: ['primary', 'secondary', 'authorized'],
       supplier_status: ['pending_verification', 'active', 'suspended', 'inactive'],
       supplier_type: ['farmer', 'fpo', 'aggregator', 'approved_source', 'other'],

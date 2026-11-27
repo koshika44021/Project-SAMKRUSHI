@@ -280,7 +280,9 @@ otp_expiry = 3600
 [auth.sms]
 # Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
 # To block new signups only, set enable_signup = false under [auth] instead.
-enabled = false
+# Customer phone OTP (ADR-0013). LOCAL ONLY: no SMS provider is configured, so
+# only the test numbers below can sign in. Provider + DLT are chosen before launch.
+enabled = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Template for sending OTP to users
@@ -290,8 +292,11 @@ max_frequency = "5s"
 
 # Use pre-defined map of phone number to OTP for testing.
 # Keys are the phone number with country code and without the + prefix.
-# [auth.sms.test_otp]
-# 14152127777 = "123456"
+# DEV-only synthetic numbers (+91 99999 000xx) with fixed test codes.
+[auth.sms.test_otp]
+919999900001 = "123456"
+919999900002 = "123456"
+919999900003 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -312,11 +317,15 @@ max_frequency = "5s"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+# LOCAL PLACEHOLDER ONLY (ADR-0013): Auth disables phone login unless some SMS
+# provider is enabled. These values are fake, no account exists, and nothing is
+# ever sent: only the [auth.sms.test_otp] numbers above can sign in locally.
+# The real provider (and DLT registration) is a founder decision before launch.
+enabled = true
+account_sid = "DEV-NOT-A-REAL-ACCOUNT"
+message_service_sid = "DEV-NOT-A-REAL-SERVICE"
+# DO NOT commit a real Twilio auth token to git. Use environment variable substitution instead:
+auth_token = "DEV-NOT-A-REAL-TOKEN"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

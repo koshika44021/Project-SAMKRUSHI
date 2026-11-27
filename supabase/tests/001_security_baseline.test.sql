@@ -13,9 +13,11 @@ select is(
 select is(
   (select coalesce(string_agg(table_name || ':' || privilege_type, ', '), '')
      from information_schema.role_table_grants
-    where table_schema = 'public' and grantee = 'anon'),
+    where table_schema = 'public' and grantee = 'anon'
+      -- Sole exception: the public category list (master §7, ADR-0013; RLS: active rows only).
+      and not (table_name = 'categories' and privilege_type = 'SELECT')),
   '',
-  'anon has no privileges on any public table'
+  'anon has no privileges on any public table (except SELECT on categories)'
 );
 
 select is(
@@ -59,9 +61,10 @@ select is(
 select is(
   (select coalesce(string_agg(table_name || '.' || column_name, ', '), '')
      from information_schema.column_privileges
-    where table_schema = 'public' and grantee in ('anon', 'PUBLIC')),
+    where table_schema = 'public' and grantee in ('anon', 'PUBLIC')
+      and not (grantee = 'anon' and table_name = 'categories' and privilege_type = 'SELECT')),
   '',
-  'anon/PUBLIC hold no column privileges'
+  'anon/PUBLIC hold no column privileges (except SELECT on categories)'
 );
 
 select is(
