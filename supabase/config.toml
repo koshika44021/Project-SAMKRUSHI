@@ -473,3 +473,31 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# Phase 5 customer API (ADR-0013). Public reads use the service role and return
+# customer-safe data only. Address functions verify the caller's JWT inside the
+# function (getUser) and run the database functions with that JWT.
+[functions.get-app-config]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.get-serviceability]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.get-delivery-slots]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.save-address]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.archive-address]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
