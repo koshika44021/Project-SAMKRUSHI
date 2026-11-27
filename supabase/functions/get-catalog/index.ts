@@ -3,7 +3,9 @@ import { loadCatalog } from '../_shared/catalog-service.ts';
 import { jsonError, jsonOk, log, preflight, requestIdFrom } from '../_shared/http.ts';
 
 /**
- * GET /functions/v1/get-catalog?businessDate=YYYY-MM-DD[&zoneId=&categoryCode=&includeUnavailable=]
+ * GET /functions/v1/get-catalog?businessDate=YYYY-MM-DD[&zoneId=&categoryCode=&includeUnavailable=&q=&productIds=&page=&pageSize=]
+ * `q` is matched on the server (product, local and category names); the app
+ * debounces and ignores stale responses. `productIds` serves cart revalidation.
  * Public (guest browsing). Returns listable products with per-SKU
  * availabilityStatus + maxOrderable from the shared availability function.
  * Never returns farmer-confirmed quantities (ADR-0003).
@@ -26,13 +28,29 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const products = await loadCatalog(parsed.data);
+    const { page, pageSize, productIds, q, ...rest } = parsed.data;
+    const all = await loadCatalog({
+      ...rest,
+      ...(productIds ? { productIds } : {}),
+      ...(q ? { query: q } : {}),
+    });
+    const products = all.slice((page - 1) * pageSize, page * pageSize);
     log('info', 'get_catalog', {
       requestId,
       businessDate: parsed.data.businessDate,
       count: products.length,
+      search: Boolean(q),
     });
-    return jsonOk(req, requestId, { businessDate: parsed.data.businessDate, products });
+    return jsonOk(req, requestId, {
+      businessDate: parsed.data.businessDate,
+      products,
+      pagination: {
+        page,
+        pageSize,
+        totalItems: all.length,
+        totalPages: Math.ceil(all.length / pageSize),
+      },
+    });
   } catch (error) {
     log('error', 'get_catalog_failed', {
       requestId,

@@ -38,6 +38,7 @@ export async function loadCatalog(options: {
   slug?: string;
   includeUnavailable?: boolean | undefined;
   categoryCode?: string | undefined;
+  query?: string | undefined;
 }): Promise<CatalogProduct[]> {
   const db = serviceClient();
 
@@ -64,5 +65,6 @@ export async function loadCatalog(options: {
     imageUrl,
     includeUnavailable: options.includeUnavailable,
     categoryCode: options.categoryCode,
+    query: options.query,
   });
 }

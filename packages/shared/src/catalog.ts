@@ -24,8 +24,33 @@ export const catalogQuerySchema = z.object({
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
+  /** Server-side search on product, local and category names (Phase 5). */
+  q: z.string().trim().min(1).max(60).optional(),
+  /** Comma-separated product ids (cart revalidation), at most 50. */
+  productIds: z
+    .string()
+    .transform((value) =>
+      value
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.uuid()).min(1).max(50))
+    .optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type CatalogQuery = z.output<typeof catalogQuerySchema>;
+
+/** Case- and accent-insensitive search key. */
+export function searchKey(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export const productDetailQuerySchema = z
   .object({
@@ -82,6 +107,14 @@ export type CatalogProduct = z.infer<typeof catalogProductSchema>;
 export const catalogResponseDataSchema = z.object({
   businessDate: businessDateSchema,
   products: z.array(catalogProductSchema),
+  pagination: z
+    .object({
+      page: z.int().min(1),
+      pageSize: z.int().min(1),
+      totalItems: z.int().min(0),
+      totalPages: z.int().min(0),
+    })
+    .optional(),
 });
 export type CatalogResponseData = z.infer<typeof catalogResponseDataSchema>;
 
@@ -167,10 +200,12 @@ export function buildCatalogProducts(
   options: {
     includeUnavailable?: boolean;
     categoryCode?: string;
+    query?: string;
     imageUrl: (key: string) => string;
   },
 ): CatalogProduct[] {
   const bySku = new Map(availability.map((row) => [row.sku_id, row]));
+  const needle = options.query ? searchKey(options.query) : '';
   const result: CatalogProduct[] = [];
 
   for (const product of [...products].sort(
@@ -178,6 +213,13 @@ export function buildCatalogProducts(
   )) {
     if (!product.is_active || !product.is_listable || !product.category?.is_active) continue;
     if (options.categoryCode && product.category.code !== options.categoryCode) continue;
+    if (
+      needle &&
+      ![product.name, product.local_name ?? '', product.category.name].some((text) =>
+        searchKey(text).includes(needle),
+      )
+    )
+      continue;
 
     const skus: CatalogSku[] = [];
     for (const sku of [...product.skus].sort((a, b) => a.display_order - b.display_order)) {

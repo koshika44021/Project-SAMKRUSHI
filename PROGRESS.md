@@ -79,8 +79,8 @@ Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013.
 
 - [x] 5.1 Migration `20261127090000_customer_browse.sql` + seed `002_dev_customer.sql` + local phone auth (config.toml test OTPs, placeholder SMS provider): `service_zones`, `zone_pin_codes`, `delivery_slots`, `customer_addresses`, phone sign-up → profile + `customer` role trigger, `customer_update_profile`, profile column grants, customer-visible settings; RLS, audit, grants. Dev seed: DEV Zone, test PINs, synthetic slots, DEV contacts.
 - [x] 5.2 pgTAP `010_customer_browse.test.sql` + role matrix + security baseline allowlist (categories public): serviceability results, one default address, ownership, archive, role trigger (phone only), role matrix rows.
-- [ ] 5.3 Shared contracts: app config, serviceability, slots, address, profile, cart line + `revalidateCart` (pure, tested).
-- [ ] 5.4 Edge Functions: `get-app-config`, `get-serviceability`, `get-delivery-slots`, `save-address`, `archive-address` (+ integration tests). Local phone auth with `[auth.sms.test_otp]`.
+- [x] 5.3 Shared contracts `customer.ts`, `cart.ts` (+ tests); `get-catalog` gains `q`, `productIds`, pagination: app config, serviceability, slots, address, profile, cart line + `revalidateCart` (pure, tested).
+- [x] 5.4 Edge Functions (+ `tests/integration/src/customer.test.ts`, real phone OTP sign-in): `get-app-config`, `get-serviceability`, `get-delivery-slots`, `save-address`, `archive-address` (+ integration tests). Local phone auth with `[auth.sms.test_otp]`.
 - [ ] 5.5 Mobile plumbing (no screens): Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
 - [ ] 5.6 **UI checkpoint**: send the screen inventory to the user; wait.
 - [ ] 5.7 Screens (after the user's designs): splash/init, serviceability, home, category, search, product detail, cart (+ post-login revalidation), phone sign-in + OTP, profile, addresses list/form.
@@ -99,7 +99,7 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. Phase 5: 5.1–5.2 done (pgTAP 1171 PASS). Next: 5.3 shared contracts, 5.4 Edge Functions. Remember the UI checkpoint at 5.6.
+1. Phase 5: 5.1–5.4 done (pgTAP 1171, integration 32). Next: 5.5 mobile plumbing (no screens), then the 5.6 UI checkpoint.
 2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
 
