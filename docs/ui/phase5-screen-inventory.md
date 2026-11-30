@@ -13,7 +13,7 @@ Sources: ANDROID spec §4.1–§4.10, ADR-0013. iOS uses the same screens (IOS �
 - **Packs:** products are sold in fixed packs (for example 500 g, 1 kg, 1 bunch, 6 pieces). Pack quantity changes in the pack's own steps.
 - **Out-of-stock products** are hidden from home, category and search lists (founder decision 17). A product opened from a link still shows, marked "Out of stock".
 - **Delivery date:** every product list is for one delivery date, from the PIN's next available dates. Show the selected date, and let the customer change it.
-- **Brand:** no logo, colours or fonts are approved yet. Please include them in your designs.
+- **Brand:** logo and palette approved 2026-11-30 (business decision 26). Designs, tokens and components: [`design-system.md`](design-system.md).
 - **Development placeholders:** store name and support contacts appear as "DEV — not real contact" until real values are provided.
 
 ## Screens
