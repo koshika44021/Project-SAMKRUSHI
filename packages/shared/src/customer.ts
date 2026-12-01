@@ -24,8 +24,31 @@ export const appConfigDataSchema = z.object({
 });
 export type AppConfigData = z.infer<typeof appConfigDataSchema>;
 
+/**
+ * Home content blocks (designs 2026-12-01): staff-managed, customer-visible
+ * setting `home.banners`. Nothing is shown when the setting is absent — the
+ * app never invents promotional copy. Images are public `product-images` keys.
+ */
+export const homeBannerSchema = z.object({
+  id: z.string().min(1).max(40),
+  style: z.enum(['hero', 'story']),
+  eyebrow: z.string().max(40).optional(),
+  title: z.string().min(1).max(80),
+  ctaLabel: z.string().max(24).optional(),
+  imageKey: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9/_.-]+$/)
+    .max(300),
+  categoryCode: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9_-]{1,49}$/)
+    .optional(),
+});
+export type HomeBanner = z.infer<typeof homeBannerSchema>;
+
 export interface CustomerAppConfig {
   storeDisplayName: string | null;
+  homeBanners: HomeBanner[];
   support: { phone: string | null; email: string | null; hours: string | null };
   codEnabled: boolean;
   checkoutMode: string | null;
@@ -42,8 +65,10 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 export function readAppConfig(settings: Record<string, unknown>): CustomerAppConfig {
   const support = asRecord(settings['support.contacts']);
   const minVersion = asRecord(settings['app.min_supported_version']);
+  const banners = z.array(homeBannerSchema).max(10).safeParse(settings['home.banners']);
   return {
     storeDisplayName: asString(settings['store.display_name']),
+    homeBanners: banners.success ? banners.data : [],
     support: {
       phone: asString(support.phone),
       email: asString(support.email),

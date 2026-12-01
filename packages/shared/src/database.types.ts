@@ -95,8 +95,10 @@ export type Database = {
           created_at: string;
           display_order: number;
           id: string;
+          image_storage_key: string | null;
           is_active: boolean;
           name: string;
+          parent_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -105,8 +107,10 @@ export type Database = {
           created_at?: string;
           display_order?: number;
           id?: string;
+          image_storage_key?: string | null;
           is_active?: boolean;
           name: string;
+          parent_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -114,11 +118,21 @@ export type Database = {
           created_at?: string;
           display_order?: number;
           id?: string;
+          image_storage_key?: string | null;
           is_active?: boolean;
           name?: string;
+          parent_id?: string | null;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'categories_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       customer_addresses: {
         Row: {

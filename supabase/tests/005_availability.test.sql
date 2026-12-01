@@ -155,7 +155,7 @@ update public.product_skus set is_active = false where id = '00000000-0000-0000-
 
 select tests.authenticate_as((select staff_id from ctx));
 create temporary table skus as select * from public.sku_availability((select d from ctx))
-  where sku_code like 'DEV-%';
+  where product_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2');
 
 select results_eq(
   $$select sku_code, max_orderable, availability_status from skus order by sku_code$$,

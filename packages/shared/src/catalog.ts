@@ -96,7 +96,12 @@ export const catalogProductSchema = z.object({
   name: z.string(),
   localName: z.string().nullable(),
   description: z.string().nullable(),
-  category: z.object({ code: z.string(), name: z.string() }),
+  category: z.object({
+    code: z.string(),
+    name: z.string(),
+    /** Parent group code (one level, e.g. "vegetables"), if any. */
+    groupCode: z.string().nullable().optional(),
+  }),
   baseUnit: z.string(),
   availabilityStatus: availabilityStatusSchema,
   images: z.array(catalogImageSchema),
@@ -171,7 +176,12 @@ export interface CatalogSourceProduct {
   is_active: boolean;
   is_listable: boolean;
   display_order: number;
-  category: { code: string; name: string; is_active: boolean } | null;
+  category: {
+    code: string;
+    name: string;
+    is_active: boolean;
+    parent?: { code: string; name: string; is_active: boolean } | null;
+  } | null;
   images: { storage_key: string; alt_text: string; is_primary: boolean; display_order: number }[];
   skus: {
     id: string;
@@ -212,7 +222,20 @@ export function buildCatalogProducts(
     (a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name),
   )) {
     if (!product.is_active || !product.is_listable || !product.category?.is_active) continue;
-    if (options.categoryCode && product.category.code !== options.categoryCode) continue;
+    // Defensive: an embed returning a list (not a single parent) counts as no group.
+    const parent: unknown = product.category.parent;
+    const group =
+      parent && !Array.isArray(parent)
+        ? (parent as { code: string; name: string; is_active: boolean })
+        : null;
+    if (group && !group.is_active) continue;
+    // A group code matches every product in its child categories.
+    if (
+      options.categoryCode &&
+      product.category.code !== options.categoryCode &&
+      group?.code !== options.categoryCode
+    )
+      continue;
     if (
       needle &&
       ![product.name, product.local_name ?? '', product.category.name].some((text) =>
@@ -253,7 +276,11 @@ export function buildCatalogProducts(
       name: product.name,
       localName: product.local_name,
       description: product.description,
-      category: { code: product.category.code, name: product.category.name },
+      category: {
+        code: product.category.code,
+        name: product.category.name,
+        groupCode: group?.code ?? null,
+      },
       baseUnit: product.base_unit,
       availabilityStatus,
       images: [...product.images]
