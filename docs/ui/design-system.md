@@ -1,120 +1,69 @@
-# SAMKRUSHI customer app: design system and screen handoff
+# SAMKRUSHI customer app: design handoff (v2, production style)
 
-The Android customer app designs live in Figma. This file is the build reference: it lists the tokens, components and screens, and maps them to the specs. Read it together with `phase5-screen-inventory.md` (behaviour and states) and ANDROID spec §4.
+The Android customer app is designed in the style of bigbasket, Blinkit and Zepto (the user's reference screenshots are in `Photos-1-001/`, not committed). This replaces the v1 designs from 2026-11-30, which the user rejected.
 
-**Figma file:** [SAMKRUSHI — Android Customer App](https://www.figma.com/design/37OxZMdDeaZIodaB77wN6I) (Cigna organisation, created 2026-11-30)
+**Figma:** [SAMKRUSHI — Android App (Production designs)](https://www.figma.com/design/F5vJaQPSz3Z0830sW2zpvN). It has one page per flow, imported from the HTML mockups. The v1 file (`37OxZMdDeaZIodaB77wN6I`) is obsolete.
 
-| Page                     | What is on it                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| Foundations & Components | `Foundations` board (node `2:508`): logo, palette, type, shape. `Components` board (node `2:27`) |
-| Screens                  | Seven flow boards, 57 screens at 360 × 800 dp (scrolling screens are drawn taller)               |
-| Cover                    | Empty (not built yet)                                                                            |
+**Source of truth:** `docs/ui/mockups/`. The mockups are plain HTML/CSS, so exact sizes, colours and spacing can be read from `style.css`.
 
-All names, prices, PINs, slots, order numbers and contacts in the designs are `DEV` sample data taken from `supabase/seed/`. Never copy them into production code.
+| Path                     | What                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `mockups/index.html`     | Every screen on one board (`?flow=1`…`6` shows one flow)                                   |
+| `mockups/style.css`      | Tokens and component styles                                                                |
+| `mockups/screens.js`     | Screen templates and sample content                                                        |
+| `mockups/out/*.png`      | Rendered screens at 2× (29 files)                                                          |
+| `mockups/img/cut/*.png`  | Transparent product cut-outs (512 px)                                                      |
+| `mockups/img/raw/*.jpg`  | Source photos; banners and leafy greens are used as photos                                 |
+| `mockups/img/CREDITS.md` | Licences and authors (Wikimedia Commons). Keep it with the images                          |
+| `mockups/tools/`         | `cutout.mjs` (background removal), `render.mjs` (PNG export), `capture.mjs` (Figma import) |
 
-## Brand rules (business decision 26)
+Preview: `python -m http.server 5178 --directory docs/ui`, then open `http://127.0.0.1:5178/mockups/`.
+Re-render: `PLAYWRIGHT_BROWSERS_PATH=%LOCALAPPDATA%\ms-playwright node docs/ui/mockups/tools/render.mjs`.
 
-- **Logo:** `logo.png` (repo root). Transparent, tightly cropped exports: `docs/ui/brand/samkrushi-logo-color.png` (use on paper) and `samkrushi-logo-white.png` (use only on solid orange). The root `logo bg removed.png` has its checkerboard baked in; don't use it.
-- **Colours:** only these four. Transparency of them is allowed (secondary text, tints, skeletons, dividers).
+All product names, prices, addresses, order numbers and rider names are illustrative sample content. Real values come from the backend; never hard-code them (AGENTS.md).
 
-| Token          | Hex       | Use                                                                |
-| -------------- | --------- | ------------------------------------------------------------------ |
-| `color/orange` | `#F98029` | Primary buttons, active tab, selected chips, quantity plus, badges |
-| `color/deep`   | `#CF490C` | Prices, out-of-stock, errors, cart count, "Change" links, emphasis |
-| `color/paper`  | `#FDFDFD` | Every background and surface; text on deep orange                  |
-| `color/ink`    | `#000000` | **Text and outlines only.** Never a background                     |
+## Screens
 
-Opacity conventions: secondary text ink 60–70 %; placeholder ink 45 %; dividers ink 12 %; disabled controls whole element 40 %; tinted surfaces orange 14 %; skeletons orange 10–16 %. A screen dim (bottom sheet) is paper at 82 %, not black.
+| Flow                    | Screens                                                                                              | Spec                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------- |
+| 01 · Welcome & location | Splash, PIN check, We deliver here, Not serviceable, Login (phone), OTP                              | §4.1–4.2, §4.8         |
+| 02 · Shop               | Home (full scroll), Categories, Category listing, Search, Product detail (full scroll)               | §4.3–4.6               |
+| 03 · Cart & checkout    | Cart (full scroll), Choose slot sheet, Choose address sheet, Payment, Order placed, Empty cart       | §4.7, §4.11–4.15       |
+| 04 · Orders             | My orders, Order tracking with delivery code (full scroll)                                           | §4.16–4.18, §4.22      |
+| 05 · Account            | Account (full scroll), Address book, Add address, Help & support                                     | §4.9–4.10, §4.20       |
+| 06 · States             | No internet, Out of stock, Cart changed after sign-in, Payment pending, Payment failed, Cancel order | §4.6–4.7, §4.14, §4.18 |
 
-Text on orange is always black (contrast about 8:1). White text on `#F98029` fails contrast, so don't use it.
+## Visual system
 
-## Typography: Poppins
+**Colours** (business decision 26: orange, white and black only; tints of orange and transparent black are used for depth).
 
-Load it with `@expo-google-fonts/poppins` (Regular, Medium, SemiBold). Poppins has the ₹ sign.
+| Token   | Value             | Use                                                                       |
+| ------- | ----------------- | ------------------------------------------------------------------------- |
+| orange  | `#F98029`         | Header gradient start, primary buttons, steppers, cart bar, active states |
+| deep    | `#CF490C`         | Header gradient end, ADD text, links, prices of note, warnings            |
+| white   | `#FDFDFD`         | Screen background                                                         |
+| ink     | `#000000`         | Text, icons, secondary dark buttons and tags                              |
+| ink-2/3 | black 62 % / 42 % | Secondary and tertiary text                                               |
+| line    | black 8 %         | Card borders and dividers                                                 |
+| tint    | `#FFF4EC`         | Product and category image tiles, selected cards, info strips             |
+| tint-2  | `#FFE9D9`         | Active tab bubble, soft tags                                              |
+| surface | `#F7F5F3`         | Grouped page background behind white cards                                |
 
-| Style        | Weight   | Size / line height             |
-| ------------ | -------- | ------------------------------ |
-| Display      | SemiBold | 26 / 34                        |
-| Title        | SemiBold | 20 / 28                        |
-| Heading      | SemiBold | 16 / 24                        |
-| Body         | Regular  | 14 / 20                        |
-| Body Medium  | Medium   | 14 / 20                        |
-| Caption      | Regular  | 12 / 16                        |
-| Label        | Medium   | 12 / 16                        |
-| Label Strong | SemiBold | 12 / 16                        |
-| Button       | SemiBold | 15 / 20                        |
-| Price        | SemiBold | 15 / 20 (deep orange)          |
-| Micro        | SemiBold | 10 / 12                        |
-| Code         | SemiBold | 32 / 40 (delivery code digits) |
+**Type:** Poppins 400/500/600/700. Screen title 22/700, section title 18/700, card name 13/500, price 15/700, caption 11–12/500.
 
-## Shape, spacing, icons
+**Layout and components** (all in `style.css`):
 
-- **Leaf corner** (the brand shape, from the wheat leaf in the logo): radius 20 on top-left and bottom-right, 6 on top-right and bottom-left. Used for cards, primary buttons, state badges and the active-tab indicator. Small controls use 14/4, 12/4 or 16/5 in the same pattern.
-- Inputs and search use a uniform radius of 14. Chips, tags and toggles are pills.
-- Outlines are 1.5 px ink. A focused input has a 2 px orange outline; an error input has a 1.5 px deep-orange outline.
-- Screen padding is 16. Section gap is 12–16. Product grid: 2 columns of 160, gap 8.
-- Icons: Lucide outline, 24 px, stroke 1.75, black. Use `lucide-react-native`. Names: home, search, shopping-bag, user, map-pin, chevron-*, plus, minus, x, trash-2, calendar, clock, check, wifi-off, refresh-cw, package, truck, phone, mail, headphones, file-text, shield, log-out, pencil, circle-alert, info, briefcase, clipboard-list, credit-card, banknote, message-circle, image, arrow-right, lock, bell, key, smartphone, ban, circle-pause, carrot, apple, leaf, citrus, cherry, egg, salad.
-- The Android status bar and gesture bar in the frames are OS chrome. Don't build them.
-
-## Components (Figma `Components` board)
-
-Map each one to a React Native component in `apps/mobile` and keep the same names.
-
-| Component     | Node    | Variants / properties                                                                                                                                    |
-| ------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App Bar       | `2:321` | Title, Show Back, Show Action, Action Icon                                                                                                               |
-| Bottom Nav    | `2:336` | Active = Home / Search / Cart / Account; Cart Count, Show Cart Count                                                                                     |
-| Button        | `2:469` | Style = Primary / Secondary / Ghost / Disabled; Label, Show Icon (trailing arrow)                                                                        |
-| Tag           | `2:498` | Style = Dot (Available) / Orange (Limited) / Deep (Out of stock, Cancelled) / Outline (Default, Paid, Delivered); Label                                  |
-| Input         | `3:64`  | State = Default / Empty / Focused / Error; Label, Value, Helper, Show Helper                                                                             |
-| Chip          | `3:85`  | Selected = No / Yes; Label                                                                                                                               |
-| Search Bar    | `3:90`  | State = Empty / Typing; Query                                                                                                                            |
-| Cart Control  | `3:115` | State = Add / Stepper / Unavailable; Qty                                                                                                                 |
-| Product Card  | `3:140` | Status = Available / Limited × Cart = Add / In cart; Name, Pack, Price, Produce (image placeholder)                                                      |
-| Skeleton Card | `3:225` | Loading placeholder for Product Card                                                                                                                     |
-| Cart Line     | `3:235` | Name, Pack, Line Total, Produce, Show Issue, Issue (revalidation message)                                                                                |
-| List Row      | `3:273` | Icon, Label, Value, Show Value, Show Chevron                                                                                                             |
-| Address Card  | `3:283` | Label Icon, Label, Show Default, Recipient, Lines, Show Not Serviceable, Show Actions                                                                    |
-| Order Card    | `3:305` | Status = Active / Delivered / Cancelled; Order No, Delivery, Items, Total                                                                                |
-| State Message | `3:353` | Icon, Title, Body, Show Action (+ nested Button label). Used for every empty, error and offline state                                                    |
-| Info Note     | `3:370` | Icon, Text. Orange-tint inline note                                                                                                                      |
-| Choice Row    | `3:382` | State = Default / Selected / Disabled; Icon, Show Icon, Title, Subtitle. One pattern for packs, slots, payment, substitution, address and reason pickers |
-| Date Pill     | `3:411` | Selected = No / Yes; Day, Date, Month                                                                                                                    |
-| Timeline Step | `3:424` | State = Done / Current / Upcoming; Title, Time, Show Time, Show Line. Order tracking and refund status                                                   |
-
-The product image area is an orange-tint tile with a produce icon. It is a placeholder for real product photos (`product-images` bucket).
-
-## Screens (Figma `Screens` page)
-
-| Flow board              | Node      | Screens                                                                                                                                                     | Spec                  |
-| ----------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 01 · Start & location   | `5:2`     | Splash, No connection, Update required, PIN check, Serviceable, Not serviceable, Paused, Invalid PIN, PIN offline                                           | §4.1–4.2              |
-| 02 · Browse             | `6:221`   | Home (scroll), Loading, Nothing for this date, Error, Change delivery date (sheet), Category, Search start / results / no results / offline                 | §4.3–4.5              |
-| 03 · Product & cart     | `8:1130`  | Product detail, Out of stock, Not found, Cart guest, Cart checking, Cart issues, Cart empty                                                                 | §4.6–4.7              |
-| 04 · Sign-in            | `10:1776` | Phone, Invalid number, Too many attempts, Code, Wrong code, Code expired                                                                                    | §4.8                  |
-| 05 · Checkout & payment | `10:2065` | Address, Slot, Review (scroll), Order changed, Payment, Confirming, Not completed, Order placed                                                             | §4.11–4.15, §4.19     |
-| 06 · Orders             | `11:2142` | My orders, No orders yet, Order detail (scroll), Delivery code, Cancel order, Cancelled + refund                                                            | §4.16–4.18, §4.22     |
-| 07 · Account & support  | `12:2410` | Account, Account guest, Edit profile, Addresses, No addresses, Address form (scroll), Edit conflict, Help & support, Raise a ticket, Ticket, Delete account | §4.9–4.10, §4.20–4.21 |
-
-Navigation: bottom tabs Home · Search · Cart · Account (as proposed in the screen inventory). Product, category, PIN, sign-in, checkout, orders, addresses and support open on top of the tabs, with the App Bar and no bottom nav.
+- **Home header:** orange gradient with white text, showing "Delivery / Tomorrow, 6–8 AM", the address line with a chevron, and an avatar. A white sheet with a 24 px top radius overlaps it and holds the search bar (48 px, radius 14, mic icon) and the image category tabs (active tab: tint gradient plus a 3 px orange underline).
+- **Banner carousel:** 300 × 168, radius 18, photo with an orange-to-transparent gradient, white pill CTA, and dot indicator.
+- **Category grid:** 4 columns, square tint tiles (radius 16) with product cut-outs, label below.
+- **Product card** (`.pc`): 138 px wide in rows, half width in grids. Square tint tile (radius 14) with the cut-out at 84 %. An ADD button (white, 1.5 px orange border, deep text, radius 9) overlaps the bottom-right edge and turns into an orange stepper. Below it: pack pill, price, two-line name, then a delivery line or "Only N left" in deep orange.
+- **Floating cart bar:** orange, radius 16, above the bottom nav, with item thumbnails, "N items · ₹total", slot, and a "View cart ›" pill.
+- **Bottom nav:** Home · Categories · Orders · Account. The active tab sits in a `tint-2` bubble with a deep-orange icon. Search lives in the header; the cart is reached through the cart bar.
+- **Cart:** slot card, item card with steppers, "Don't forget" row, bill details (dashed divider), cancellation policy, sticky address strip and a "₹total / Proceed to pay" button.
+- **Sheets:** dim black 45 %, radius 24 top, grabber, title with close.
+- **Order tracking:** gradient status card with the delivery code in a white inset; vertical timeline (done = orange filled, current = ring).
+- **Account:** tint gradient top with a big avatar, three quick tiles, a black promo card, grouped list cards.
 
 ## Copy that depends on open decisions
 
-These strings in the designs are placeholders. Keep them server-driven or `DEV`-labelled:
-
-- support phone, email and hours; help topics (decision: store/support contacts);
-- cancellation reasons ("Reasons are DEV placeholders until approved");
-- account-deletion retention text (privacy/retention decision);
-- delivery fee and tax lines on Review (server quote; amounts shown are DEV samples);
-- the order and ticket number formats `DEV-ORD-0001` / `DEV-TKT-0001` (no format decided);
-- substitution options: only "No substitutions" is enabled (dev default, §4.19).
-
-## Known gaps in the Figma file
-
-The Figma MCP call limit for a View seat was reached on 2026-11-30, so these were not finished:
-
-- The Sign-in (`10:1776`) and Orders (`11:2142`) boards were built with the same tested helpers but were not visually checked afterwards.
-- In some Input instances with State = Empty, the placeholder may render at full black instead of 45 %. Build it at 45 % ink.
-- On the Components board, a variant's default label shows the first variant's text (for example, all Tag variants say "Available"). Instances in the screens carry the right labels.
-- The Cover page is empty.
-- Not designed: policy text pages (privacy, terms, delivery, refunds), notification preferences, app icon / adaptive icon.
+These are placeholders in the mockups and must come from the server or wait for a founder decision: delivery slot windows and the 11 PM cutoff, delivery fee, the cancellation policy text, the quality/returns line on product detail, support hours and channels, cancellation reasons, COD availability, and the order ID format.

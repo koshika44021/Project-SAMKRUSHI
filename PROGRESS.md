@@ -82,7 +82,7 @@ Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013.
 - [x] 5.3 Shared contracts `customer.ts`, `cart.ts` (+ tests); `get-catalog` gains `q`, `productIds`, pagination: app config, serviceability, slots, address, profile, cart line + `revalidateCart` (pure, tested).
 - [x] 5.4 Edge Functions (+ `tests/integration/src/customer.test.ts`, real phone OTP sign-in): `get-app-config`, `get-serviceability`, `get-delivery-slots`, `save-address`, `archive-address` (+ integration tests). Local phone auth with `[auth.sms.test_otp]`.
 - [x] 5.5 Mobile plumbing (no screens) — `apps/mobile/src/lib` (env, chunked secure session storage, Supabase client, API client), `src/store` (cart, location), `src/features/data` (query client, hooks, phone auth); 13 unit tests: Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
-- [x] 5.6 **UI checkpoint — designs delivered (2026-11-30).** Figma file "SAMKRUSHI — Android Customer App" with 57 screens for the whole customer journey (Phases 5–8), tokens and components. Build reference: `docs/ui/design-system.md`. Brand palette and logo recorded as business decision 26. The user hands these to the implementing agent.
+- [x] 5.6 **UI checkpoint — v2 designs delivered (2026-12-01).** The user rejected v1 (2026-11-30) as prototype-level and supplied bigbasket/Blinkit/Zomato references. v2 is production style, with real produce photography: 29 screens in 6 flows as HTML mockups in `docs/ui/mockups/` (rendered PNGs in `out/`), imported into Figma file `F5vJaQPSz3Z0830sW2zpvN`. Build reference: `docs/ui/design-system.md`. Brand palette and logo: business decision 26.
 - [ ] 5.7 Screens, built from `docs/ui/design-system.md` (Figma boards 01–04, 07): splash/init, serviceability, home, category, search, product detail, cart (+ post-login revalidation), phone sign-in + OTP, profile, addresses list/form. Start with a theme module (4 colours, Poppins, leaf radius) and the shared components listed there.
 - [ ] 5.8 Tests (component + E2E where feasible), Android debug build, docs, tracker, commit.
 
@@ -99,7 +99,7 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. Phase 5: designs are ready (`docs/ui/design-system.md`, Figma link inside). Next is 5.7 screens, then 5.8 tests/Android build. Figma follow-ups (blocked by the View-seat MCP limit): visually check the Sign-in and Orders boards, fix the Input "Empty" placeholder opacity, fill the Cover page.
+1. Phase 5: v2 designs are ready (`docs/ui/design-system.md`; mockups in `docs/ui/mockups/`). Next is 5.7 screens built to match the mockups, then 5.8 tests/Android build. Figma MCP note: a View seat gets 20 read calls a month (used up in Nov); `create_new_file` and `generate_figma_design` are exempt, so update Figma by re-running `docs/ui/mockups/tools/capture.mjs`.
    - Still to verify in 5.8: a local Android debug build with the new native modules (expo-secure-store, async-storage).
 2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
@@ -207,7 +207,11 @@ Last full verification (2026-11-24):
 
   **pgTAP 998, workspace checks 11/11, integration 22, E2E 27.**
 
-- **2026-11-30:** 5.6 UI designs.
+- **2026-12-01:** 5.6 v2 designs (production style).
+  - `docs/ui/mockups/`: HTML/CSS mockups (`index.html`, `style.css`, `screens.js`), 29 rendered PNGs in `out/`, 37 Wikimedia Commons photos (`img/raw`), 27 background-removed cut-outs (`img/cut`), `img/CREDITS.md`, tools `cutout.mjs` / `render.mjs` / `capture.mjs` (sharp and Playwright from `apps/admin-web`).
+  - Figma file `F5vJaQPSz3Z0830sW2zpvN` with one page per flow. `docs/ui/design-system.md` rewritten for v2. No app code or migrations changed.
+
+- **2026-11-30:** 5.6 UI designs (v1, later rejected by the user).
   - Figma file `37OxZMdDeaZIodaB77wN6I` (Cigna org): variables (4 colours, radii, spacing), Poppins text styles, 48 Lucide icon components, 19 components, and 7 flow boards / 57 Android screens covering splash → PIN → browse → product → cart → sign-in → checkout → payment → orders → account/support.
   - Repo: `docs/ui/design-system.md` (handoff), `docs/ui/brand/samkrushi-logo-{color,white}.png` (transparent crops of `logo.png`; `logo bg removed.png` is not actually transparent), business decision 26, inventory brand line updated. No code or migrations changed.
 
