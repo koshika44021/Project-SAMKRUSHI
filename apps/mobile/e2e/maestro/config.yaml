@@ -1,0 +1,11 @@
+# Maestro workspace: Phase 5 customer app flows (local stack + dev build).
+flows:
+  - '*.yaml'
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-serviceability
+    - 02-browse-cart
+    - 03-sign-in-address
+    - 04-out-of-stock
+    - 05-slot-and-guest-account

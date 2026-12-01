@@ -1,0 +1,27 @@
+# ANDROID §4.6, design 25: a product out of stock for the delivery date
+# shows other dates from the server. The DEV storefront supply
+# (`pnpm dev:storefront`) leaves Mango without supply for tomorrow.
+appId: com.example.samkrushi.dev
+name: Out of stock
+tags: [phase5]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+- openLink: samkrushi-dev://product/5eed0000-0000-4000-8001-000000000021
+- extendedWaitUntil:
+    visible: Out of stock for tomorrow
+    timeout: 20000
+- assertVisible: Mango \(DEV\)
+- assertVisible: Our farmers have run out for.*
+- assertVisible: Available on
+- extendedWaitUntil:
+    visible: In stock
+    timeout: 20000
+# Switching to an open date makes it orderable.
+- tapOn:
+    id: shop-other-date
+- extendedWaitUntil:
+    visible:
+      id: add-to-cart
+    timeout: 20000
+- assertVisible: Select pack size

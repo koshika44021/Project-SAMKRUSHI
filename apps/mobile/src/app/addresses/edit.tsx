@@ -229,6 +229,7 @@ function AddressForm({ initial, existing }: { initial: Form; existing: Address |
           value={form.recipientName}
           onChangeText={set('recipientName')}
           error={errors.recipientName}
+          testID="addr-recipient"
         />
         <Field
           label="Receiver phone"

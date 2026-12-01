@@ -1,0 +1,53 @@
+# Fresh install state (no cart, no session, no PIN), then load the JS bundle
+# from the local Metro server (adb reverse tcp:8081 tcp:8081) into the
+# development build. The app requests no runtime permissions in Phase 5;
+# permissions are pre-granted so the dev client's own "nearby devices"
+# (server discovery) prompt never interrupts a flow.
+appId: com.example.samkrushi.dev
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+    permissions:
+      all: allow
+- openLink: exp+samkrushi://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081
+- extendedWaitUntil:
+    visible: (Fresh from farms.*|Fetch development servers|Continue|Don.t allow)
+    timeout: 180000
+- runFlow:
+    when:
+      visible: Don.t allow
+    commands:
+      - tapOn: Don.t allow
+# If the dev launcher ignored the link while starting, connect by URL.
+- runFlow:
+    when:
+      visible: Fetch development servers
+    commands:
+      - tapOn: http://
+      - inputText: 127.0.0.1:8081
+      - hideKeyboard
+      - tapOn: Connect
+- extendedWaitUntil:
+    visible: (Fresh from farms.*|Continue|Don.t allow)
+    timeout: 180000
+- runFlow:
+    when:
+      visible: Don.t allow
+    commands:
+      - tapOn: Don.t allow
+# The dev client may show its one-time developer-menu introduction.
+- runFlow:
+    when:
+      visible: Continue
+    commands:
+      - tapOn: Continue
+# After the introduction the developer menu itself may stay open: close it.
+- runFlow:
+    when:
+      visible: Toggle performance monitor
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: Fresh from farms.*
+    timeout: 60000

@@ -1,0 +1,18 @@
+# From the PIN check to Home with the DEV zone PIN (seed 002, test-only).
+appId: com.example.samkrushi.dev
+---
+- tapOn:
+    id: pin-input
+- inputText: '999001'
+- tapOn:
+    id: pin-continue
+- extendedWaitUntil:
+    visible: Great news! We deliver here
+    timeout: 20000
+- assertVisible: .*999001.*
+- tapOn:
+    id: start-shopping
+- extendedWaitUntil:
+    visible:
+      id: home-delivery
+    timeout: 20000

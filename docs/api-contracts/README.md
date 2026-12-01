@@ -21,10 +21,11 @@ Source: `packages/shared/src/api.ts`, `money.ts`, `quantity.ts`, `time.ts`.
 
 ## Endpoints
 
-| Endpoint                                                       | Phase | Contract file                                         |
-| -------------------------------------------------------------- | ----- | ----------------------------------------------------- |
-| `GET /api/health` (admin-web liveness)                         | 1     | this README — `data: { status: "ok", service, time }` |
-| `get-catalog`, `get-product-detail`, `health` (Edge Functions) | 3     | [customer-catalog.md](customer-catalog.md)            |
-| Admin RPCs (farmers, supply, staff, reads)                     | 3     | [admin-rpcs.md](admin-rpcs.md)                        |
-| Procurement, receiving, inventory, exceptions RPCs             | 4     | [inventory-rpcs.md](inventory-rpcs.md)                |
-| Remaining customer operations (master §7 table)                | 5–8   | added per phase                                       |
+| Endpoint                                                                               | Phase | Contract file                                         |
+| -------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------- |
+| `GET /api/health` (admin-web liveness)                                                 | 1     | this README — `data: { status: "ok", service, time }` |
+| `get-catalog`, `get-product-detail`, `health` (Edge Functions)                         | 3     | [customer-catalog.md](customer-catalog.md)            |
+| Admin RPCs (farmers, supply, staff, reads)                                             | 3     | [admin-rpcs.md](admin-rpcs.md)                        |
+| Procurement, receiving, inventory, exceptions RPCs                                     | 4     | [inventory-rpcs.md](inventory-rpcs.md)                |
+| Customer browse: app config, serviceability, slots, catalog search, addresses, profile | 5     | [customer-browse.md](customer-browse.md)              |
+| Remaining customer operations (master §7 table)                                        | 6–8   | added per phase                                       |

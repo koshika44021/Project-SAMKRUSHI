@@ -1,0 +1,128 @@
+# ANDROID §4.8–§4.10, designs 05–06, 20–22: phone OTP sign-in from the cart
+# (cart kept), add an address with the server serviceability check, then
+# archive it so the flow can run again.
+# Uses the LOCAL test number +91 99999 00002 / code 123456 (config.toml);
+# integration tests use 00001.
+appId: com.example.samkrushi.dev
+name: Sign in and addresses
+tags: [phase5]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+- scrollUntilVisible:
+    element:
+      id: add-DEV-TOMATO-1
+    direction: DOWN
+- tapOn:
+    id: add-DEV-TOMATO-1
+- tapOn:
+    id: cart-bar
+- tapOn:
+    id: cart-proceed
+# Sign-in (design 05): Get OTP is enabled once the number is valid.
+- extendedWaitUntil:
+    visible: Welcome to SAMKRUSHI
+    timeout: 20000
+- tapOn:
+    id: login-phone
+- inputText: '9999900002'
+- hideKeyboard
+- tapOn:
+    id: login-get-otp
+# Code (design 06): a wrong code is refused, the right one signs in.
+- extendedWaitUntil:
+    visible: Verify your number
+    timeout: 20000
+- assertVisible: .*\+91 99999 00002.*
+- inputText: '000000'
+- extendedWaitUntil:
+    visible: That code didn't work.*
+    timeout: 20000
+- inputText: '123456'
+# Back on the cart, signed in, cart kept.
+- extendedWaitUntil:
+    visible: Proceed to pay
+    timeout: 30000
+- assertVisible: Tomato \(DEV\)
+# No address yet → the address form.
+- tapOn:
+    id: cart-proceed
+- extendedWaitUntil:
+    visible: Add address
+    timeout: 20000
+- tapOn:
+    id: addr-line1
+- inputText: E2E Flat 1
+- tapOn:
+    id: addr-locality
+- inputText: E2E Road
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-city
+    direction: DOWN
+- tapOn:
+    id: addr-city
+- inputText: DEV City
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-pin
+    direction: DOWN
+- tapOn:
+    id: addr-pin
+- inputText: '999001'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-state
+    direction: DOWN
+- tapOn:
+    id: addr-state
+- inputText: DEV State
+# A new customer has no saved name, so the recipient must be entered.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-recipient
+    direction: DOWN
+- tapOn:
+    id: addr-recipient
+- inputText: E2E Customer
+- hideKeyboard
+- tapOn:
+    id: addr-save
+- extendedWaitUntil:
+    visible: Delivering to Home
+    timeout: 20000
+- assertVisible: .*E2E Flat 1.*
+# Account → address book → delete (soft archive).
+- back
+- tapOn:
+    id: tab-account
+- assertVisible: .*\+91 99999 00002.*
+- tapOn:
+    id: account-addresses
+- extendedWaitUntil:
+    visible: DEFAULT
+    timeout: 20000
+- tapOn: Delete
+# Confirm in the system alert (positive button).
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: No saved addresses
+    timeout: 20000
+- back
+# Log out.
+- scrollUntilVisible:
+    element:
+      id: account-logout
+    direction: DOWN
+- tapOn:
+    id: account-logout
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: Log in or sign up
+    timeout: 30000

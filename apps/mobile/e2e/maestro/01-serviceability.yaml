@@ -1,0 +1,38 @@
+# ANDROID §4.1–§4.2, designs 01–04: start-up and every serviceability result.
+appId: com.example.samkrushi.dev
+name: Serviceability
+tags: [phase5]
+---
+- runFlow: subflows/launch-clean.yaml
+# Invalid PIN: Continue stays disabled until 6 digits.
+- tapOn:
+    id: pin-input
+- inputText: '12345'
+- assertVisible:
+    id: pin-continue
+    enabled: false
+- eraseText: 5
+# Not serviceable.
+- inputText: '999555'
+- tapOn:
+    id: pin-continue
+- extendedWaitUntil:
+    visible: We're not in your area yet
+    timeout: 20000
+- assertVisible: .*999555.*
+- tapOn: Try another PIN code
+# Temporarily paused zone (server message shown).
+- tapOn:
+    id: pin-input
+- inputText: '999009'
+- tapOn:
+    id: pin-continue
+- extendedWaitUntil:
+    visible: Deliveries are paused here
+    timeout: 20000
+- assertVisible: .*paused.*synthetic.*
+- tapOn: Try another PIN code
+# Serviceable → Home.
+- runFlow: subflows/pin-dev-zone.yaml
+- assertVisible: Tomorrow.*
+- assertVisible: Shop by category
