@@ -1,0 +1,35 @@
+# Customer app end-to-end tests (Maestro)
+
+These are tap-through tests of the Android development build against the **local** stack. Each flow starts from a clean install state: no cart, no session, no saved PIN.
+
+| Flow                        | Covers                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-serviceability`         | Splash; PIN check: invalid, not served, paused (server message), served → Home                                                                 |
+| `02-browse-cart`            | ADD and steppers, cart bar, Categories → listing, server search, product detail, cart kept after an app restart, estimate, guest checkout gate |
+| `03-sign-in-address`        | Phone OTP from the cart (wrong code refused, cart kept), add an address (server serviceability), address book, delete (soft archive), log out  |
+| `04-out-of-stock`           | A product out of stock for the delivery date shows other dates from the server; switching date makes it orderable                              |
+| `05-slot-and-guest-account` | Slot sheet (server windows) and the guest Account screen (credits, policy)                                                                     |
+
+## Prerequisites (one time)
+
+- **Maestro CLI 2.13.0.** Download `maestro.zip` from the [GitHub release](https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.13.0). Check its SHA-256 against the digest on the release page; for 2.13.0 it is `ccc53667…dda5ff`. Unzip it, for example to `C:\Users\<you>\tools\maestro`. It needs `JAVA_HOME` pointing to JDK 17.
+- **The development build installed on an emulator.** Build it with the Android recipe in `PROGRESS.md`, then run `adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Run
+
+```bash
+pnpm db:start && pnpm dev:storefront                        # local stack + DEV catalog supply
+pnpm exec supabase functions serve --env-file supabase/functions/.env &
+cd apps/mobile && pnpm exec expo start --dev-client --port 8081 &   # .env.local: EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321
+adb reverse tcp:8081 tcp:8081
+export JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.21.102-hotspot" MAESTRO_CLI_NO_ANALYTICS=1
+pnpm --filter @samkrushi/mobile e2e:android    # = maestro test e2e/maestro
+```
+
+## Notes
+
+- **Test data:** flows use the DEV zone PIN `999001` (and `999555` / `999009`), the "(DEV)" storefront products, and the local test number `+91 99999 00002` with code `123456`.
+  - The integration tests use `00001`, so the two suites don't share addresses.
+  - `04-out-of-stock` relies on `pnpm dev:storefront` leaving Mango without supply for tomorrow.
+- **Text matching:** Maestro on Windows mis-reads non-ASCII text in flows, so `₹`, `·` and `–` are matched with `.`.
+- **Permissions:** Maestro pre-grants permissions, so the development launcher's "nearby devices" (server discovery) prompt never blocks a flow. The app itself requests no runtime permissions in Phase 5.

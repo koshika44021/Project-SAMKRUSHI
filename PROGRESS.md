@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-11-30 · **Current phase:** 5 — Customer browse and cart (**in progress**, approved by user 2026-11-27)
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-01 · **Current phase:** 5 — Customer browse and cart **done**. Phase 6 (checkout and payments) **awaits user approval**
 
 ## Phase status (master spec §10)
 
@@ -13,7 +13,7 @@
 | 2     | Database and security (8 migrations, RLS, 592 pgTAP tests, generated types)             | Done        | `c16b52b`                        |
 | 3     | Admin MVP: staff auth, farmers, catalog seed, dated supply, audit, customer catalog API | Done        | `a47cf66`                        |
 | 4     | Procurement and inventory                                                               | Done        | `c30074b` + final Phase 4 commit |
-| 5     | Customer browse and cart (mobile)                                                       | In progress | —                                |
+| 5     | Customer browse and cart (mobile)                                                       | Done        | `e394c2f`…final Phase 5 commit   |
 | 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Not started | —                                |
 | 7     | Fulfilment, dispatch, rider OTP                                                         | Not started | —                                |
 | 8     | Customer orders and support                                                             | Not started | —                                |
@@ -84,7 +84,7 @@ Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013.
 - [x] 5.5 Mobile plumbing (no screens) — `apps/mobile/src/lib` (env, chunked secure session storage, Supabase client, API client), `src/store` (cart, location), `src/features/data` (query client, hooks, phone auth); 13 unit tests: Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
 - [x] 5.6 **UI checkpoint — v2 designs delivered (2026-12-01).** The user rejected v1 (2026-11-30) as prototype-level and supplied bigbasket/Blinkit/Zomato references. v2 is production style, with real produce photography: 29 screens in 6 flows as HTML mockups in `docs/ui/mockups/` (rendered PNGs in `out/`), imported into Figma file `F5vJaQPSz3Z0830sW2zpvN`. Build reference: `docs/ui/design-system.md`. Brand palette and logo: business decision 26.
 - [x] 5.7 Screens (2026-12-01), built from `docs/ui/mockups/`: splash, PIN check + results, Home, Categories, category listing, Search, product detail (+ out of stock), Cart (+ revalidation flags, price accept), slot sheet, phone sign-in + OTP, Account, address book + form, profile, help, policy, image credits, Orders placeholder. Deviations are listed in `docs/ui/design-system.md` › Implementation notes. Storefront data: migration `20261201090000_category_groups_images.sql`, seed `003_dev_storefront.sql`, `pnpm dev:storefront`.
-- [ ] 5.8 Partly done: mobile unit/component tests (20), local Android debug build verified on the emulator against the designs (every Phase 5 screen). **Still open:** automated mobile E2E (e.g. Maestro) and the phase-close docs/tracker/commit.
+- [x] 5.8 Tests: Maestro tap-through suite `apps/mobile/e2e/maestro` (5 flows, 5/5 passed in one run), mobile unit/component tests 22, Android debug build; docs `docs/api-contracts/customer-browse.md`, `apps/mobile/e2e/README.md`; tracker; commit.
 
 ## In progress / partially done
 
@@ -99,7 +99,7 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. Phase 5: screens done and verified on the Android emulator. Remaining for 5.8: decide on mobile E2E tooling (Maestro suggested; not installed), then close Phase 5. To run locally: `pnpm db:start`, `pnpm dev:storefront`, `supabase functions serve`, `apps/mobile/.env.local` with `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`, build per the Android recipe, then `expo start --dev-client` and `adb reverse tcp:8081 tcp:8081`. Sign in with `+91 99999 00001` / `123456`.
+1. **Wait for user approval of Phase 6** (checkout and payments, master §10). Blocking decisions for Phase 6: hosted payment page domain, pricing/tax display, minimum order value and delivery fees, COD policy, Razorpay account, reservation expiry, cancellation/refund policy. Run the app and e2e: see `apps/mobile/e2e/README.md`.
    - Note: `tests/integration` signs in as `+919999900001` and archives that customer's addresses, so a manual session with the same number loses its addresses after an integration run.
 2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
@@ -206,6 +206,12 @@ Last full verification (2026-11-24):
   - **Docs:** `inventory-rpcs.md`, `runbooks/inventory.md`.
 
   **pgTAP 998, workspace checks 11/11, integration 22, E2E 27.**
+
+- **2026-12-01:** Phase 5 done.
+  - **Maestro:** CLI 2.13.0, verified against GitHub's published SHA-256, at `C:/Users/c9c4hp/tools/maestro`, not in the repo. Five flows under `apps/mobile/e2e/maestro` (launch subflow handles the dev launcher, permissions and dev menu), run with `pnpm --filter @samkrushi/mobile e2e:android`.
+  - **Fix found by e2e:** a wrong OTP showed "code has expired". Supabase returns one error for both cases, so the message now covers both (+ unit test).
+  - **Docs:** customer browse API contract.
+  - **Checks:** Maestro 5/5, mobile tests 22, workspace 11/11, pgTAP 1171, integration 32, admin E2E 27.
 
 - **2026-12-01:** 5.7 Android customer UI built to the v2 designs.
   - The Figma read quota was exhausted, so the repo mockups were the source.

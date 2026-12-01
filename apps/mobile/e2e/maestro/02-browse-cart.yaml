@@ -1,0 +1,75 @@
+# ANDROID §4.3–§4.7, designs 07–12: browse, search, product detail and the
+# local cart (persisted across restarts, never a reservation).
+appId: com.example.samkrushi.dev
+name: Browse and cart
+tags: [phase5]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+# ADD turns into a stepper; the cart bar appears.
+- scrollUntilVisible:
+    element:
+      id: add-DEV-TOMATO-1
+    direction: DOWN
+- tapOn:
+    id: add-DEV-TOMATO-1
+- assertVisible:
+    id: qty-DEV-TOMATO-1
+    text: '1'
+- assertVisible:
+    id: cart-bar
+# (₹ and · are matched with '.': Maestro on Windows mis-reads non-ASCII.)
+- assertVisible: 1 item . .24
+# Category listing via the Categories tab.
+- tapOn:
+    id: tab-categories
+- tapOn:
+    id: category-dev-onion-potato
+- extendedWaitUntil:
+    visible: Onion \(DEV\)
+    timeout: 20000
+- tapOn:
+    id: add-DEV-ONION-1
+- assertVisible: 2 items . .62
+- back
+# Server-side search.
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: home-search
+- inputText: carr
+- extendedWaitUntil:
+    visible: Carrot \(DEV\)
+    timeout: 20000
+- tapOn: Carrot \(DEV\)
+# Product detail: pack size and add to cart.
+- extendedWaitUntil:
+    visible:
+      id: product-detail
+    timeout: 20000
+- assertVisible: Select pack size
+- tapOn:
+    id: add-to-cart
+- back
+- back
+# The cart is kept when the app restarts.
+- stopApp
+- openLink: exp+samkrushi://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081
+- extendedWaitUntil:
+    visible:
+      id: cart-bar
+    timeout: 120000
+- tapOn:
+    id: cart-bar
+- extendedWaitUntil:
+    visible: Prices confirmed at checkout
+    timeout: 20000
+- assertVisible: 3 items
+- scrollUntilVisible:
+    element:
+      id: cart-estimate
+    direction: DOWN
+- assertVisible:
+    id: cart-estimate
+    text: '.92'
+- assertVisible: Log in to continue

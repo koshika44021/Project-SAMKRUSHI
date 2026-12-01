@@ -1,0 +1,30 @@
+# Design 13 (slot sheet: server dates and windows; a preference only until
+# checkout) and the guest Account screen (design 20, signed out).
+appId: com.example.samkrushi.dev
+name: Slot sheet and guest account
+tags: [phase5]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+- tapOn:
+    id: home-delivery
+- extendedWaitUntil:
+    visible: Choose delivery slot
+    timeout: 20000
+- assertVisible: Order by .* the day before delivery
+- tapOn:
+    id: slot-08:00
+- tapOn:
+    id: confirm-slot
+- assertVisible: Tomorrow, 8.10 AM
+# Guest account: sign-in entry, policies and credits.
+- tapOn:
+    id: tab-account
+- assertVisible: Welcome to SAMKRUSHI
+- assertVisible:
+    id: account-login
+- tapOn: Image credits
+- assertVisible: .*Wikimedia Commons.*
+- back
+- tapOn: Privacy policy
+- assertVisible: This policy will be published before launch.
