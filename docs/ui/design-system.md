@@ -67,3 +67,25 @@ All product names, prices, addresses, order numbers and rider names are illustra
 ## Copy that depends on open decisions
 
 These are placeholders in the mockups and must come from the server or wait for a founder decision: delivery slot windows and the 11 PM cutoff, delivery fee, the cancellation policy text, the quality/returns line on product detail, support hours and channels, cancellation reasons, COD availability, and the order ID format.
+
+## Implementation notes (Android app, Phase 5)
+
+The app in `apps/mobile` follows these designs: tokens in `src/theme/tokens.ts`, shared pieces in `src/components/`, screens in `src/app/`.
+
+**Where the build differs from the mockups, on purpose.** Everything below either has no backend yet or would state an unverified claim (AGENTS.md: never invent business values).
+
+| Mockup element                                                                      | In the app                                                                     | Why / when                                            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| "Notify me" buttons (not serviceable, out of stock)                                 | Left out                                                                       | No notification backend until Phase 9                 |
+| Voice search (mic), Filter and "Under ₹30" chips                                    | Left out; Sort works (on screen only)                                          | No backend support                                    |
+| "Most ordered in your area", "Trending near you"                                    | Rails per category group; recent searches and categories in Search             | No order data yet                                     |
+| Banner copy ("Picked at dawn, at your door by 8 AM")                                | Staff-managed `home.banners` setting; the DEV seed has labelled sample banners | A delivery promise is a business decision             |
+| "Harvested the day before delivery", quality policy row, "Sourced from farms near…" | Left out                                                                       | Unverified claims / policy is open                    |
+| Delivery fee, cancellation policy                                                   | "Shown at checkout"; estimated total only                                      | Fees and policy are open; the server quote is Phase 6 |
+| Proceed to pay                                                                      | Sign-in → address → "Checkout is coming soon"                                  | Checkout is Phase 6                                   |
+| Orders, order tracking, help tickets, delete account                                | Orders tab shows "No orders yet"; Help lists the configured contacts           | Phases 6–8                                            |
+| Meet-the-farmers card (Account)                                                     | Left out                                                                       | No content source                                     |
+| Address form                                                                        | Adds **State** (required by the address model, master §5)                      | Data model                                            |
+| OTP hint "We'll read the code automatically"                                        | "Your phone may offer to fill in the code"                                     | Autofill is a suggestion, not guaranteed              |
+
+Bundled photos (PIN check, results, empty states) are credited in Account › Image credits (`assets/images/photos/CREDITS.md`). Product and category photos come from the backend (`product-images` bucket). Locally, `pnpm dev:storefront` uploads the mockup photos and adds DEV supply.

@@ -21,6 +21,10 @@ update public.categories set parent_id = '5eed0000-0000-4000-8003-000000000001'
  where code in ('seed-greens', 'seed-vegetables') and parent_id is null;
 update public.categories set parent_id = '5eed0000-0000-4000-8003-000000000002'
  where code = 'seed-fruits' and parent_id is null;
+update public.categories set image_storage_key = v.key
+from (values ('seed-greens', 'dev/raw/methi.jpg'), ('seed-vegetables', 'dev/cut/potato.png'),
+             ('seed-fruits', 'dev/cut/banana.png')) as v(code, key)
+where categories.code = v.code and categories.image_storage_key is null;
 
 -- Leaf categories ------------------------------------------------------------
 insert into public.categories (id, code, name, display_order, parent_id, image_storage_key) values

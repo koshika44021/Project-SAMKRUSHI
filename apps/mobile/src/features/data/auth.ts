@@ -1,7 +1,7 @@
 import { otpVerifySchema, phoneSignInSchema } from '@samkrushi/shared';
 import type { Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -35,7 +35,6 @@ export async function signOut(): Promise<void> {
 
 /** Current session (null for guests), kept in sync with Auth events. */
 export function useSession(): { session: Session | null; loading: boolean } {
-  const queryClient = useQueryClient();
   const [state, setState] = useState<{ session: Session | null; loading: boolean }>({
     session: null,
     loading: true,
@@ -45,18 +44,35 @@ export function useSession(): { session: Session | null; loading: boolean } {
     void supabase()
       .auth.getSession()
       .then(({ data }) => active && setState({ session: data.session, loading: false }));
-    const { data: subscription } = supabase().auth.onAuthStateChange((event, session) => {
-      setState({ session, loading: false });
-      // Customer-owned data must never leak across accounts.
-      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
-        queryClient.removeQueries({ queryKey: ['profile'] });
-        queryClient.removeQueries({ queryKey: ['addresses'] });
-      }
-    });
+    const { data: subscription } = supabase().auth.onAuthStateChange((_event, session) =>
+      setState({ session, loading: false }),
+    );
     return () => {
       active = false;
       subscription.subscription.unsubscribe();
     };
-  }, [queryClient]);
+  }, []);
   return state;
+}
+
+/**
+ * Mounted once (root layout): when the signed-in USER changes (sign-in,
+ * sign-out, another account), customer-owned cached data is reset so it can
+ * never leak across accounts. Repeated SIGNED_IN events for the same user
+ * (Supabase re-emits them) do not touch the cache.
+ */
+export function useCustomerCacheGuard(): void {
+  const queryClient = useQueryClient();
+  const lastUser = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const { data: subscription } = supabase().auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user.id ?? null;
+      if (lastUser.current !== undefined && lastUser.current !== userId) {
+        void queryClient.resetQueries({ queryKey: ['profile'] });
+        void queryClient.resetQueries({ queryKey: ['addresses'] });
+      }
+      lastUser.current = userId;
+    });
+    return () => subscription.subscription.unsubscribe();
+  }, [queryClient]);
 }

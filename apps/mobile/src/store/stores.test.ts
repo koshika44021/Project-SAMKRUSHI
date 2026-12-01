@@ -85,3 +85,20 @@ describe('location store', () => {
     expect(useLocationStore.getState().context).toBeNull();
   });
 });
+
+describe('cart price acceptance', () => {
+  it('updates only the snapshot price of that line', () => {
+    useCartStore.setState({ cart: { version: 1, lines: [] }, hydrated: true });
+    useCartStore.getState().add({
+      sku,
+      productId: '00000000-0000-4000-8000-0000000000a1',
+      productName: 'DEV Product',
+      imageUrl: null,
+      quantity: 2,
+    });
+    useCartStore.getState().acceptPrice({ ...sku, pricePaise: 2600 });
+    const line = useCartStore.getState().cart.lines[0];
+    expect(line?.snapshot.pricePaise).toBe(2600);
+    expect(line?.quantity).toBe(2);
+  });
+});
