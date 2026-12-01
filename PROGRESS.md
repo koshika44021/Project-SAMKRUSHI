@@ -83,8 +83,8 @@ Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013.
 - [x] 5.4 Edge Functions (+ `tests/integration/src/customer.test.ts`, real phone OTP sign-in): `get-app-config`, `get-serviceability`, `get-delivery-slots`, `save-address`, `archive-address` (+ integration tests). Local phone auth with `[auth.sms.test_otp]`.
 - [x] 5.5 Mobile plumbing (no screens) — `apps/mobile/src/lib` (env, chunked secure session storage, Supabase client, API client), `src/store` (cart, location), `src/features/data` (query client, hooks, phone auth); 13 unit tests: Supabase client with chunked/encrypted secure session storage, API client + Zod parsing, TanStack Query hooks, persisted local cart store, unit tests.
 - [x] 5.6 **UI checkpoint — v2 designs delivered (2026-12-01).** The user rejected v1 (2026-11-30) as prototype-level and supplied bigbasket/Blinkit/Zomato references. v2 is production style, with real produce photography: 29 screens in 6 flows as HTML mockups in `docs/ui/mockups/` (rendered PNGs in `out/`), imported into Figma file `F5vJaQPSz3Z0830sW2zpvN`. Build reference: `docs/ui/design-system.md`. Brand palette and logo: business decision 26.
-- [ ] 5.7 Screens, built from `docs/ui/design-system.md` (Figma boards 01–04, 07): splash/init, serviceability, home, category, search, product detail, cart (+ post-login revalidation), phone sign-in + OTP, profile, addresses list/form. Start with a theme module (4 colours, Poppins, leaf radius) and the shared components listed there.
-- [ ] 5.8 Tests (component + E2E where feasible), Android debug build, docs, tracker, commit.
+- [x] 5.7 Screens (2026-12-01), built from `docs/ui/mockups/`: splash, PIN check + results, Home, Categories, category listing, Search, product detail (+ out of stock), Cart (+ revalidation flags, price accept), slot sheet, phone sign-in + OTP, Account, address book + form, profile, help, policy, image credits, Orders placeholder. Deviations are listed in `docs/ui/design-system.md` › Implementation notes. Storefront data: migration `20261201090000_category_groups_images.sql`, seed `003_dev_storefront.sql`, `pnpm dev:storefront`.
+- [ ] 5.8 Partly done: mobile unit/component tests (20), local Android debug build verified on the emulator against the designs (every Phase 5 screen). **Still open:** automated mobile E2E (e.g. Maestro) and the phase-close docs/tracker/commit.
 
 ## In progress / partially done
 
@@ -99,8 +99,8 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. Phase 5: v2 designs are ready (`docs/ui/design-system.md`; mockups in `docs/ui/mockups/`). Next is 5.7 screens built to match the mockups, then 5.8 tests/Android build. Figma MCP note: a View seat gets 20 read calls a month (used up in Nov); `create_new_file` and `generate_figma_design` are exempt, so update Figma by re-running `docs/ui/mockups/tools/capture.mjs`.
-   - Still to verify in 5.8: a local Android debug build with the new native modules (expo-secure-store, async-storage).
+1. Phase 5: screens done and verified on the Android emulator. Remaining for 5.8: decide on mobile E2E tooling (Maestro suggested; not installed), then close Phase 5. To run locally: `pnpm db:start`, `pnpm dev:storefront`, `supabase functions serve`, `apps/mobile/.env.local` with `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`, build per the Android recipe, then `expo start --dev-client` and `adb reverse tcp:8081 tcp:8081`. Sign in with `+91 99999 00001` / `123456`.
+   - Note: `tests/integration` signs in as `+919999900001` and archives that customer's addresses, so a manual session with the same number loses its addresses after an integration run.
 2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
 
@@ -206,6 +206,12 @@ Last full verification (2026-11-24):
   - **Docs:** `inventory-rpcs.md`, `runbooks/inventory.md`.
 
   **pgTAP 998, workspace checks 11/11, integration 22, E2E 27.**
+
+- **2026-12-01:** 5.7 Android customer UI built to the v2 designs.
+  - The Figma read quota was exhausted, so the repo mockups were the source.
+  - **Backend:** category groups and images, catalog group filter, home banners setting, DEV storefront seed and `pnpm dev:storefront`.
+  - **App:** tokens, components and 20 routes; focus-aware status bar; cart price acceptance; customer cache reset only when the user changes.
+  - **Checks:** pgTAP 1171, workspace 11/11, integration 32, admin E2E 27, mobile tests 20. Android debug APK built (x86_64) and every screen checked on the emulator.
 
 - **2026-12-01:** 5.6 v2 designs (production style).
   - `docs/ui/mockups/`: HTML/CSS mockups (`index.html`, `style.css`, `screens.js`), 29 rendered PNGs in `out/`, 37 Wikimedia Commons photos (`img/raw`), 27 background-removed cut-outs (`img/cut`), `img/CREDITS.md`, tools `cutout.mjs` / `render.mjs` / `capture.mjs` (sharp and Playwright from `apps/admin-web`).

@@ -80,7 +80,40 @@ const categoryRowSchema = z.object({
   code: z.string(),
   name: z.string(),
   display_order: z.int(),
+  parent_id: z.uuid().nullable(),
+  image_storage_key: z.string().nullable(),
 });
+export type CategoryRow = z.infer<typeof categoryRowSchema>;
+
+export interface CategoryTree {
+  /** Groups (one level) with their leaf categories, in display order. */
+  groups: { group: CategoryRow; children: CategoryRow[] }[];
+  /** Leaf categories that belong to no group. */
+  ungrouped: CategoryRow[];
+  byCode: Map<string, CategoryRow>;
+  /** Group of a leaf (or the group itself). */
+  groupOf: (code: string) => CategoryRow | null;
+}
+
+export function buildCategoryTree(rows: readonly CategoryRow[]): CategoryTree {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const parents = new Set(rows.map((r) => r.parent_id).filter(Boolean));
+  const groups = rows
+    .filter((r) => r.parent_id === null && parents.has(r.id))
+    .map((group) => ({ group, children: rows.filter((r) => r.parent_id === group.id) }));
+  const ungrouped = rows.filter((r) => r.parent_id === null && !parents.has(r.id));
+  const byCode = new Map(rows.map((r) => [r.code, r]));
+  return {
+    groups,
+    ungrouped,
+    byCode,
+    groupOf: (code) => {
+      const row = byCode.get(code);
+      if (!row) return null;
+      return row.parent_id ? (byId.get(row.parent_id) ?? null) : row;
+    },
+  };
+}
 
 /** Category list: RLS-direct, active rows only (master §7). */
 export function useCategories() {
@@ -89,12 +122,13 @@ export function useCategories() {
     queryFn: async () => {
       const { data, error } = await supabase()
         .from('categories')
-        .select('id, code, name, display_order')
+        .select('id, code, name, display_order, parent_id, image_storage_key')
         .order('display_order')
         .order('name');
       if (error) throw error;
       return z.array(categoryRowSchema).parse(data);
     },
+    select: buildCategoryTree,
     staleTime: 10 * 60_000,
   });
 }

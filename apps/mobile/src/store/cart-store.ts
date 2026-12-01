@@ -31,6 +31,8 @@ interface CartState {
   }) => void;
   setQuantity: (skuId: string, quantity: number) => void;
   remove: (skuId: string) => void;
+  /** Customer accepted the current price shown by the catalog (clears a price-change flag). */
+  acceptPrice: (sku: CatalogSku) => void;
   clear: () => void;
 }
 
@@ -51,6 +53,15 @@ export const useCartStore = create<CartState>((set, get) => {
       persist(addToCart(get().cart, sku, productId, productName, imageUrl, quantity)),
     setQuantity: (skuId, quantity) => persist(setLineQuantity(get().cart, skuId, quantity)),
     remove: (skuId) => persist(removeFromCart(get().cart, skuId)),
+    acceptPrice: (sku) =>
+      persist({
+        ...get().cart,
+        lines: get().cart.lines.map((l) =>
+          l.skuId === sku.skuId
+            ? { ...l, snapshot: { ...l.snapshot, pricePaise: sku.pricePaise } }
+            : l,
+        ),
+      }),
     clear: () => persist(emptyCart()),
   };
 });
