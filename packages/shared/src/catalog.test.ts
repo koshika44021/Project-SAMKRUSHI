@@ -120,6 +120,38 @@ describe('buildCatalogProducts', () => {
     ).toEqual([]);
   });
 
+  it('matches a category group code and hides products of inactive groups', () => {
+    const grouped = (id: number, groupActive: boolean) =>
+      product(id, {
+        category: {
+          code: 'fresh-veg',
+          name: 'Fresh vegetables',
+          is_active: true,
+          parent: { code: 'vegetables', name: 'Vegetables', is_active: groupActive },
+        },
+      });
+    const rows = [row(1, 'available', 1), row(2, 'available', 1)];
+    const byGroup = buildCatalogProducts([grouped(1, true)], rows, {
+      imageUrl,
+      categoryCode: 'vegetables',
+    });
+    expect(byGroup.map((p) => p.category)).toEqual([
+      { code: 'fresh-veg', name: 'Fresh vegetables', groupCode: 'vegetables' },
+    ]);
+    expect(
+      buildCatalogProducts([grouped(1, true)], rows, { imageUrl, categoryCode: 'fresh-veg' }),
+    ).toHaveLength(1);
+    expect(buildCatalogProducts([grouped(2, false)], rows, { imageUrl })).toEqual([]);
+  });
+
+  it('searches product and category names, accent- and case-insensitively', () => {
+    const p = product(1, { name: 'Tomato – Hybrid', local_name: 'Tamatar' });
+    const rows = [row(1, 'available', 1)];
+    expect(buildCatalogProducts([p], rows, { imageUrl, query: 'TOM' })).toHaveLength(1);
+    expect(buildCatalogProducts([p], rows, { imageUrl, query: 'tamatar' })).toHaveLength(1);
+    expect(buildCatalogProducts([p], rows, { imageUrl, query: 'onion' })).toEqual([]);
+  });
+
   it('never exposes raw supply quantities', () => {
     const [p] = buildCatalogProducts([product(1)], [row(1, 'available', 5)], { imageUrl });
     expect(JSON.stringify(p)).not.toContain('product_atp');

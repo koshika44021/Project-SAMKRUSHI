@@ -27,7 +27,7 @@ function imageUrl(key: string): string {
 
 const PRODUCT_SELECT =
   'id, product_code, slug, name, local_name, description, base_unit, is_active, is_listable, display_order, ' +
-  'category:categories(code, name, is_active), ' +
+  'category:categories(code, name, is_active, parent:parent_id(code, name, is_active)), ' +
   'images:product_images(storage_key, alt_text, is_primary, display_order), ' +
   'skus:product_skus(id, sku_code, label, sale_unit, min_order_packs, order_step_packs, is_active, display_order)';
 

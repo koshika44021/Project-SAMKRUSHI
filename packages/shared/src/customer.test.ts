@@ -32,6 +32,16 @@ describe('readAppConfig', () => {
     expect(config.codEnabled).toBe(true);
     expect(config.minSupportedVersion).toEqual({ android: '1.2.0', ios: null });
     expect(readAppConfig({}).codEnabled).toBe(false);
+    expect(readAppConfig({}).homeBanners).toEqual([]);
+  });
+
+  it('accepts valid home banners and ignores malformed ones', () => {
+    const banner = { id: 'b1', style: 'hero', title: 'DEV banner', imageKey: 'dev/banner.jpg' };
+    expect(readAppConfig({ 'home.banners': [banner] }).homeBanners).toHaveLength(1);
+    expect(
+      readAppConfig({ 'home.banners': [{ ...banner, imageKey: '../x' }] }).homeBanners,
+    ).toEqual([]);
+    expect(readAppConfig({ 'home.banners': 'nope' }).homeBanners).toEqual([]);
   });
 });
 

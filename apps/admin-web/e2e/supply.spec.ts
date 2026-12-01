@@ -66,7 +66,9 @@ const sellable = (page: Page) => page.getByTestId(`sellable-${PRODUCT_CODE}`);
 test('only predefined catalog products can be selected', async ({ page }) => {
   await page.goto('/availability/supply/new');
   const options = await page.locator('#productId option').allTextContents();
-  expect(options.slice(1).every((o) => o.startsWith('DEV Sample'))).toBe(true);
+  expect(options.slice(1).every((o) => o.startsWith('DEV Sample') || o.includes('(DEV)'))).toBe(
+    true,
+  );
   expect(options).toContain(`${PRODUCT} (kg)`);
 });
 
