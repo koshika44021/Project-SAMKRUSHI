@@ -1,0 +1,569 @@
+import { z } from 'zod';
+import { availabilityStatusSchema } from './catalog.ts';
+import { nonNegativePaiseSchema } from './money.ts';
+import { decimalQuantitySchema } from './quantity.ts';
+import { businessDateSchema } from './time.ts';
+
+/**
+ * Checkout, orders, payments and refunds (ADR-0014). The server computes
+ * every amount; these schemas only describe the wire format. Client prices
+ * are never sent: request schemas strip unknown fields.
+ */
+
+// --------------------------------------------------------------- requests
+export const PAYMENT_METHODS = ['online', 'cod'] as const;
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+
+/** Open founder decision: only "no substitution" is enabled (business decisions, Phase 6/7). */
+export const SUBSTITUTION_PREFERENCES = ['no_substitution'] as const;
+
+export const CHECKOUT_MAX_LINES = 50;
+
+export const checkoutLineSchema = z.object({
+  skuId: z.uuid(),
+  quantity: z.int().min(1).max(999),
+});
+
+export const checkoutRequestSchema = z.object({
+  lines: z
+    .array(checkoutLineSchema)
+    .min(1, 'Your cart is empty')
+    .max(CHECKOUT_MAX_LINES)
+    .refine((lines) => new Set(lines.map((l) => l.skuId)).size === lines.length, {
+      message: 'Each item may appear once',
+    }),
+  addressId: z.uuid(),
+  slotId: z.uuid(),
+  paymentMethod: paymentMethodSchema.default('online'),
+  substitutionPreference: z.enum(SUBSTITUTION_PREFERENCES).default('no_substitution'),
+});
+export type CheckoutRequest = z.output<typeof checkoutRequestSchema>;
+
+/** Idempotency key persisted on the device before create-order (master §13.3). */
+export const idempotencyKeySchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+
+/** App return link for the hosted payment page (allow-listed on the server). */
+export const returnUrlSchema = z
+  .string()
+  .max(300)
+  .regex(/^[a-z][a-z0-9+.-]*:\/\/[A-Za-z0-9/._~:?&=%-]*$/);
+
+export const createOrderRequestSchema = checkoutRequestSchema.extend({
+  quoteId: z.uuid(),
+  idempotencyKey: idempotencyKeySchema,
+  returnUrl: returnUrlSchema,
+});
+export type CreateOrderRequest = z.output<typeof createOrderRequestSchema>;
+
+export const resumePaymentRequestSchema = z.object({
+  orderId: z.uuid(),
+  returnUrl: returnUrlSchema,
+});
+
+export const orderStatusQuerySchema = z.object({ orderId: z.uuid() });
+
+// ------------------------------------------------------------------ quote
+export const QUOTE_LINE_ISSUE_TYPES = [
+  'sku_inactive',
+  'unavailable',
+  'quantity_invalid_step',
+  'quantity_above_max',
+] as const;
+
+export const quoteLineIssueSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('sku_inactive') }),
+  z.object({ type: z.literal('unavailable') }),
+  z.object({
+    type: z.literal('quantity_invalid_step'),
+    minOrderPacks: z.int(),
+    orderStepPacks: z.int(),
+  }),
+  z.object({ type: z.literal('quantity_above_max'), maxOrderable: z.int().min(0) }),
+]);
+export type QuoteLineIssue = z.infer<typeof quoteLineIssueSchema>;
+
+export const QUOTE_ISSUE_TYPES = [
+  'address_not_found',
+  'address_not_serviceable',
+  'slot_closed',
+  'slot_full',
+  'slot_zone_mismatch',
+  'below_minimum_order',
+  'payment_method_unavailable',
+] as const;
+export const quoteIssueSchema = z.object({
+  type: z.enum(QUOTE_ISSUE_TYPES),
+  minimumOrderPaise: z.int().optional(),
+  result: z.string().optional(),
+  message: z.string().nullable().optional(),
+});
+export type QuoteIssue = z.infer<typeof quoteIssueSchema>;
+
+export const quoteLineSchema = z.object({
+  skuId: z.uuid(),
+  productId: z.uuid().nullable(),
+  productName: z.string().nullable(),
+  skuCode: z.string().nullable(),
+  skuLabel: z.string().nullable(),
+  packQuantity: decimalQuantitySchema.nullable(),
+  baseUnit: z.string().nullable(),
+  unitPricePaise: nonNegativePaiseSchema.nullable(),
+  quantity: z.int().min(1),
+  lineTotalPaise: nonNegativePaiseSchema,
+  maxOrderable: z.int().min(0),
+  availabilityStatus: availabilityStatusSchema,
+  issues: z.array(quoteLineIssueSchema),
+});
+export type QuoteLine = z.infer<typeof quoteLineSchema>;
+
+export const taxSummarySchema = z.object({
+  mode: z.enum(['inclusive', 'exclusive']),
+  amountPaise: nonNegativePaiseSchema,
+  configured: z.boolean(),
+});
+
+const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
+
+export const policyRefSchema = z.object({
+  type: z.enum(['cancellation', 'refund', 'delivery']),
+  version: z.int().min(1),
+  title: z.string(),
+});
+
+export const checkoutQuoteSchema = z.object({
+  quoteId: z.uuid(),
+  expiresAt: z.string(),
+  lines: z.array(quoteLineSchema),
+  subtotalPaise: nonNegativePaiseSchema,
+  discountPaise: nonNegativePaiseSchema,
+  deliveryFeePaise: nonNegativePaiseSchema,
+  tax: taxSummarySchema,
+  totalPaise: nonNegativePaiseSchema,
+  currency: z.literal('INR'),
+  minimumOrderPaise: nonNegativePaiseSchema,
+  delivery: z
+    .object({
+      slotId: z.uuid(),
+      date: businessDateSchema,
+      startsAt: hhmm,
+      endsAt: hhmm,
+      cutoffAt: z.string(),
+      state: z.enum(['available', 'full', 'closed']),
+    })
+    .nullable(),
+  address: z
+    .object({ id: z.uuid(), label: z.string(), pinCode: z.string(), serviceable: z.boolean() })
+    .nullable(),
+  paymentMethod: paymentMethodSchema,
+  paymentMethods: z.array(
+    z.object({
+      method: paymentMethodSchema,
+      available: z.boolean(),
+      reason: z.enum(['cod_disabled', 'cod_limit_exceeded']).nullable(),
+    }),
+  ),
+  substitutionPreference: z.enum(SUBSTITUTION_PREFERENCES),
+  policies: z.array(policyRefSchema),
+  issues: z.array(quoteIssueSchema),
+  canPlaceOrder: z.boolean(),
+});
+export type CheckoutQuote = z.infer<typeof checkoutQuoteSchema>;
+
+export const QUOTE_ISSUE_MESSAGES: Record<(typeof QUOTE_ISSUE_TYPES)[number], string> = {
+  address_not_found: 'Choose a delivery address.',
+  address_not_serviceable: 'We do not deliver to this address yet. Choose another address.',
+  slot_closed: 'This delivery slot is no longer available. Choose another slot.',
+  slot_full: 'This delivery slot is full. Choose another slot.',
+  slot_zone_mismatch: 'This slot is not available for the selected address. Choose another slot.',
+  below_minimum_order: 'Add more items to reach the minimum order value.',
+  payment_method_unavailable: 'This payment method is not available for this order.',
+};
+
+export const QUOTE_LINE_ISSUE_MESSAGES: Record<(typeof QUOTE_LINE_ISSUE_TYPES)[number], string> = {
+  sku_inactive: 'No longer available. Remove to continue.',
+  unavailable: 'Out of stock for this delivery date. Remove to continue.',
+  quantity_invalid_step: 'This quantity is not allowed for this pack. Adjust the quantity.',
+  quantity_above_max: 'Only a limited quantity is available. Reduce the quantity.',
+};
+
+/** Quote line issue text with the server's numbers filled in. */
+export function quoteLineIssueMessage(issue: QuoteLineIssue): string {
+  if (issue.type === 'quantity_above_max') {
+    return issue.maxOrderable > 0
+      ? `Only ${issue.maxOrderable} left for this date. Reduce quantity.`
+      : QUOTE_LINE_ISSUE_MESSAGES.unavailable;
+  }
+  return QUOTE_LINE_ISSUE_MESSAGES[issue.type];
+}
+
+// ------------------------------------------------------------------ orders
+export const ORDER_STATUSES = [
+  'pending_payment',
+  'confirmed',
+  'processing',
+  'packed',
+  'out_for_delivery',
+  'delivered',
+  'delivery_failed',
+  'returned',
+  'cancelled',
+] as const;
+export const orderStatusSchema = z.enum(ORDER_STATUSES);
+export type OrderStatus = z.infer<typeof orderStatusSchema>;
+
+export const PAYMENT_STATUSES = [
+  'pending',
+  'captured',
+  'voided',
+  'partially_refunded',
+  'refunded',
+  'cash_due',
+  'cash_collected',
+] as const;
+export const paymentStatusSchema = z.enum(PAYMENT_STATUSES);
+export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
+
+export const REFUND_STATUSES = [
+  'requested',
+  'pending',
+  'processed',
+  'failed',
+  'cancelled',
+  'manual_review',
+] as const;
+export const refundStatusSchema = z.enum(REFUND_STATUSES);
+export type RefundStatus = z.infer<typeof refundStatusSchema>;
+
+export const orderAddressSnapshotSchema = z.object({
+  label: z.string(),
+  recipientName: z.string(),
+  contactPhone: z.string(),
+  line1: z.string(),
+  line2: z.string().nullable(),
+  landmark: z.string().nullable(),
+  locality: z.string(),
+  city: z.string(),
+  state: z.string(),
+  pinCode: z.string(),
+});
+
+export const orderSummarySchema = z.object({
+  id: z.uuid(),
+  orderNumber: z.string(),
+  status: orderStatusSchema,
+  paymentStatus: paymentStatusSchema,
+  paymentMethod: paymentMethodSchema,
+  currency: z.literal('INR'),
+  subtotalPaise: nonNegativePaiseSchema,
+  discountPaise: nonNegativePaiseSchema,
+  deliveryFeePaise: nonNegativePaiseSchema,
+  tax: taxSummarySchema,
+  totalPaise: nonNegativePaiseSchema,
+  delivery: z.object({ date: businessDateSchema, startsAt: hhmm, endsAt: hhmm }),
+  address: orderAddressSnapshotSchema,
+  items: z.array(
+    z.object({
+      productId: z.uuid(),
+      skuId: z.uuid(),
+      productName: z.string(),
+      skuLabel: z.string(),
+      quantity: z.int().min(1),
+      unitPricePaise: nonNegativePaiseSchema,
+      lineTotalPaise: nonNegativePaiseSchema,
+    }),
+  ),
+  placedAt: z.string(),
+  confirmedAt: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+  cancellationReason: z.string().nullable(),
+  reservationExpiresAt: z.string().nullable(),
+});
+export type OrderSummary = z.infer<typeof orderSummarySchema>;
+
+export const TIMELINE_KEYS = [
+  'placed',
+  'payment',
+  'processing',
+  'packed',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+  'delivery_failed',
+  'returned',
+] as const;
+
+export const orderStatusDataSchema = orderSummarySchema.extend({
+  payment: z.object({
+    status: paymentStatusSchema,
+    method: paymentMethodSchema,
+    /** "failed" when the latest attempt failed and none was opened since. */
+    attempt: z.enum(['none', 'failed']),
+    underReview: z.boolean(),
+    canResume: z.boolean(),
+    reservationExpiresAt: z.string().nullable(),
+  }),
+  timeline: z.array(
+    z.object({
+      key: z.enum(TIMELINE_KEYS),
+      state: z.enum(['done', 'current', 'upcoming']),
+      at: z.string().nullable(),
+    }),
+  ),
+  refunds: z.array(
+    z.object({
+      id: z.uuid(),
+      amountPaise: nonNegativePaiseSchema,
+      status: refundStatusSchema,
+      createdAt: z.string(),
+      processedAt: z.string().nullable(),
+    }),
+  ),
+  cancellationEligibility: z.object({
+    allowed: z.boolean(),
+    requiresApproval: z.boolean(),
+    reason: z
+      .enum(['already_cancelled', 'payment_under_review', 'status_not_cancellable'])
+      .nullable(),
+  }),
+});
+export type OrderStatusData = z.infer<typeof orderStatusDataSchema>;
+
+export const paymentActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('hosted_checkout'), url: z.url(), expiresAt: z.string() }),
+  z.object({
+    type: z.literal('none'),
+    reason: z.enum(['cod_confirmed', 'already_paid', 'order_closed']),
+  }),
+]);
+export type PaymentAction = z.infer<typeof paymentActionSchema>;
+
+export const createOrderDataSchema = z.object({
+  outcome: z.enum(['created', 'existing']),
+  order: orderSummarySchema,
+  paymentAction: paymentActionSchema,
+});
+export type CreateOrderData = z.infer<typeof createOrderDataSchema>;
+
+/** QUOTE_CHANGED error payload. */
+export const quoteChangedPayloadSchema = z.object({
+  reason: z.enum(['changed', 'expired', 'issues']),
+  quote: checkoutQuoteSchema,
+});
+
+export const resumePaymentDataSchema = z.object({
+  orderId: z.uuid(),
+  paymentAction: paymentActionSchema,
+});
+
+/** Customer order list row (RLS-direct read of the customer's own orders). */
+export const ORDER_LIST_COLUMNS =
+  'id, order_number, status, payment_status, payment_method, total_paise, delivery_date, slot_starts_at, slot_ends_at, placed_at';
+
+// ---------------------------------------------------------------- labels
+/** Customer-facing labels (display mapping lives here, ANDROID §4.17–§4.18). */
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  pending_payment: 'Awaiting payment',
+  confirmed: 'Confirmed',
+  processing: 'Being prepared',
+  packed: 'Packed',
+  out_for_delivery: 'Out for delivery',
+  delivered: 'Delivered',
+  delivery_failed: 'Delivery attempt failed',
+  returned: 'Returned',
+  cancelled: 'Cancelled',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  pending: 'Payment pending',
+  captured: 'Paid',
+  voided: 'Not charged',
+  partially_refunded: 'Partly refunded',
+  refunded: 'Refunded',
+  cash_due: 'Cash on delivery',
+  cash_collected: 'Paid in cash',
+};
+
+export const TIMELINE_LABELS: Record<(typeof TIMELINE_KEYS)[number], string> = {
+  placed: 'Order placed',
+  payment: 'Payment confirmed',
+  processing: 'Order processing',
+  packed: 'Packed',
+  out_for_delivery: 'Out for delivery',
+  delivered: 'Delivered',
+  cancelled: 'Order cancelled',
+  delivery_failed: 'Delivery attempt failed',
+  returned: 'Returned',
+};
+
+/**
+ * Approved refund labels (business decision 15). The label for `cancelled`
+ * is still an open founder decision; the text below is a DEV placeholder.
+ */
+export const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
+  requested: 'Refund request received',
+  pending: 'Refund is being processed',
+  manual_review: 'Refund is being processed',
+  processed: 'Refund completed',
+  failed: 'Refund could not be processed',
+  cancelled: 'Refund cancelled',
+};
+
+// ------------------------------------------------------------ admin input
+export const cancelOrderSchema = z.object({
+  orderId: z.uuid(),
+  reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(500),
+  expectedVersion: z.coerce.number().int().min(1),
+});
+
+export const refundRequestSchema = z.object({
+  orderId: z.uuid(),
+  /** Empty = the full refundable balance. */
+  amountPaise: z.int().positive().nullable().optional(),
+  reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(500),
+  idempotencyKey: z.string().regex(/^[A-Za-z0-9_:-]{16,100}$/),
+});
+
+/** create-refund body: submit an existing refund, or request + submit a new one. */
+export const createRefundRequestSchema = z.union([
+  z.object({ refundId: z.uuid() }),
+  refundRequestSchema,
+]);
+
+export const createRefundDataSchema = z.object({
+  refundId: z.uuid(),
+  status: refundStatusSchema,
+});
+
+export const PAYMENT_EXCEPTION_ACTIONS = ['resolve', 'refund', 're_reserve'] as const;
+export const resolvePaymentExceptionSchema = z.object({
+  exceptionId: z.uuid(),
+  action: z.enum(PAYMENT_EXCEPTION_ACTIONS),
+  note: z.string().trim().min(3, 'Add a note (at least 3 characters)').max(1000),
+});
+
+export const PAYMENT_EXCEPTION_LABELS: Record<string, string> = {
+  amount_mismatch: 'Amount mismatch',
+  currency_mismatch: 'Currency mismatch',
+  unknown_provider_order: 'Unknown provider order',
+  capture_after_release: 'Captured after the hold was released',
+  duplicate_capture: 'Duplicate capture',
+  refund_mismatch: 'Refund mismatch',
+  invalid_event: 'Invalid event',
+};
+
+// ------------------------------------------------------- checkout settings
+const intPaise = (max: number) => z.int().min(0).max(max);
+const statusList = z.array(z.enum(['pending_payment', 'confirmed', 'processing', 'packed']));
+const rateLimit = z.object({
+  limit: z.int().min(1).max(10000),
+  windowSeconds: z.int().min(1).max(86400),
+});
+
+/**
+ * Every checkout rule is an `app_settings` row (business decision 36). These
+ * mirror `private.valid_checkout_setting` in the database, which re-validates.
+ */
+export const CHECKOUT_SETTINGS = {
+  'checkout.delivery_fee': {
+    label: 'Delivery fee',
+    help: 'Flat fee per order, in paise (₹50 = 5000).',
+    schema: z.object({ mode: z.literal('flat'), amountPaise: intPaise(10_000_000) }).strict(),
+  },
+  'checkout.minimum_order_paise': {
+    label: 'Minimum order value',
+    help: 'Items total required to order, in paise (0 = no minimum).',
+    schema: intPaise(100_000_000),
+  },
+  'tax.configuration': {
+    label: 'Tax display',
+    help: 'Prices include tax. GST rates can be configured only after CA review.',
+    schema: z.object({ pricesIncludeTax: z.boolean(), taxConfigured: z.literal(false) }).strict(),
+  },
+  'checkout.reservation_hold_seconds': {
+    label: 'Unpaid order hold',
+    help: 'Seconds stock and slot are held for an unpaid online order (900 = 15 minutes).',
+    schema: z.int().min(60).max(86400),
+  },
+  'checkout.quote_ttl_seconds': {
+    label: 'Quote validity',
+    help: 'Seconds a checkout quote stays valid.',
+    schema: z.int().min(30).max(3600),
+  },
+  'payment.status_check_min_interval_seconds': {
+    label: 'Provider status check interval',
+    help: 'Minimum seconds between provider lookups for one order.',
+    schema: z.int().min(5).max(3600),
+  },
+  'feature.cod_enabled': {
+    label: 'Cash on delivery',
+    help: 'Offer cash on delivery (founder COD policy required before enabling).',
+    schema: z.boolean(),
+  },
+  'cod.policy': {
+    label: 'COD limit',
+    help: 'Maximum order total for COD, in paise (null = no limit).',
+    schema: z.object({ maxOrderPaise: z.int().min(1).max(100_000_000).nullable() }).strict(),
+  },
+  'order.cancellation_policy': {
+    label: 'Cancellation rules',
+    help: 'Order statuses in which customers and staff may cancel.',
+    schema: z
+      .object({
+        customerCancellableStatuses: statusList,
+        approvalRequiredStatuses: statusList,
+        staffCancellableStatuses: statusList,
+      })
+      .strict(),
+  },
+  'refund.policy': {
+    label: 'Refund on cancellation',
+    help: 'Refund cancelled paid orders automatically (full amount).',
+    schema: z.object({ autoRefundOnCancellation: z.boolean(), amount: z.literal('full') }).strict(),
+  },
+  'payment.checkout_mode': {
+    label: 'Payment checkout mode',
+    help: 'Razorpay Hosted/Standard Checkout (ADR-0008).',
+    schema: z.literal('hosted'),
+  },
+  'rate_limit.checkout': {
+    label: 'Checkout rate limits',
+    help: 'Per-customer limits for quote, create order, resume payment and order status.',
+    schema: z
+      .object({
+        quote: rateLimit,
+        createOrder: rateLimit,
+        resumePayment: rateLimit,
+        orderStatus: rateLimit,
+      })
+      .strict(),
+  },
+} as const;
+export type CheckoutSettingKey = keyof typeof CHECKOUT_SETTINGS;
+export const CHECKOUT_SETTING_KEYS = Object.keys(CHECKOUT_SETTINGS) as CheckoutSettingKey[];
+
+export const checkoutSettingUpdateSchema = z.object({
+  key: z.enum(CHECKOUT_SETTING_KEYS as [CheckoutSettingKey, ...CheckoutSettingKey[]]),
+  value: z.string().max(4000),
+  expectedVersion: z.coerce.number().int().min(1).nullable(),
+  reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(500),
+});
+
+/** Parses and validates a JSON setting value typed in the admin editor. */
+export function parseCheckoutSetting(
+  key: CheckoutSettingKey,
+  raw: string,
+): { ok: true; value: unknown } | { ok: false; message: string } {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, message: 'Enter valid JSON.' };
+  }
+  const parsed = CHECKOUT_SETTINGS[key].schema.safeParse(json);
+  return parsed.success
+    ? { ok: true, value: parsed.data }
+    : { ok: false, message: parsed.error.issues[0]?.message ?? 'Invalid value.' };
+}
+
+export const rateLimitSettingsSchema = CHECKOUT_SETTINGS['rate_limit.checkout'].schema;

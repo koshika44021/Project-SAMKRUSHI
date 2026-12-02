@@ -501,3 +501,48 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# Phase 6 checkout and payments (ADR-0014). Customer functions verify the
+# caller's JWT inside the function (getUser) and run the database functions
+# with that JWT. create-refund requires a finance/super_admin JWT (checked in
+# the database). razorpay-webhook is authenticated by its HMAC signature; the
+# jobs by x-cron-secret.
+[functions.get-checkout-quote]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.create-order]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.resume-payment]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.get-order-status]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.razorpay-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.create-refund]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.expire-reservations]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.reconcile-payments]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"

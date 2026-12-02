@@ -28,6 +28,7 @@ const SQLSTATE: Record<string, ApiErrorCode> = {
   PT404: 'NOT_FOUND',
   PT409: 'CONFLICT',
   PT422: 'VALIDATION_ERROR',
+  PT503: 'SERVICE_UNAVAILABLE',
   '42501': 'FORBIDDEN',
   '22P02': 'VALIDATION_ERROR',
   '23514': 'VALIDATION_ERROR',
@@ -35,6 +36,13 @@ const SQLSTATE: Record<string, ApiErrorCode> = {
 
 const SAFE_MESSAGES: Record<string, string> = {
   version_conflict: 'This address was changed elsewhere. Reload and try again.',
+  checkout_not_configured: 'Checkout is not available right now. Please try again later.',
+  idempotency_key_reused:
+    'This checkout was already used for a different order. Start checkout again.',
+  insufficient_stock: 'Some items just sold out. Review your cart and try again.',
+  'quote not found': 'Your order summary expired. Review your cart and try again.',
+  order_not_payable: 'This order can no longer be paid.',
+  'order not found': 'Order not found.',
 };
 
 /** Maps a PostgREST error to an envelope code + safe message (+ field). */
@@ -47,9 +55,13 @@ export function mapRpcError(error: { code?: string; message?: string; details?: 
   if (code === 'INTERNAL_ERROR')
     return { code, message: 'Something went wrong. Please try again.' };
   if (code === 'FORBIDDEN') return { code, message: 'You do not have permission to do this.' };
+  if (code === 'SERVICE_UNAVAILABLE')
+    return { code, message: SAFE_MESSAGES.checkout_not_configured ?? 'Please try again later.' };
   const message = SAFE_MESSAGES[error.message ?? ''] ?? error.message ?? 'Request failed.';
   const field =
-    typeof error.details === 'string' && /^[a-zA-Z]+$/.test(error.details)
+    typeof error.details === 'string' &&
+    /^[a-zA-Z]+$/.test(error.details) &&
+    code === 'VALIDATION_ERROR'
       ? error.details
       : undefined;
   return { code, message, ...(field ? { field } : {}) };
@@ -64,4 +76,11 @@ export async function readJson(req: Request): Promise<unknown> {
   } catch {
     return null;
   }
+}
+
+/** The RPC error detail (e.g. why an order is not payable), if it is a safe token. */
+export function rpcDetail(error: { details?: string | null }): string | null {
+  return typeof error.details === 'string' && /^[a-z_]{1,40}$/.test(error.details)
+    ? error.details
+    : null;
 }

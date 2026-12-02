@@ -274,7 +274,7 @@ select throws_ok(
 
 -- ---------------------------------------------------------------- policies
 insert into public.policy_versions (id, policy_type, version_number, title, body_markdown, status, published_at, effective_from)
-values ('00000000-0000-0000-0000-0000000000e1', 'refund', 1, 'DEV v1', 'DEV text', 'published', now(), now());
+values ('00000000-0000-0000-0000-0000000000e1', 'delivery', 1, 'DEV v1', 'DEV text', 'published', now(), now());
 select throws_ok(
   $$update public.policy_versions set body_markdown = 'changed' where id = '00000000-0000-0000-0000-0000000000e1'$$,
   '23514', null, 'published policy text is immutable'
@@ -297,12 +297,12 @@ select lives_ok($$delete from public.policy_versions where id = '00000000-0000-0
   'drafts may be deleted');
 select throws_ok(
   $$insert into public.policy_versions (policy_type, version_number, title, body_markdown, status, published_at, effective_from)
-    values ('refund', 2, 'DEV v2', 'DEV text 2', 'published', now(), now())$$,
+    values ('delivery', 2, 'DEV v2', 'DEV text 2', 'published', now(), now())$$,
   '23505', null, 'only one published version per policy type'
 );
 select throws_ok(
   $$insert into public.policy_versions (policy_type, version_number, title, body_markdown, status)
-    values ('refund', 3, 'DEV v3', 'x', 'published')$$,
+    values ('delivery', 3, 'DEV v3', 'x', 'published')$$,
   '23514', null, 'publishing requires published_at and effective_from'
 );
 update public.policy_versions set status = 'retired' where id = '00000000-0000-0000-0000-0000000000e1';

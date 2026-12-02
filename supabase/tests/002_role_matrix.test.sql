@@ -49,7 +49,7 @@ insert into public.supply_confirmations
 insert into public.app_settings (key, value, description) values ('dev.example', '1', 'DEV example setting');
 insert into public.scheduled_job_runs (job_name, status, finished_at) values ('dev-job', 'succeeded', now());
 insert into public.policy_versions (policy_type, version_number, title, body_markdown)
-  values ('refund', 1, 'DEV refund policy', 'Content pending founder/legal approval');
+  values ('delivery', 1, 'DEV delivery policy', 'Content pending founder/legal approval');
 
 -- Procurement / inventory fixtures (Phase 4) on a separate product so the
 -- availability assertions below are unaffected. Inserted as the owner, in

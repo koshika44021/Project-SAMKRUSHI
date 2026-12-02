@@ -12,6 +12,8 @@ export const API_ERROR_CODES = [
   'FORBIDDEN',
   'NOT_FOUND',
   'CONFLICT',
+  /** create-order: the quote no longer matches; the error carries the new quote (ADR-0014). */
+  'QUOTE_CHANGED',
   'UNPROCESSABLE',
   'RATE_LIMITED',
   'SERVICE_UNAVAILABLE',
@@ -27,6 +29,7 @@ const HTTP_STATUS_BY_ERROR_CODE: Record<ApiErrorCode, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  QUOTE_CHANGED: 409,
   UNPROCESSABLE: 422,
   RATE_LIMITED: 429,
   SERVICE_UNAVAILABLE: 503,
@@ -74,6 +77,11 @@ export const apiErrorSchema = z.object({
     code: apiErrorCodeSchema,
     message: z.string(),
     details: z.array(fieldErrorSchema).optional(),
+    /**
+     * Operation-specific machine-readable context, e.g. QUOTE_CHANGED carries
+     * the new quote. Consumers validate it with the operation's own schema.
+     */
+    payload: z.unknown().optional(),
     requestId: requestIdSchema,
   }),
 });
@@ -103,8 +111,17 @@ export function fail(
   message: string,
   requestId: string,
   details?: FieldError[],
+  payload?: unknown,
 ): ApiError {
-  return { error: { code, message, requestId, ...(details ? { details } : {}) } };
+  return {
+    error: {
+      code,
+      message,
+      requestId,
+      ...(details ? { details } : {}),
+      ...(payload !== undefined ? { payload } : {}),
+    },
+  };
 }
 
 /** Converts a Zod validation failure into field-level error details. */
