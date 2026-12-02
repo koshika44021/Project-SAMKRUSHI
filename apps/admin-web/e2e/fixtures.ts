@@ -18,6 +18,12 @@ export const USERS = {
     roles: ['operations_admin'],
     active: true,
   },
+  finance: {
+    email: `finance@${E2E_DOMAIN}`,
+    name: 'E2E Finance',
+    roles: ['finance_admin'],
+    active: true,
+  },
   viewer: { email: `viewer@${E2E_DOMAIN}`, name: 'E2E Viewer', roles: ['viewer'], active: true },
   logout: {
     email: `logout@${E2E_DOMAIN}`,

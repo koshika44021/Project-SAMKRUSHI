@@ -99,8 +99,8 @@ Screens come from the user's existing designs (`docs/ui/mockups/out/` 12 cart re
 - [x] 6.5 Shared contracts `checkout.ts` + `razorpay.ts` (signature, event normalization, redaction) + tests; envelope gains `QUOTE_CHANGED` (409) and an optional `error.payload`.
 - [x] 6.6 Edge Functions (+ `_shared/razorpay.ts`, `checkout.ts`, `jobs.ts`; config.toml; env example): `get-checkout-quote`, `create-order`, `resume-payment`, `get-order-status`, `razorpay-webhook`, `create-refund`, `expire-reservations`, `reconcile-payments`.
 - [x] 6.7 Local Razorpay mock `tools/razorpay-mock/server.ts` (`pnpm dev:payments`, port 54399): orders, payments, refunds, signed webhooks, failure injection. pg_cron → pg_net → Vault URL → functions verified locally.
-- [ ] 6.8 Hosted payment page `apps/admin-web` `/pay/[token]` (public; Razorpay Standard Checkout; dev simulator).
-- [ ] 6.9 Admin: Payments, Payment exceptions, Refunds, order cancel, Checkout settings.
+- [x] 6.8 Hosted payment page `apps/admin-web` `/pay/[token]`: public, single-use token exchanged on the server, Razorpay Standard Checkout, Razorpay-only CSP + Permissions-Policy, DEV simulator (`RAZORPAY_CHECKOUT_SIMULATOR=true`, refused in production) driving the mock.
+- [x] 6.9 Admin: `/orders` (+ detail: snapshots, totals, history, payment, provider events, sessions, refunds), cancel (ops/super, auto full refund), refund (finance/super), `/payment-exceptions` (resolve / refund / re-reserve), `/settings/checkout` (super_admin, reason + audit). Capabilities `viewOrders`, `manageOrders`, `managePayments`, `manageCheckoutSettings`. Ops may submit only its cancellation refunds; reconcile submits refunds left `requested`.
 - [ ] 6.10 Mobile: quote review in cart, payment method, browser hand-off, pending/failed/placed, order status, pending checkout recovery, return link.
 - [ ] 6.11 Tests: integration `checkout.test.ts`, admin E2E, Maestro checkout flow.
 - [ ] 6.12 Docs: `docs/api-contracts/checkout.md`, `docs/runbooks/payments.md`, env examples; tracker; commit.

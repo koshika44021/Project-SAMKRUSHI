@@ -1,0 +1,317 @@
+'use client';
+
+import { formatInr, rupeesToPaise } from '@samkrushi/shared';
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { ConfirmDialog, SubmitButton } from '@/components/ui/client';
+import { Alert, buttonClass, Field, inputClass } from '@/components/ui/primitives';
+import {
+  cancelOrder,
+  requestRefund,
+  resolvePaymentException,
+  retryRefund,
+  updateCheckoutSetting,
+} from './actions';
+
+type Result = {
+  ok: boolean;
+  message?: string;
+  error?: { message: string; fieldErrors?: { message: string }[] };
+};
+
+function useRunner() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const run = (fn: () => Promise<Result>, onDone?: () => void) => {
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      const result = await fn();
+      if (result.ok) {
+        setNotice(result.message ?? null);
+        onDone?.();
+        router.refresh();
+      } else {
+        setError(
+          result.error?.fieldErrors?.[0]?.message ?? result.error?.message ?? 'Could not save.',
+        );
+      }
+    });
+  };
+  return { pending, error, notice, run };
+}
+
+export function CancelOrderButton({
+  orderId,
+  version,
+  paid,
+}: {
+  orderId: string;
+  version: number;
+  paid: boolean;
+}) {
+  const { pending, error, notice, run } = useRunner();
+  const [reason, setReason] = useState('');
+  return (
+    <div>
+      <ConfirmDialog triggerLabel="Cancel order" triggerVariant="danger" title="Cancel order">
+        {(close) => (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              run(() => cancelOrder({ orderId, reason, expectedVersion: version }), close);
+            }}
+          >
+            <p className="text-sm text-slate-700">
+              Stock and the delivery slot are released.{' '}
+              {paid
+                ? 'The paid amount is refunded in full through Razorpay (refund policy).'
+                : 'Nothing has been charged; the payment is voided.'}
+            </p>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            <Field label="Reason" htmlFor={`cancel-${orderId}`} required>
+              <input
+                id={`cancel-${orderId}`}
+                className={inputClass}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={buttonClass('secondary')} onClick={close}>
+                Back
+              </button>
+              <SubmitButton pending={pending} variant="danger">
+                Cancel order
+              </SubmitButton>
+            </div>
+          </form>
+        )}
+      </ConfirmDialog>
+      {notice ? (
+        <p className="mt-2 text-sm text-emerald-700" data-testid="order-notice">
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function RefundButton({
+  orderId,
+  refundablePaise,
+}: {
+  orderId: string;
+  refundablePaise: number;
+}) {
+  const { pending, error, notice, run } = useRunner();
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  return (
+    <div>
+      <ConfirmDialog triggerLabel="Refund" title="Refund through Razorpay">
+        {(close) => (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              let amountPaise: number | null = null;
+              if (amount.trim()) {
+                try {
+                  amountPaise = rupeesToPaise(amount.trim());
+                } catch {
+                  return;
+                }
+              }
+              run(
+                () =>
+                  requestRefund({
+                    orderId,
+                    amountPaise,
+                    reason,
+                    idempotencyKey: `admin-refund-${crypto.randomUUID()}`,
+                  }),
+                close,
+              );
+            }}
+          >
+            <p className="text-sm text-slate-700">
+              Refundable: <strong>{formatInr(refundablePaise)}</strong>. The order shows the refund
+              as completed only after Razorpay confirms it.
+            </p>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            <Field
+              label="Amount in ₹ (empty = full refundable amount)"
+              htmlFor={`refund-amount-${orderId}`}
+            >
+              <input
+                id={`refund-amount-${orderId}`}
+                className={inputClass}
+                inputMode="decimal"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+              />
+            </Field>
+            <Field label="Reason" htmlFor={`refund-reason-${orderId}`} required>
+              <input
+                id={`refund-reason-${orderId}`}
+                className={inputClass}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={buttonClass('secondary')} onClick={close}>
+                Back
+              </button>
+              <SubmitButton pending={pending}>Refund</SubmitButton>
+            </div>
+          </form>
+        )}
+      </ConfirmDialog>
+      {notice ? (
+        <p className="mt-2 text-sm text-emerald-700" data-testid="refund-notice">
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function RetryRefundButton({ refundId, orderId }: { refundId: string; orderId: string }) {
+  const { pending, error, notice, run } = useRunner();
+  return (
+    <span>
+      <button
+        type="button"
+        className={buttonClass('secondary')}
+        disabled={pending}
+        onClick={() => run(() => retryRefund(refundId, orderId))}
+      >
+        Check / submit
+      </button>
+      {error ? <span className="ml-2 text-xs text-red-700">{error}</span> : null}
+      {notice ? <span className="ml-2 text-xs text-emerald-700">{notice}</span> : null}
+    </span>
+  );
+}
+
+const ACTION_LABELS = {
+  resolve: 'Resolve with a note',
+  refund: 'Refund the captured amount',
+  re_reserve: 'Re-reserve stock and confirm',
+} as const;
+
+export function ResolvePaymentExceptionButton({ id, type }: { id: string; type: string }) {
+  const { pending, error, run } = useRunner();
+  const actions =
+    type === 'capture_after_release'
+      ? (['re_reserve', 'refund', 'resolve'] as const)
+      : type === 'unknown_provider_order' || type === 'refund_mismatch'
+        ? (['resolve'] as const)
+        : (['resolve', 'refund'] as const);
+  const [action, setAction] = useState<(typeof actions)[number]>(actions[0]);
+  const [note, setNote] = useState('');
+  return (
+    <ConfirmDialog triggerLabel="Resolve" title="Resolve payment exception">
+      {(close) => (
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(() => resolvePaymentException({ exceptionId: id, action, note }), close);
+          }}
+        >
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium text-slate-700">Action</legend>
+            {actions.map((value) => (
+              <label key={value} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name={`action-${id}`}
+                  checked={action === value}
+                  onChange={() => setAction(value)}
+                />
+                {ACTION_LABELS[value]}
+              </label>
+            ))}
+          </fieldset>
+          <Field label="Note" htmlFor={`exc-note-${id}`} required>
+            <input
+              id={`exc-note-${id}`}
+              className={inputClass}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={buttonClass('secondary')} onClick={close}>
+              Back
+            </button>
+            <SubmitButton pending={pending}>Resolve</SubmitButton>
+          </div>
+        </form>
+      )}
+    </ConfirmDialog>
+  );
+}
+
+export function CheckoutSettingEditor({
+  settingKey,
+  value,
+  version,
+}: {
+  settingKey: string;
+  value: string;
+  version: number | null;
+}) {
+  const { pending, error, notice, run } = useRunner();
+  const [draft, setDraft] = useState(value);
+  const [reason, setReason] = useState('');
+  const id = settingKey.replace(/[^a-z0-9]+/gi, '-');
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(
+          () =>
+            updateCheckoutSetting({
+              key: settingKey,
+              value: draft,
+              expectedVersion: version,
+              reason,
+            }),
+          () => setReason(''),
+        );
+      }}
+    >
+      <textarea
+        id={`setting-${id}`}
+        aria-label={`Value for ${settingKey}`}
+        className={`${inputClass} font-mono text-xs`}
+        rows={Math.min(8, Math.max(1, draft.split('\n').length))}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        data-testid={`setting-${id}`}
+      />
+      <div className="flex gap-2">
+        <input
+          aria-label={`Reason for changing ${settingKey}`}
+          placeholder="Reason for the change"
+          className={inputClass}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          data-testid={`setting-reason-${id}`}
+        />
+        <SubmitButton pending={pending}>Save</SubmitButton>
+      </div>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      {notice ? <p className="text-sm text-emerald-700">{notice}</p> : null}
+    </form>
+  );
+}

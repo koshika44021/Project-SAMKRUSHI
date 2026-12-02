@@ -43,6 +43,17 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       label: 'Exceptions',
       visible: capabilities.viewInventory(session.roles),
     },
+    { href: '/orders', label: 'Orders', visible: capabilities.viewOrders(session.roles) },
+    {
+      href: '/payment-exceptions',
+      label: 'Payment exceptions',
+      visible: capabilities.managePayments(session.roles),
+    },
+    {
+      href: '/settings/checkout',
+      label: 'Checkout settings',
+      visible: capabilities.manageCheckoutSettings(session.roles),
+    },
     { href: '/staff', label: 'Staff / Users', visible: capabilities.manageStaff(session.roles) },
     { href: '/audit', label: 'Audit History', visible: capabilities.viewAudit(session.roles) },
   ].filter((item) => item.visible);
