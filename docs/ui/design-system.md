@@ -96,7 +96,7 @@ Desktop designs for `apps/admin-web` (WEB_ADMIN spec), with the same brand palet
 
 **Figma:** [SAMKRUSHI — Admin Web Portal](https://www.figma.com/design/GyEkt7vUM9s5S40SNUinYb), one page per flow.
 
-**Source of truth:** `docs/ui/admin-mockups/` (`index.html`, `style.css`, `screens.js`, 20 renders in `out/` at 1.5×). Product photos are reused from `mockups/img/` (see its `CREDITS.md`).
+**Source of truth:** `docs/ui/admin-mockups/` (`index.html`, `style.css`, `screens.js`, 20 renders in `out/` at 1.5×; `out/` is git-ignored, so re-render after a fresh clone). Product photos are reused from `mockups/img/` (see its `CREDITS.md`).
 
 Preview: open `http://127.0.0.1:5178/admin-mockups/` with the same static server.
 Re-render: `MOCKUP_DIR=admin-mockups node docs/ui/mockups/tools/render.mjs`. Figma import: `MOCKUP_DIR=admin-mockups node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …`.
