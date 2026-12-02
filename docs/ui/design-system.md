@@ -89,3 +89,44 @@ The app in `apps/mobile` follows these designs: tokens in `src/theme/tokens.ts`,
 | OTP hint "We'll read the code automatically"                                        | "Your phone may offer to fill in the code"                                     | Autofill is a suggestion, not guaranteed              |
 
 Bundled photos (PIN check, results, empty states) are credited in Account › Image credits (`assets/images/photos/CREDITS.md`). Product and category photos come from the backend (`product-images` bucket). Locally, `pnpm dev:storefront` uploads the mockup photos and adds DEV supply.
+
+# Admin web portal: design handoff (2026-12-02)
+
+Desktop designs for `apps/admin-web` (WEB_ADMIN spec), with the same brand palette and Poppins type as the app. The layout follows production back-office tools: a light sidebar, white cards on a warm grey surface, dense tables, and drawers and modals for edits.
+
+**Figma:** [SAMKRUSHI — Admin Web Portal](https://www.figma.com/design/GyEkt7vUM9s5S40SNUinYb), one page per flow.
+
+**Source of truth:** `docs/ui/admin-mockups/` (`index.html`, `style.css`, `screens.js`, 20 renders in `out/` at 1.5×). Product photos are reused from `mockups/img/` (see its `CREDITS.md`).
+
+Preview: open `http://127.0.0.1:5178/admin-mockups/` with the same static server.
+Re-render: `MOCKUP_DIR=admin-mockups node docs/ui/mockups/tools/render.mjs`. Figma import: `MOCKUP_DIR=admin-mockups node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …`.
+
+Every name, phone number, code, quantity, amount, slot and timestamp is illustrative sample content. Settings explicitly shows slots, cutoff and capacity as DEV placeholders.
+
+## Screens
+
+| Flow                     | Screens                                                                                                         | Spec phase |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| 01 · Access              | Sign in                                                                                                         | 3          |
+| 02 · MVP                 | Overview, Farmers, Farmer detail, Register farmer (duplicate phone), Products & availability, Add supply drawer | 3          |
+| 03 · Procurement & stock | Purchase orders (shortfall cards), Receive goods (reconciliation error), Inventory & batches                    | 4          |
+| 04 · Orders & dispatch   | Orders, Order detail, Dispatch board (kanban), Rider deliveries (mobile web), Rider delivery code               | 6–7        |
+| 05 · Finance & support   | Payments & refunds (payment exceptions), Support (ticket inbox with internal notes)                             | 6, 8       |
+| 06 · Admin               | Staff & roles (add staff modal), Audit history (before/after drawer), Settings (delivery slots)                 | 3, 9       |
+
+## Layout and components (all in `admin-mockups/style.css`)
+
+- **Frame:** 1440 wide (900 tall unless the content needs more). Sidebar 248 px; header 68 px; content padding 24/28 px.
+- **Sidebar:** logo plus an ADMIN tag, then grouped navigation (Overview · Catalog & supply · Operations · Orders · Customers · Finance · Admin). The active item has a tint background, deep-orange text and a 3 px orange bar on the left. Count badges are deep orange. The signed-in user and sign-out sit at the bottom. Hide items the user's roles can't open.
+- **Header:** global search with a Ctrl K hint, the server business-date chip (tint with orange outline, IST), notifications and help.
+- **Page head:** breadcrumb, 22/700 title, one-line explanation of the rule that governs the page, actions on the right (primary orange, secondary white with outline).
+- **KPI cards:** four per row, label plus a tinted icon, 28/700 value with unit, and a one-line context below.
+- **Tables:** uppercase 11 px headers on the surface colour; 13 px rows; cells don't wrap; numbers right-aligned in tabular figures; product cells have a tint thumbnail and a sub-line; row action menu (⋯); pager at the bottom.
+- **Status pills:** `ok` (tint, deep text), `go` (orange, white text), `dk` (black, for terminal states such as cancelled or recalled), `out` (outline), `warn` (outline, deep text), `mute` (grey). Each pill starts with a dot.
+- **Forms:** 44 px inputs with radius 10; the focus state has an orange ring; the error state has a deep-orange border and a message below; required labels end with " *".
+- **Overlays:** right drawer 480 px for create and edit (supply, audit event) and a centred 520 px modal for short forms (add staff). Both use a 45 % black scrim.
+- **Reason prompts:** every change that the spec says needs a reason is shown with a reason field or a "Confirm with reason" step.
+
+## Rules shown in the designs
+
+The backend stays authoritative, so the screens only display what it decides. For example: a purchase order doesn't change stock; only accepted quantity becomes sellable; accepted + rejected + damaged must equal received before posting; refunds show "being processed" until the provider confirms; and phone numbers are masked for viewers.

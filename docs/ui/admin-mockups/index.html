@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SAMKRUSHI — Admin web portal mockups</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="board" id="board"></main>
+    <script src="screens.js"></script>
+    <script>
+      if (location.hash.includes('figmacapture')) {
+        const s = document.createElement('script');
+        s.src = 'https://mcp.figma.com/mcp/html-to-design/capture.js';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+    </script>
+  </body>
+</html>
