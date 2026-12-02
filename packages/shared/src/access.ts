@@ -65,6 +65,13 @@ export const capabilities = {
     hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin']),
   manageInventory: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin']),
+  /** Orders (ADR-0014): customer PII, so no viewer. Cancellation: ops/super. */
+  viewOrders: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin', 'support_agent']),
+  manageOrders: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'operations_admin']),
+  /** Payments, provider events, refunds, payment exceptions: finance/super. */
+  managePayments: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),
+  manageCheckoutSettings: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
   manageStaff: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
   viewAudit: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
 } as const;

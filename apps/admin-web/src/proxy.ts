@@ -8,22 +8,29 @@ import { type NextRequest, NextResponse } from 'next/server';
  *  3. refreshes the Supabase session cookies,
  *  4. sends signed-out visitors to /login (role checks happen server-side
  *     in the dashboard layout and in every RPC — this is not authorization).
+ *
+ * /pay/[token] is the PUBLIC hosted payment page (ADR-0008): its CSP also
+ * allows Razorpay Standard Checkout (script, iframe, API) and nothing else.
  */
-const PUBLIC_PATHS = ['/login'];
+const PUBLIC_PATHS = ['/login', '/pay'];
+const RAZORPAY = ['https://checkout.razorpay.com', 'https://api.razorpay.com'];
 
-function buildCsp(nonce: string, supabaseUrl: string, isHttps: boolean): string {
+function buildCsp(nonce: string, supabaseUrl: string, isHttps: boolean, payPage: boolean): string {
   const isDev = process.env.NODE_ENV === 'development';
   const supabaseOrigin = new URL(supabaseUrl).origin;
+  const pay = payPage ? ` ${RAZORPAY.join(' ')}` : '';
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
-    `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    `img-src 'self' blob: data: ${supabaseOrigin}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${pay}${isDev ? " 'unsafe-eval'" : ''}`,
+    // Razorpay's checkout injects inline styles on the payment page only.
+    `style-src 'self' ${isDev || payPage ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
+    `img-src 'self' blob: data: ${supabaseOrigin}${payPage ? ' https://*.razorpay.com' : ''}`,
     "font-src 'self'",
-    `connect-src 'self' ${supabaseOrigin}`,
+    `connect-src 'self' ${supabaseOrigin}${payPage ? `${pay} https://lumberjack.razorpay.com` : ''}`,
+    ...(payPage ? [`frame-src${pay}`] : []),
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${payPage ? ' https://api.razorpay.com' : ''}`,
     "frame-ancestors 'none'",
     // Only when served over HTTPS (production); local http E2E runs must not be upgraded.
     ...(isHttps ? ['upgrade-insecure-requests'] : []),
@@ -37,7 +44,7 @@ export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const isHttps =
     request.nextUrl.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
-  const csp = buildCsp(nonce, supabaseUrl, isHttps);
+  const csp = buildCsp(nonce, supabaseUrl, isHttps, request.nextUrl.pathname.startsWith('/pay/'));
   const incomingId = request.headers.get('x-request-id');
   const requestId =
     incomingId && /^[\w.:-]{1,128}$/.test(incomingId) ? incomingId : crypto.randomUUID();

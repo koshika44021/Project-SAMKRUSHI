@@ -391,10 +391,12 @@ as $$
             limit least(greatest(p_limit, 1), 500)) x), '[]'::jsonb),
     'refunds', coalesce((
       select jsonb_agg(jsonb_build_object('refundId', x.id, 'providerRefundId', x.provider_refund_id,
-                                          'providerPaymentId', x.provider_payment_id, 'status', x.status))
-      from (select r.id, r.provider_refund_id, p.provider_payment_id, r.status
+                                          'providerPaymentId', x.provider_payment_id, 'status', x.status,
+                                          'amountPaise', x.amount_paise))
+      from (select r.id, r.provider_refund_id, p.provider_payment_id, r.status, r.amount_paise
             from public.refunds r join public.payments p on p.id = r.payment_id
-            where r.status in ('pending', 'manual_review')
+            -- requested: never submitted (e.g. the submitting call failed) → the job submits it.
+            where r.status in ('requested', 'pending', 'manual_review')
               and r.updated_at <= now() - make_interval(secs => p_min_age_seconds)
             order by r.updated_at
             limit least(greatest(p_limit, 1), 500)) x), '[]'::jsonb));
@@ -471,6 +473,8 @@ end;
 $$;
 
 -- create-refund: what the Edge Function needs to submit a refund to the provider.
+-- Finance/super submit any refund; operations may submit only the automatic
+-- refund their cancellation created (approved by refund.policy).
 create function public.admin_refund_for_submission(p_refund_id uuid, p_request_id text default null)
 returns jsonb
 language plpgsql
@@ -478,12 +482,16 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_role public.app_role;
   v_refund public.refunds%rowtype;
   v_payment public.payments%rowtype;
 begin
-  perform private.begin_admin_action(array['super_admin', 'finance_admin']::public.app_role[], p_request_id);
+  v_role := private.begin_admin_action(array['super_admin', 'finance_admin', 'operations_admin']::public.app_role[], p_request_id);
   select * into v_refund from public.refunds where id = p_refund_id;
   if v_refund.id is null then raise exception 'refund not found' using errcode = 'PT404'; end if;
+  if v_role = 'operations_admin' and v_refund.source <> 'cancellation' then
+    raise exception 'not authorized' using errcode = 'PT403';
+  end if;
   select * into v_payment from public.payments where id = v_refund.payment_id;
   return jsonb_build_object('refundId', v_refund.id, 'status', v_refund.status, 'amountPaise', v_refund.amount_paise,
     'providerPaymentId', v_payment.provider_payment_id, 'providerRefundId', v_refund.provider_refund_id,

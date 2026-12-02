@@ -86,7 +86,9 @@ select is(
   0, 'inactive products are not returned'
 );
 select is(
-  (select bool_and(eligible_on_hand = 0 and active_reservations = 0 and atp >= 0) from av),
+  -- Fixture products only: a shared local DB may hold other products' checkout reservations.
+  (select bool_and(eligible_on_hand = 0 and active_reservations = 0 and atp >= 0) from av
+    where product_id::text like '00000000-0000-0000-0000-0000000000a_'),
   true, 'MVP form: on-hand and reservations are zero and ATP is never negative'
 );
 

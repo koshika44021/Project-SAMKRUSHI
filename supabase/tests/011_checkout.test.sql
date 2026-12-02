@@ -395,6 +395,12 @@ select ok(tests.ctx('c1') ->> 'refundId' is not null, 'a paid cancelled order ge
 select tests.clear_authentication();
 select is((select amount_paise from public.refunds where id = (tests.ctx('c1') ->> 'refundId')::uuid), 9000::bigint,
   'the automatic refund is the full remaining captured amount');
+select tests.authenticate_as(tests.uid('ops'));
+select lives_ok(format($$select public.admin_refund_for_submission(%L)$$, tests.ctx('c1') ->> 'refundId'),
+  'operations may submit the policy refund their cancellation created');
+select throws_ok(format($$select public.admin_refund_for_submission(%L)$$, tests.ctx('r1') ->> 'refundId'),
+  'PT403', null, 'operations cannot submit other refunds');
+select tests.clear_authentication();
 select is(tests.atp(), 7::numeric, 'cancellation releases the stock');
 select is((select booked_count from public.delivery_slots where id = '00000000-0000-0000-0000-0000000006b1'), 2,
   'cancellation frees the slot (o2 and o5 still hold it)');

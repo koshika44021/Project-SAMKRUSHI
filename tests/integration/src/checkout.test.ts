@@ -186,7 +186,7 @@ async function ensureFixtures(staffId: string) {
       id: PRODUCT,
       product_code: 'IT-P6-TOMATO',
       category_id: CATEGORY,
-      name: 'IT P6 Tomato',
+      name: 'IT P6 Tomato (DEV)',
       slug: 'it-p6-tomato',
       base_unit: 'kg',
       is_listable: true,
@@ -268,6 +268,19 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Open exceptions block cancellation: close them first, then release holds.
+  const { data: open } = await admin
+    .from('payment_exceptions')
+    .select('id')
+    .eq('status', 'open')
+    .in('order_id', createdOrders);
+  for (const row of open ?? []) {
+    await finance.client.rpc('admin_resolve_payment_exception', {
+      p_exception_id: row.id,
+      p_action: 'resolve',
+      p_note: 'IT cleanup',
+    });
+  }
   // Release what this run still holds so stock and slots stay reusable.
   for (const orderId of createdOrders) {
     const { data } = await admin
@@ -282,18 +295,6 @@ afterAll(async () => {
         p_expected_version: data.version,
       });
     }
-  }
-  const { data: open } = await admin
-    .from('payment_exceptions')
-    .select('id')
-    .eq('status', 'open')
-    .in('order_id', createdOrders);
-  for (const row of open ?? []) {
-    await finance.client.rpc('admin_resolve_payment_exception', {
-      p_exception_id: row.id,
-      p_action: 'resolve',
-      p_note: 'IT cleanup',
-    });
   }
   await mock?.close();
 });
@@ -619,14 +620,61 @@ describe('refunds and cancellation', () => {
     expect(error).toBeNull();
     const refundId = (data as { refundId: string }).refundId;
     expect(refundId).toBeTruthy();
-    const token = (await finance.client.auth.getSession()).data.session?.access_token ?? null;
+    // The canceller (operations) may submit the policy refund their cancellation created…
+    const token = (await ops.client.auth.getSession()).data.session?.access_token ?? null;
     const submitted = await post('create-refund', token, { refundId });
-    expect(submitted.status).toBe(200);
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
     const after = await waitFor(
       () => status(placed.order.id),
       (s) => s.paymentStatus === 'refunded',
     );
     expect(after.status).toBe('cancelled');
     expect(after.cancellationEligibility.reason).toBe('already_cancelled');
+  });
+  it('reconcile-payments submits a cancellation refund that was never submitted', async () => {
+    const placed = await placeOrder(1);
+    if (placed.paymentAction.type !== 'hosted_checkout') throw new Error();
+    await dev(`/_dev/orders/${(await openSession(placed.paymentAction.url)).providerOrderId}/pay`, {
+      outcome: 'success',
+    });
+    await waitFor(
+      () => status(placed.order.id),
+      (s) => s.paymentStatus === 'captured',
+    );
+    const { data: row } = await admin
+      .from('orders')
+      .select('version')
+      .eq('id', placed.order.id)
+      .single();
+    const { data } = await ops.client.rpc('admin_cancel_order', {
+      p_order_id: placed.order.id,
+      p_reason: 'IT cancel, refund submission lost',
+      p_expected_version: row?.version,
+    });
+    const refundId = (data as { refundId: string }).refundId;
+    const { data: before } = await admin
+      .from('refunds')
+      .select('status')
+      .eq('id', refundId)
+      .single();
+    expect(before?.status).toBe('requested');
+    await runJob('reconcile-payments', '?minAgeSeconds=0');
+    const after = await waitFor(
+      () => status(placed.order.id),
+      (s) => s.paymentStatus === 'refunded',
+    );
+    expect(after.refunds.map((r) => r.status)).toEqual(['processed']);
+  });
+
+  it('operations cannot submit refunds they did not create by cancelling', async () => {
+    const opsToken = (await ops.client.auth.getSession()).data.session?.access_token ?? null;
+    const { data: anyRefund } = await admin
+      .from('refunds')
+      .select('id')
+      .eq('source', 'admin')
+      .limit(1)
+      .single();
+    const result = await post('create-refund', opsToken, { refundId: anyRefund?.id });
+    expect(result.status).toBe(403);
   });
 });

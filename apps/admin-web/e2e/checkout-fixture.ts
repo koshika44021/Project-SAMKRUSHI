@@ -1,0 +1,227 @@
+import { randomUUID } from 'node:crypto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+/**
+ * Places real orders through the customer API for admin E2E tests (Phase 6):
+ * IT zone/slot/product fixtures, a phone-OTP test customer, quote →
+ * create-order → hosted session, and payments through tools/razorpay-mock.
+ * LOCAL stack only; requires `supabase functions serve` and `pnpm dev:payments`.
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+const secret = process.env.SUPABASE_SECRET_KEY ?? '';
+if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error('Local stack only.');
+export const MOCK = (process.env.RAZORPAY_API_BASE_URL ?? 'http://127.0.0.1:54399').replace(
+  /\/$/,
+  '',
+);
+const admin = createClient(url, secret, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+const ZONE = '5eed0000-0000-4000-8000-0000000007e1';
+const SLOT = '5eed0000-0000-4000-8000-0000000007e2';
+const CATEGORY = '5eed0000-0000-4000-8000-0000000007e3';
+const PRODUCT = '5eed0000-0000-4000-8000-0000000007e4';
+export const SKU = '5eed0000-0000-4000-8000-0000000007e5';
+const SUPPLIER = '5eed0000-0000-4000-8000-0000000007e6';
+const PIN = '999702';
+const PHONE = '+919999900003';
+const RETURN_URL = 'samkrushi-dev://checkout/return';
+
+const ok = <T extends { error: unknown }>(r: T) => {
+  if (r.error) throw r.error;
+  return r;
+};
+
+async function fixtures() {
+  const tomorrow = new Date(Date.now() + 36 * 3600_000).toISOString().slice(0, 10);
+  ok(
+    await admin
+      .from('service_zones')
+      .upsert({ id: ZONE, code: 'E2E-P6', name: 'E2E P6 Zone', status: 'active', is_test: true }),
+  );
+  ok(await admin.from('zone_pin_codes').upsert({ pin_code: PIN, zone_id: ZONE, is_active: true }));
+  const slot = {
+    zone_id: ZONE,
+    slot_date: tomorrow,
+    starts_at: '06:00',
+    ends_at: '08:00',
+    cutoff_at: new Date(Date.now() + 12 * 3600_000).toISOString(),
+    capacity: 100000,
+    status: 'open',
+  };
+  const { data: existing } = await admin
+    .from('delivery_slots')
+    .select('id')
+    .eq('id', SLOT)
+    .maybeSingle();
+  ok(
+    existing
+      ? await admin.from('delivery_slots').update(slot).eq('id', SLOT)
+      : await admin.from('delivery_slots').insert({ id: SLOT, ...slot }),
+  );
+  ok(await admin.from('categories').upsert({ id: CATEGORY, code: 'e2e-p6', name: 'E2E P6' }));
+  ok(
+    await admin.from('products').upsert({
+      id: PRODUCT,
+      product_code: 'E2E-P6-ONION',
+      category_id: CATEGORY,
+      name: 'E2E P6 Onion (DEV)',
+      slug: 'e2e-p6-onion',
+      base_unit: 'kg',
+      is_listable: true,
+      is_active: true,
+    }),
+  );
+  ok(
+    await admin.from('product_skus').upsert({
+      id: SKU,
+      product_id: PRODUCT,
+      sku_code: 'E2E-P6-ONI-1KG',
+      label: '1 kg',
+      pack_quantity: 1,
+      sale_unit: 'pack',
+      price_paise: 3500,
+      is_active: true,
+    }),
+  );
+  ok(
+    await admin.from('suppliers').upsert({
+      id: SUPPLIER,
+      supplier_code: 'SAM-FRM-970002',
+      name: 'E2E P6 Farmer',
+      supplier_type: 'farmer',
+      status: 'active',
+    }),
+  );
+  ok(await admin.from('supply_confirmation_sources').upsert({ code: 'e2e_p6', label: 'E2E P6' }));
+  const { data: staff } = await admin.from('staff_profiles').select('user_id').limit(1).single();
+  const { data: supply } = await admin
+    .from('supply_confirmations')
+    .select('id')
+    .eq('supplier_id', SUPPLIER)
+    .eq('product_id', PRODUCT)
+    .eq('business_date', tomorrow)
+    .eq('status', 'active');
+  if (!supply?.length) {
+    ok(
+      await admin.from('supply_confirmations').insert({
+        supplier_id: SUPPLIER,
+        product_id: PRODUCT,
+        business_date: tomorrow,
+        quantity: 100000,
+        unit: 'kg',
+        confirmation_source: 'e2e_p6',
+        confirmed_by: staff?.user_id,
+        confirmed_at: new Date().toISOString(),
+      }),
+    );
+  }
+}
+
+let customer: { client: SupabaseClient; token: string; addressId: string } | null = null;
+
+async function call(name: string, token: string, body: unknown) {
+  const response = await fetch(`${url}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  const json = (await response.json()) as { data?: Record<string, unknown>; error?: unknown };
+  if (!response.ok) throw new Error(`${name} ${response.status}: ${JSON.stringify(json.error)}`);
+  return json.data as Record<string, unknown>;
+}
+
+async function signedInCustomer() {
+  if (customer) return customer;
+  await fixtures();
+  const client = createClient(url, publishable, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  ok(await client.auth.signInWithOtp({ phone: PHONE }));
+  const verified = ok(await client.auth.verifyOtp({ phone: PHONE, token: '123456', type: 'sms' }));
+  const token = verified.data.session?.access_token ?? '';
+  const saved = await call('save-address', token, {
+    action: 'create',
+    address: {
+      label: 'home',
+      recipientName: 'E2E Checkout Customer',
+      contactPhone: '99999 00003',
+      line1: 'E2E House 7',
+      locality: 'E2E Locality',
+      city: 'E2E City',
+      state: 'E2E State',
+      pinCode: PIN,
+      makeDefault: true,
+    },
+  });
+  customer = { client, token, addressId: saved.id as string };
+  return customer;
+}
+
+export interface PlacedOrder {
+  orderId: string;
+  orderNumber: string;
+  paymentUrl: string;
+  token: string;
+}
+
+/** quote → create-order (online). Returns the hosted payment page URL. */
+export async function placeOrder(quantity = 1): Promise<PlacedOrder> {
+  const c = await signedInCustomer();
+  const request = {
+    lines: [{ skuId: SKU, quantity }],
+    addressId: c.addressId,
+    slotId: SLOT,
+    paymentMethod: 'online',
+  };
+  const quote = await call('get-checkout-quote', c.token, request);
+  const created = await call('create-order', c.token, {
+    ...request,
+    quoteId: quote.quoteId,
+    idempotencyKey: randomUUID(),
+    returnUrl: RETURN_URL,
+  });
+  const order = created.order as { id: string; orderNumber: string };
+  const action = created.paymentAction as { type: string; url: string };
+  return {
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    paymentUrl: action.url,
+    token: action.url.split('/pay/')[1] ?? '',
+  };
+}
+
+/** What a customer paying on Razorpay produces (signed webhooks from the mock). */
+export async function payOrder(order: PlacedOrder): Promise<void> {
+  const { data, error } = await admin.rpc('service_open_checkout_session', {
+    p_token: order.token,
+  });
+  if (error) throw error;
+  const providerOrderId = (data as { providerOrderId: string }).providerOrderId;
+  const response = await fetch(`${MOCK}/_dev/orders/${providerOrderId}/pay`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outcome: 'success' }),
+  });
+  if (!response.ok) throw new Error('mock payment failed');
+  await waitForOrder(order.orderId, (o) => o.payment_status === 'captured');
+}
+
+export async function waitForOrder(
+  orderId: string,
+  done: (o: { status: string; payment_status: string }) => boolean,
+  ms = 15_000,
+): Promise<{ status: string; payment_status: string }> {
+  const until = Date.now() + ms;
+  for (;;) {
+    const { data } = await admin
+      .from('orders')
+      .select('status, payment_status')
+      .eq('id', orderId)
+      .single();
+    if (data && (done(data) || Date.now() > until)) return data;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}

@@ -4,6 +4,7 @@ import { syncProviderPayments } from '../_shared/checkout.ts';
 import { jsonError, jsonOk, log, requestIdFrom } from '../_shared/http.ts';
 import { cronAuthorized, finishJob, startJob } from '../_shared/jobs.ts';
 import { fetchRefund, razorpayConfig } from '../_shared/razorpay.ts';
+import { submitRefund } from '../_shared/refunds.ts';
 
 /**
  * POST /functions/v1/reconcile-payments — scheduled (pg_cron, every 5 min),
@@ -13,6 +14,8 @@ import { fetchRefund, razorpayConfig } from '../_shared/razorpay.ts';
  * mismatches become payment exceptions; nothing is confirmed or failed
  * without the provider saying so. Authorized-but-uncaptured payments are
  * counted for staff (Razorpay auto-capture should be on, see runbook).
+ * Refunds still `requested` (the submitting call failed or never ran, e.g.
+ * an automatic cancellation refund) are submitted here, duplicate-safe.
  * `?minAgeSeconds=` (0–3600, default 120) lets ops/tests reconcile younger rows.
  */
 const JOB = 'reconcile-payments';
@@ -48,7 +51,13 @@ Deno.serve(async (req) => {
     if (error) throw new Error(`candidates failed: ${error.code}`);
     const candidates = data as {
       payments: { orderId: string; providerOrderId: string }[];
-      refunds: { refundId: string; providerRefundId: string | null; status: string }[];
+      refunds: {
+        refundId: string;
+        providerRefundId: string | null;
+        providerPaymentId: string | null;
+        status: string;
+        amountPaise: number;
+      }[];
     };
 
     for (const payment of candidates.payments) {
@@ -70,6 +79,16 @@ Deno.serve(async (req) => {
 
     for (const refund of candidates.refunds) {
       counts.refunds += 1;
+      if (refund.status === 'requested') {
+        // Never submitted: submit now (checks the provider first, no duplicates).
+        try {
+          await submitRefund(db, config, refund, requestId);
+          counts.refundsUpdated += 1;
+        } catch {
+          counts.providerErrors += 1;
+        }
+        continue;
+      }
       if (!refund.providerRefundId) continue; // manual_review without a provider id: staff checks the dashboard
       try {
         const outcome = refundOutcome((await fetchRefund(config, refund.providerRefundId)).status);

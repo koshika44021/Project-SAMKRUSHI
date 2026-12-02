@@ -96,7 +96,7 @@ setup('recreate e2e accounts', async () => {
   });
 });
 
-for (const key of ['super', 'ops', 'viewer'] as UserKey[]) {
+for (const key of ['super', 'ops', 'finance', 'viewer'] as UserKey[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
     await signIn(page, USERS[key].email);
     await expect(page).toHaveURL(/\/overview/);
