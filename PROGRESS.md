@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-01 · **Current phase:** 5 — Customer browse and cart **done**. Phase 6 (checkout and payments) **awaits user approval**
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-02 · **Current phase:** 6 — Checkout and payments **in progress** (approved 2026-12-02 with prototype decisions)
 
 ## Phase status (master spec §10)
 
@@ -86,6 +86,25 @@ Scope: master §10 Phase 5, ANDROID §4.1–§4.10, IOS §5.1–§5.9, ADR-0013.
 - [x] 5.7 Screens (2026-12-01), built from `docs/ui/mockups/`: splash, PIN check + results, Home, Categories, category listing, Search, product detail (+ out of stock), Cart (+ revalidation flags, price accept), slot sheet, phone sign-in + OTP, Account, address book + form, profile, help, policy, image credits, Orders placeholder. Deviations are listed in `docs/ui/design-system.md` › Implementation notes. Storefront data: migration `20261201090000_category_groups_images.sql`, seed `003_dev_storefront.sql`, `pnpm dev:storefront`.
 - [x] 5.8 Tests: Maestro tap-through suite `apps/mobile/e2e/maestro` (5 flows, 5/5 passed in one run), mobile unit/component tests 22, Android debug build; docs `docs/api-contracts/customer-browse.md`, `apps/mobile/e2e/README.md`; tracker; commit.
 
+## Phase 6 checklist: checkout and payments
+
+Scope: master §4.3, §7, §10 Phase 6, §13.1–§13.3; ARCH §7.7–§8.7, §15.1–§15.2; ANDROID §4.11–§4.15, §4.17–§4.18 (status only), §6.4; ADR-0008. Approved 2026-12-02 with **prototype** decisions (business decisions 27–37). Each is a configurable setting and **needs founder confirmation before production**.
+
+Screens come from the user's existing designs (`docs/ui/mockups/out/` 12 cart review, 15 payment, 16 order placed, 19 order status, 26 cart changed, 27 payment pending, 28 payment failed), so no new UI checkpoint is needed.
+
+- [x] 6.1 Decisions 27–37 + ADR-0014 (orders, quotes, reservations, payments, refunds, jobs).
+- [x] 6.2 Migration `20261202090000_checkout_schema.sql`: orders, items, status history, quotes, payments, events, checkout sessions, refunds, payment exceptions, slot booking count, product availability lock, prototype settings.
+- [x] 6.3 Migrations `20261202090100_checkout_rpcs.sql`, `20261202090200_payment_rpcs.sql`: RPCs (quote, create order + reserve, provider attach, sessions, payment events, expiry, staff cancel, refunds, exceptions, order status) + pg_cron jobs.
+- [x] 6.4 pgTAP `011_checkout.test.sql` (136 tests; suite 1307) + dev seed `004_dev_checkout.sql` (technical placeholders, Vault cron entries, DEV policy text). Policy fixtures in 002/003 moved to type `delivery`.
+- [x] 6.5 Shared contracts `checkout.ts` + `razorpay.ts` (signature, event normalization, redaction) + tests; envelope gains `QUOTE_CHANGED` (409) and an optional `error.payload`.
+- [x] 6.6 Edge Functions (+ `_shared/razorpay.ts`, `checkout.ts`, `jobs.ts`; config.toml; env example): `get-checkout-quote`, `create-order`, `resume-payment`, `get-order-status`, `razorpay-webhook`, `create-refund`, `expire-reservations`, `reconcile-payments`.
+- [x] 6.7 Local Razorpay mock `tools/razorpay-mock/server.ts` (`pnpm dev:payments`, port 54399): orders, payments, refunds, signed webhooks, failure injection. pg_cron → pg_net → Vault URL → functions verified locally.
+- [ ] 6.8 Hosted payment page `apps/admin-web` `/pay/[token]` (public; Razorpay Standard Checkout; dev simulator).
+- [ ] 6.9 Admin: Payments, Payment exceptions, Refunds, order cancel, Checkout settings.
+- [ ] 6.10 Mobile: quote review in cart, payment method, browser hand-off, pending/failed/placed, order status, pending checkout recovery, return link.
+- [ ] 6.11 Tests: integration `checkout.test.ts`, admin E2E, Maestro checkout flow.
+- [ ] 6.12 Docs: `docs/api-contracts/checkout.md`, `docs/runbooks/payments.md`, env examples; tracker; commit.
+
 ## In progress / partially done
 
 Nothing half-done. Known follow-ups, deliberately deferred and tracked:
@@ -99,8 +118,7 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. **Wait for user approval of Phase 6** (checkout and payments, master §10). Blocking decisions for Phase 6: hosted payment page domain, pricing/tax display, minimum order value and delivery fees, COD policy, Razorpay account, reservation expiry, cancellation/refund policy. Run the app and e2e: see `apps/mobile/e2e/README.md`.
-   - Note: `tests/integration` signs in as `+919999900001` and archives that customer's addresses, so a manual session with the same number loses its addresses after an integration run.
+1. Phase 6 in progress: see the checklist above. Admin screens (payments, exceptions, refunds, orders) should follow `docs/ui/admin-mockups/` (design-system.md › Admin web portal).
 2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
 3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
 
@@ -206,6 +224,11 @@ Last full verification (2026-11-24):
   - **Docs:** `inventory-rpcs.md`, `runbooks/inventory.md`.
 
   **pgTAP 998, workspace checks 11/11, integration 22, E2E 27.**
+
+- **2026-12-02:** Admin web portal designs (requested by the user alongside Phase 6).
+  - `docs/ui/admin-mockups/`: 20 desktop screens in 6 flows (sign in; overview, farmers, farmer detail, register farmer, products & availability, add supply; purchase orders, receive goods, inventory; orders, order detail, dispatch board, two rider mobile-web screens; payments & refunds, support; staff & roles, audit history, settings). Renders in `out/`.
+  - Figma file `GyEkt7vUM9s5S40SNUinYb` ("SAMKRUSHI — Admin Web Portal"), one page per flow. `render.mjs` / `capture.mjs` accept `MOCKUP_DIR=admin-mockups`; captures now run one at a time.
+  - Handoff section added to `docs/ui/design-system.md`. No app code or migrations changed.
 
 - **2026-12-01:** Phase 5 done.
   - **Maestro:** CLI 2.13.0, verified against GitHub's published SHA-256, at `C:/Users/c9c4hp/tools/maestro`, not in the repo. Five flows under `apps/mobile/e2e/maestro` (launch subflow handles the dev launcher, permissions and dev menu), run with `pnpm --filter @samkrushi/mobile e2e:android`.

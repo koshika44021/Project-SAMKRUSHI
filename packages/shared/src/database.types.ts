@@ -134,6 +134,85 @@ export type Database = {
           },
         ];
       };
+      checkout_quotes: {
+        Row: {
+          can_place_order: boolean;
+          created_at: string;
+          expires_at: string;
+          fingerprint: string;
+          id: string;
+          quote: NonNullable<Json>;
+          request: NonNullable<Json>;
+          total_paise: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          can_place_order: boolean;
+          created_at?: string;
+          expires_at: string;
+          fingerprint: string;
+          id?: string;
+          quote: NonNullable<Json>;
+          request: NonNullable<Json>;
+          total_paise: number;
+          user_id: string;
+        };
+        Update: {
+          can_place_order?: boolean;
+          created_at?: string;
+          expires_at?: string;
+          fingerprint?: string;
+          id?: string;
+          quote?: NonNullable<Json>;
+          request?: NonNullable<Json>;
+          total_paise?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      checkout_sessions: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          opened_at: string | null;
+          order_id: string;
+          return_url: string;
+          revoked_at: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          opened_at?: string | null;
+          order_id: string;
+          return_url: string;
+          revoked_at?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          opened_at?: string | null;
+          order_id?: string;
+          return_url?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'checkout_sessions_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       customer_addresses: {
         Row: {
           archived_at: string | null;
@@ -220,6 +299,7 @@ export type Database = {
       };
       delivery_slots: {
         Row: {
+          booked_count: number;
           capacity: number;
           created_at: string;
           created_by: string | null;
@@ -236,6 +316,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          booked_count?: number;
           capacity: number;
           created_at?: string;
           created_by?: string | null;
@@ -251,6 +332,7 @@ export type Database = {
           zone_id: string;
         };
         Update: {
+          booked_count?: number;
           capacity?: number;
           created_at?: string;
           created_by?: string | null;
@@ -646,6 +728,518 @@ export type Database = {
             columns: ['product_id'];
             isOneToOne: false;
             referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_items: {
+        Row: {
+          base_quantity: number;
+          base_unit_snapshot: string;
+          created_at: string;
+          id: string;
+          line_number: number;
+          line_total_paise: number;
+          order_id: string;
+          pack_quantity_snapshot: number;
+          product_id: string;
+          product_name_snapshot: string;
+          quantity: number;
+          sale_unit_snapshot: string;
+          sku_code_snapshot: string;
+          sku_id: string;
+          sku_label_snapshot: string;
+          tax_code_snapshot: string | null;
+          unit_price_paise: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_quantity: number;
+          base_unit_snapshot: string;
+          created_at?: string;
+          id?: string;
+          line_number: number;
+          line_total_paise: number;
+          order_id: string;
+          pack_quantity_snapshot: number;
+          product_id: string;
+          product_name_snapshot: string;
+          quantity: number;
+          sale_unit_snapshot: string;
+          sku_code_snapshot: string;
+          sku_id: string;
+          sku_label_snapshot: string;
+          tax_code_snapshot?: string | null;
+          unit_price_paise: number;
+        };
+        Update: {
+          base_quantity?: number;
+          base_unit_snapshot?: string;
+          created_at?: string;
+          id?: string;
+          line_number?: number;
+          line_total_paise?: number;
+          order_id?: string;
+          pack_quantity_snapshot?: number;
+          product_id?: string;
+          product_name_snapshot?: string;
+          quantity?: number;
+          sale_unit_snapshot?: string;
+          sku_code_snapshot?: string;
+          sku_id?: string;
+          sku_label_snapshot?: string;
+          tax_code_snapshot?: string | null;
+          unit_price_paise?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_items_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_items_sku_id_fkey';
+            columns: ['sku_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_status_history: {
+        Row: {
+          changed_by: string | null;
+          created_at: string;
+          id: string;
+          new_payment_status: Database['public']['Enums']['payment_status'];
+          new_status: Database['public']['Enums']['order_status'];
+          old_payment_status: Database['public']['Enums']['payment_status'] | null;
+          old_status: Database['public']['Enums']['order_status'] | null;
+          order_id: string;
+          reason: string | null;
+          request_id: string | null;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          new_payment_status: Database['public']['Enums']['payment_status'];
+          new_status: Database['public']['Enums']['order_status'];
+          old_payment_status?: Database['public']['Enums']['payment_status'] | null;
+          old_status?: Database['public']['Enums']['order_status'] | null;
+          order_id: string;
+          reason?: string | null;
+          request_id?: string | null;
+          source: string;
+        };
+        Update: {
+          changed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          new_payment_status?: Database['public']['Enums']['payment_status'];
+          new_status?: Database['public']['Enums']['order_status'];
+          old_payment_status?: Database['public']['Enums']['payment_status'] | null;
+          old_status?: Database['public']['Enums']['order_status'] | null;
+          order_id?: string;
+          reason?: string | null;
+          request_id?: string | null;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_status_history_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          address_id: string | null;
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          confirmed_at: string | null;
+          created_at: string;
+          currency_code: string;
+          delivery_date: string;
+          delivery_fee_paise: number;
+          delivery_slot_id: string;
+          discount_paise: number;
+          id: string;
+          idempotency_key: string;
+          order_number: string;
+          payment_method: Database['public']['Enums']['payment_method'];
+          payment_status: Database['public']['Enums']['payment_status'];
+          placed_at: string;
+          policy_versions: NonNullable<Json>;
+          quote_id: string | null;
+          request_fingerprint: string;
+          reservation_expires_at: string | null;
+          shipping_address_snapshot: NonNullable<Json>;
+          slot_booked: boolean;
+          slot_ends_at: string;
+          slot_starts_at: string;
+          status: Database['public']['Enums']['order_status'];
+          substitution_preference: Database['public']['Enums']['substitution_preference'];
+          subtotal_paise: number;
+          tax_configured: boolean;
+          tax_mode: string;
+          tax_paise: number;
+          total_paise: number;
+          updated_at: string;
+          user_id: string;
+          version: number;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_id?: string | null;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          confirmed_at?: string | null;
+          created_at?: string;
+          currency_code?: string;
+          delivery_date: string;
+          delivery_fee_paise: number;
+          delivery_slot_id: string;
+          discount_paise?: number;
+          id?: string;
+          idempotency_key: string;
+          order_number: string;
+          payment_method: Database['public']['Enums']['payment_method'];
+          payment_status: Database['public']['Enums']['payment_status'];
+          placed_at?: string;
+          policy_versions?: NonNullable<Json>;
+          quote_id?: string | null;
+          request_fingerprint: string;
+          reservation_expires_at?: string | null;
+          shipping_address_snapshot: NonNullable<Json>;
+          slot_booked?: boolean;
+          slot_ends_at: string;
+          slot_starts_at: string;
+          status?: Database['public']['Enums']['order_status'];
+          substitution_preference?: Database['public']['Enums']['substitution_preference'];
+          subtotal_paise: number;
+          tax_configured: boolean;
+          tax_mode: string;
+          tax_paise?: number;
+          total_paise: number;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+          zone_id: string;
+        };
+        Update: {
+          address_id?: string | null;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          confirmed_at?: string | null;
+          created_at?: string;
+          currency_code?: string;
+          delivery_date?: string;
+          delivery_fee_paise?: number;
+          delivery_slot_id?: string;
+          discount_paise?: number;
+          id?: string;
+          idempotency_key?: string;
+          order_number?: string;
+          payment_method?: Database['public']['Enums']['payment_method'];
+          payment_status?: Database['public']['Enums']['payment_status'];
+          placed_at?: string;
+          policy_versions?: NonNullable<Json>;
+          quote_id?: string | null;
+          request_fingerprint?: string;
+          reservation_expires_at?: string | null;
+          shipping_address_snapshot?: NonNullable<Json>;
+          slot_booked?: boolean;
+          slot_ends_at?: string;
+          slot_starts_at?: string;
+          status?: Database['public']['Enums']['order_status'];
+          substitution_preference?: Database['public']['Enums']['substitution_preference'];
+          subtotal_paise?: number;
+          tax_configured?: boolean;
+          tax_mode?: string;
+          tax_paise?: number;
+          total_paise?: number;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orders_address_id_fkey';
+            columns: ['address_id'];
+            isOneToOne: false;
+            referencedRelation: 'customer_addresses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_delivery_slot_id_fkey';
+            columns: ['delivery_slot_id'];
+            isOneToOne: false;
+            referencedRelation: 'delivery_slots';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_quote_id_fkey';
+            columns: ['quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'checkout_quotes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payment_events: {
+        Row: {
+          amount_paise: number | null;
+          currency_code: string | null;
+          event_type: string;
+          id: string;
+          order_id: string | null;
+          payload_redacted: NonNullable<Json>;
+          processing_note: string | null;
+          provider: string;
+          provider_event_id: string;
+          provider_order_id: string | null;
+          provider_payment_id: string | null;
+          provider_refund_id: string | null;
+          received_at: string;
+          signature_verified: boolean;
+          source: string;
+          status: Database['public']['Enums']['payment_event_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise?: number | null;
+          currency_code?: string | null;
+          event_type: string;
+          id?: string;
+          order_id?: string | null;
+          payload_redacted?: NonNullable<Json>;
+          processing_note?: string | null;
+          provider?: string;
+          provider_event_id: string;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          provider_refund_id?: string | null;
+          received_at?: string;
+          signature_verified: boolean;
+          source: string;
+          status: Database['public']['Enums']['payment_event_status'];
+        };
+        Update: {
+          amount_paise?: number | null;
+          currency_code?: string | null;
+          event_type?: string;
+          id?: string;
+          order_id?: string | null;
+          payload_redacted?: NonNullable<Json>;
+          processing_note?: string | null;
+          provider?: string;
+          provider_event_id?: string;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          provider_refund_id?: string | null;
+          received_at?: string;
+          signature_verified?: boolean;
+          source?: string;
+          status?: Database['public']['Enums']['payment_event_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_events_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payment_exceptions: {
+        Row: {
+          created_at: string;
+          currency_code: string | null;
+          details: NonNullable<Json>;
+          exception_type: Database['public']['Enums']['payment_exception_type'];
+          expected_amount_paise: number | null;
+          id: string;
+          order_id: string | null;
+          payment_event_id: string | null;
+          payment_id: string | null;
+          provider_order_id: string | null;
+          provider_payment_id: string | null;
+          received_amount_paise: number | null;
+          refund_id: string | null;
+          resolution: string | null;
+          resolution_note: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: Database['public']['Enums']['payment_exception_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          currency_code?: string | null;
+          details?: NonNullable<Json>;
+          exception_type: Database['public']['Enums']['payment_exception_type'];
+          expected_amount_paise?: number | null;
+          id?: string;
+          order_id?: string | null;
+          payment_event_id?: string | null;
+          payment_id?: string | null;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          received_amount_paise?: number | null;
+          refund_id?: string | null;
+          resolution?: string | null;
+          resolution_note?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: Database['public']['Enums']['payment_exception_status'];
+        };
+        Update: {
+          created_at?: string;
+          currency_code?: string | null;
+          details?: NonNullable<Json>;
+          exception_type?: Database['public']['Enums']['payment_exception_type'];
+          expected_amount_paise?: number | null;
+          id?: string;
+          order_id?: string | null;
+          payment_event_id?: string | null;
+          payment_id?: string | null;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          received_amount_paise?: number | null;
+          refund_id?: string | null;
+          resolution?: string | null;
+          resolution_note?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: Database['public']['Enums']['payment_exception_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_exceptions_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_exceptions_payment_event_id_fkey';
+            columns: ['payment_event_id'];
+            isOneToOne: false;
+            referencedRelation: 'payment_events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_exceptions_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_exceptions_refund_id_fkey';
+            columns: ['refund_id'];
+            isOneToOne: false;
+            referencedRelation: 'refunds';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payments: {
+        Row: {
+          amount_paise: number;
+          captured_amount_paise: number;
+          captured_at: string | null;
+          created_at: string;
+          currency_code: string;
+          id: string;
+          last_attempt_failed_at: string | null;
+          last_failure_code: string | null;
+          last_failure_reason: string | null;
+          last_provider_check_at: string | null;
+          order_id: string;
+          provider: string;
+          provider_order_id: string | null;
+          provider_payment_id: string | null;
+          refunded_amount_paise: number;
+          status: Database['public']['Enums']['payment_status'];
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          captured_amount_paise?: number;
+          captured_at?: string | null;
+          created_at?: string;
+          currency_code?: string;
+          id?: string;
+          last_attempt_failed_at?: string | null;
+          last_failure_code?: string | null;
+          last_failure_reason?: string | null;
+          last_provider_check_at?: string | null;
+          order_id: string;
+          provider?: string;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          refunded_amount_paise?: number;
+          status?: Database['public']['Enums']['payment_status'];
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          amount_paise?: number;
+          captured_amount_paise?: number;
+          captured_at?: string | null;
+          created_at?: string;
+          currency_code?: string;
+          id?: string;
+          last_attempt_failed_at?: string | null;
+          last_failure_code?: string | null;
+          last_failure_reason?: string | null;
+          last_provider_check_at?: string | null;
+          order_id?: string;
+          provider?: string;
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          refunded_amount_paise?: number;
+          status?: Database['public']['Enums']['payment_status'];
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payments_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
             referencedColumns: ['id'];
           },
         ];
@@ -1217,6 +1811,79 @@ export type Database = {
         };
         Relationships: [];
       };
+      refunds: {
+        Row: {
+          amount_paise: number;
+          created_at: string;
+          failure_reason: string | null;
+          id: string;
+          idempotency_key: string;
+          order_id: string;
+          payment_id: string;
+          processed_at: string | null;
+          provider_refund_id: string | null;
+          reason: string;
+          requested_by: string | null;
+          source: string;
+          status: Database['public']['Enums']['refund_status'];
+          submitted_at: string | null;
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          created_at?: string;
+          failure_reason?: string | null;
+          id?: string;
+          idempotency_key: string;
+          order_id: string;
+          payment_id: string;
+          processed_at?: string | null;
+          provider_refund_id?: string | null;
+          reason: string;
+          requested_by?: string | null;
+          source: string;
+          status?: Database['public']['Enums']['refund_status'];
+          submitted_at?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          amount_paise?: number;
+          created_at?: string;
+          failure_reason?: string | null;
+          id?: string;
+          idempotency_key?: string;
+          order_id?: string;
+          payment_id?: string;
+          processed_at?: string | null;
+          provider_refund_id?: string | null;
+          reason?: string;
+          requested_by?: string | null;
+          source?: string;
+          status?: Database['public']['Enums']['refund_status'];
+          submitted_at?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'refunds_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refunds_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       scheduled_job_runs: {
         Row: {
           counts: NonNullable<Json>;
@@ -1737,6 +2404,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_cancel_order: {
+        Args: {
+          p_expected_version: number;
+          p_order_id: string;
+          p_reason: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
       admin_check_duplicate_phones: {
         Args: { p_exclude_supplier?: string; p_phones: string[] };
         Returns: Json;
@@ -1886,6 +2562,10 @@ export type Database = {
         Args: { p_event: string; p_reason: string; p_request_id?: string; p_user_id: string };
         Returns: undefined;
       };
+      admin_refund_for_submission: {
+        Args: { p_refund_id: string; p_request_id?: string };
+        Returns: Json;
+      };
       admin_register_staff: {
         Args: {
           p_full_name: string;
@@ -1895,8 +2575,22 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_request_refund: {
+        Args: {
+          p_amount_paise: number;
+          p_idempotency_key: string;
+          p_order_id: string;
+          p_reason: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
       admin_resolve_exception: {
         Args: { p_exception_id: string; p_note: string; p_request_id?: string };
+        Returns: Json;
+      };
+      admin_resolve_payment_exception: {
+        Args: { p_action: string; p_exception_id: string; p_note: string; p_request_id?: string };
         Returns: Json;
       };
       admin_set_batch_status: {
@@ -1958,6 +2652,16 @@ export type Database = {
       };
       admin_supply_awaiting_po: { Args: { p_business_date: string }; Returns: Json };
       admin_supply_evidence_key: { Args: { p_supply_id: string }; Returns: string };
+      admin_update_checkout_setting: {
+        Args: {
+          p_expected_version: number;
+          p_key: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_value: Json;
+        };
+        Returns: Json;
+      };
       admin_update_farmer: {
         Args: {
           p_address_line: string;
@@ -2027,6 +2731,25 @@ export type Database = {
         Args: { p_address_id: string; p_expected_version: number; p_request_id?: string };
         Returns: Json;
       };
+      customer_create_order: {
+        Args: {
+          p_idempotency_key: string;
+          p_quote_id: string;
+          p_request: Json;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      customer_get_checkout_quote: {
+        Args: { p_request: Json; p_request_id?: string };
+        Returns: Json;
+      };
+      customer_get_order_status: { Args: { p_order_id: string }; Returns: Json };
+      customer_issue_checkout_session: {
+        Args: { p_order_id: string; p_return_url: string };
+        Returns: Json;
+      };
+      customer_payable_order: { Args: { p_order_id: string }; Returns: Json };
       customer_save_address: {
         Args: {
           p_address_id: string;
@@ -2088,6 +2811,56 @@ export type Database = {
         }[];
       };
       record_staff_login: { Args: Record<PropertyKey, never>; Returns: undefined };
+      service_attach_provider_order: {
+        Args: {
+          p_amount_paise: number;
+          p_currency: string;
+          p_order_id: string;
+          p_provider_order_id: string;
+        };
+        Returns: undefined;
+      };
+      service_cancel_unpaid_order: {
+        Args: { p_order_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      service_claim_provider_check: { Args: { p_order_id: string }; Returns: Json };
+      service_expire_order: { Args: { p_order_id: string }; Returns: Json };
+      service_expired_pending_orders: {
+        Args: { p_limit?: number };
+        Returns: {
+          order_id: string;
+          provider_order_id: string;
+        }[];
+      };
+      service_finish_job: {
+        Args: {
+          p_counts: Json;
+          p_error?: string;
+          p_run_id: string;
+          p_status: Database['public']['Enums']['job_run_status'];
+        };
+        Returns: undefined;
+      };
+      service_open_checkout_session: { Args: { p_token: string }; Returns: Json };
+      service_reconciliation_candidates: {
+        Args: { p_limit?: number; p_min_age_seconds?: number };
+        Returns: Json;
+      };
+      service_record_payment_event: { Args: { p_event: Json }; Returns: Json };
+      service_start_job: {
+        Args: { p_job: string; p_request_id: string; p_stale_seconds?: number };
+        Returns: string;
+      };
+      service_update_refund: {
+        Args: {
+          p_note?: string;
+          p_outcome: string;
+          p_provider_refund_id: string;
+          p_refund_id: string;
+        };
+        Returns: Json;
+      };
       sku_availability: {
         Args: { p_business_date: string; p_product_ids?: string[]; p_zone_id?: string };
         Returns: {
@@ -2156,12 +2929,44 @@ export type Database = {
       operations_exception_status: 'open' | 'resolved';
       operations_exception_type:
         'supply_shortfall' | 'reservations_returned_to_pool' | 'over_receipt';
+      order_status:
+        | 'pending_payment'
+        | 'confirmed'
+        | 'processing'
+        | 'packed'
+        | 'out_for_delivery'
+        | 'delivered'
+        | 'delivery_failed'
+        | 'returned'
+        | 'cancelled';
+      payment_event_status: 'processed' | 'ignored' | 'quarantined';
+      payment_exception_status: 'open' | 'resolved';
+      payment_exception_type:
+        | 'amount_mismatch'
+        | 'currency_mismatch'
+        | 'unknown_provider_order'
+        | 'capture_after_release'
+        | 'duplicate_capture'
+        | 'refund_mismatch'
+        | 'invalid_event';
+      payment_method: 'online' | 'cod';
+      payment_status:
+        | 'pending'
+        | 'captured'
+        | 'voided'
+        | 'partially_refunded'
+        | 'refunded'
+        | 'cash_due'
+        | 'cash_collected';
       policy_status: 'draft' | 'published' | 'retired';
       policy_type: 'substitution' | 'cancellation' | 'refund' | 'delivery' | 'privacy' | 'terms';
       purchase_order_status: 'draft' | 'sent' | 'partially_received' | 'received' | 'cancelled';
+      refund_status:
+        'requested' | 'pending' | 'processed' | 'failed' | 'cancelled' | 'manual_review';
       reservation_status: 'active' | 'consumed' | 'released' | 'expired';
       service_zone_status: 'active' | 'suspended' | 'inactive';
       serviceability_result: 'serviceable' | 'suspended' | 'not_serviceable' | 'invalid_pin';
+      substitution_preference: 'no_substitution';
       supplier_contact_type: 'primary' | 'secondary' | 'authorized';
       supplier_status: 'pending_verification' | 'active' | 'suspended' | 'inactive';
       supplier_type: 'farmer' | 'fpo' | 'aggregator' | 'approved_source' | 'other';
@@ -2310,12 +3115,46 @@ export const Constants = {
         'reservations_returned_to_pool',
         'over_receipt',
       ],
+      order_status: [
+        'pending_payment',
+        'confirmed',
+        'processing',
+        'packed',
+        'out_for_delivery',
+        'delivered',
+        'delivery_failed',
+        'returned',
+        'cancelled',
+      ],
+      payment_event_status: ['processed', 'ignored', 'quarantined'],
+      payment_exception_status: ['open', 'resolved'],
+      payment_exception_type: [
+        'amount_mismatch',
+        'currency_mismatch',
+        'unknown_provider_order',
+        'capture_after_release',
+        'duplicate_capture',
+        'refund_mismatch',
+        'invalid_event',
+      ],
+      payment_method: ['online', 'cod'],
+      payment_status: [
+        'pending',
+        'captured',
+        'voided',
+        'partially_refunded',
+        'refunded',
+        'cash_due',
+        'cash_collected',
+      ],
       policy_status: ['draft', 'published', 'retired'],
       policy_type: ['substitution', 'cancellation', 'refund', 'delivery', 'privacy', 'terms'],
       purchase_order_status: ['draft', 'sent', 'partially_received', 'received', 'cancelled'],
+      refund_status: ['requested', 'pending', 'processed', 'failed', 'cancelled', 'manual_review'],
       reservation_status: ['active', 'consumed', 'released', 'expired'],
       service_zone_status: ['active', 'suspended', 'inactive'],
       serviceability_result: ['serviceable', 'suspended', 'not_serviceable', 'invalid_pin'],
+      substitution_preference: ['no_substitution'],
       supplier_contact_type: ['primary', 'secondary', 'authorized'],
       supplier_status: ['pending_verification', 'active', 'suspended', 'inactive'],
       supplier_type: ['farmer', 'fpo', 'aggregator', 'approved_source', 'other'],

@@ -21,6 +21,7 @@
     "db:lint": "supabase db lint --level warning --fail-on error",
     "db:types": "node scripts/gen-db-types.mjs",
     "db:types:check": "node scripts/gen-db-types.mjs --check",
+    "dev:payments": "node tools/razorpay-mock/server.ts",
     "dev:storefront": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-storefront.mjs",
     "bootstrap:super-admin": "node --env-file-if-exists=apps/admin-web/.env.local scripts/bootstrap-super-admin.mjs",
     "test:integration": "turbo run test:integration"

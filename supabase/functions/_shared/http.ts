@@ -52,8 +52,9 @@ export function jsonError(
   code: ApiErrorCode,
   message: string,
   details?: { field: string; message: string }[],
+  payload?: unknown,
 ): Response {
-  return new Response(JSON.stringify(fail(code, message, requestId, details)), {
+  return new Response(JSON.stringify(fail(code, message, requestId, details, payload)), {
     status: httpStatusForErrorCode(code),
     headers: {
       ...BASE_HEADERS,
