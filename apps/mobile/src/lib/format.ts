@@ -88,6 +88,14 @@ export function timeIst(iso: string): string {
   return t.m === '00' ? `${t.h} ${t.ampm}` : `${t.h}:${t.m} ${t.ampm}`;
 }
 
+/** "1 Dec, 7:42 PM" (IST) from an ISO timestamp (order screens). */
+export function dateTimeIst(iso: string): string {
+  const ist = new Date(new Date(iso).getTime() + 330 * 60_000);
+  const day = ist.getUTCDate();
+  const month = MONTHS[ist.getUTCMonth()] ?? '';
+  return `${day} ${month}, ${timeIst(iso).replace(/^(\d+) (AM|PM)$/, '$1:00 $2')}`;
+}
+
 /** "+91 98765 43210" from E.164. */
 export function displayPhone(e164: string | null | undefined): string {
   if (!e164) return '';

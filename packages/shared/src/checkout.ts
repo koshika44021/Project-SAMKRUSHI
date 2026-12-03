@@ -271,6 +271,8 @@ export const orderSummarySchema = z.object({
       quantity: z.int().min(1),
       unitPricePaise: nonNegativePaiseSchema,
       lineTotalPaise: nonNegativePaiseSchema,
+      /** Public product-images storage key of the product's primary image. */
+      imageKey: z.string().nullable(),
     }),
   ),
   placedAt: z.string(),
@@ -356,9 +358,23 @@ export const resumePaymentDataSchema = z.object({
   paymentAction: paymentActionSchema,
 });
 
-/** Customer order list row (RLS-direct read of the customer's own orders). */
-export const ORDER_LIST_COLUMNS =
-  'id, order_number, status, payment_status, payment_method, total_paise, delivery_date, slot_starts_at, slot_ends_at, placed_at';
+/** Orders tab row (`customer_order_list`, the caller's own orders only). */
+export const ORDER_LIST_GROUPS = ['all', 'active', 'delivered', 'cancelled'] as const;
+export const orderListItemSchema = z.object({
+  id: z.uuid(),
+  orderNumber: z.string(),
+  status: orderStatusSchema,
+  paymentStatus: paymentStatusSchema,
+  paymentMethod: paymentMethodSchema,
+  totalPaise: nonNegativePaiseSchema,
+  delivery: z.object({ date: businessDateSchema, startsAt: hhmm, endsAt: hhmm }),
+  placedAt: z.string(),
+  cancelledAt: z.string().nullable(),
+  itemCount: z.int().min(0),
+  imageKeys: z.array(z.string()),
+  refundStatus: refundStatusSchema.nullable(),
+});
+export type OrderListItem = z.infer<typeof orderListItemSchema>;
 
 // ---------------------------------------------------------------- labels
 /** Customer-facing labels (display mapping lives here, ANDROID §4.17–§4.18). */

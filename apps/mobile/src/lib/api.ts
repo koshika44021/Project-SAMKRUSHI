@@ -23,6 +23,8 @@ export class ApiClientError extends Error {
     readonly status: number,
     readonly fieldErrors: FieldError[] = [],
     readonly requestId: string | null = null,
+    /** Operation-specific context, e.g. the new quote on QUOTE_CHANGED. Validate before use. */
+    readonly payload: unknown = undefined,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -91,8 +93,8 @@ async function request<T extends z.ZodType>(
         response.status,
       );
     }
-    const { code, message, details, requestId } = parsed.data.error;
-    throw new ApiClientError(code, message, response.status, details ?? [], requestId);
+    const { code, message, details, requestId, payload } = parsed.data.error;
+    throw new ApiClientError(code, message, response.status, details ?? [], requestId, payload);
   }
 
   // Envelope first, then the data contract.

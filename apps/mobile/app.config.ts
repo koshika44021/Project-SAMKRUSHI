@@ -113,6 +113,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-dev-client',
       './plugins/with-short-cxx-dir.js',
       'expo-secure-store',
+      // Hosted Razorpay checkout in Custom Tabs / SFSafariViewController (ADR-0008).
+      'expo-web-browser',
       [
         'expo-splash-screen',
         {

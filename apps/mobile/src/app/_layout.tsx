@@ -18,6 +18,7 @@ import { Icon, T } from '@/components/ui';
 import { useCustomerCacheGuard } from '@/features/data/auth';
 import { createQueryClient } from '@/features/data/query-client';
 import { useCartStore } from '@/store/cart-store';
+import { useCheckoutStore } from '@/store/checkout-store';
 import { useLocationStore } from '@/store/location-store';
 import { colors } from '@/theme/tokens';
 
@@ -72,6 +73,8 @@ export default function RootLayout() {
   useEffect(() => {
     void useCartStore.getState().hydrate();
     void useLocationStore.getState().hydrate();
+    // Pending checkout recovery record (master §13.3).
+    void useCheckoutStore.getState().hydrate();
   }, []);
 
   useEffect(() => {

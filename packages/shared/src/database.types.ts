@@ -2749,6 +2749,10 @@ export type Database = {
         Args: { p_order_id: string; p_return_url: string };
         Returns: Json;
       };
+      customer_order_list: {
+        Args: { p_group?: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
       customer_payable_order: { Args: { p_order_id: string }; Returns: Json };
       customer_save_address: {
         Args: {
