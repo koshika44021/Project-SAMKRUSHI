@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-03 · **Current phase:** 6 — Checkout and payments **done** (2026-12-03, prototype decisions). Phase 7 (fulfilment) is next; the user continues from Phase 7 with Cursor
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-03 · **Current phase:** 7 — Fulfilment, dispatch, rider OTP **done** (2026-12-03, prototype decisions 38–41). Phase 8 (customer orders and support) is next
 
 ## Phase status (master spec §10)
 
@@ -15,7 +15,7 @@
 | 4     | Procurement and inventory                                                               | Done        | `c30074b` + final Phase 4 commit |
 | 5     | Customer browse and cart (mobile)                                                       | Done        | `e394c2f`…final Phase 5 commit   |
 | 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Done        | `249c366` … final Phase 6 commit |
-| 7     | Fulfilment, dispatch, rider OTP                                                         | Not started | —                                |
+| 7     | Fulfilment, dispatch, rider OTP                                                         | Done        | Phase 7 commit                   |
 | 8     | Customer orders and support                                                             | Not started | —                                |
 | 9     | Production hardening and Android store release                                          | Not started | —                                |
 
@@ -105,9 +105,26 @@ Screens come from the user's existing designs (`docs/ui/mockups/out/` 12 cart re
 - [x] 6.11 Tests: pgTAP 1309 (011: 138), integration 50 (checkout 18), admin E2E 37 (payments 10), mobile unit 27, Maestro 6/6 incl. `06-checkout` (Custom Tabs + simulator, fail → retry → placed).
 - [x] 6.12 Docs: `docs/api-contracts/checkout.md`, `docs/runbooks/payments.md` (production checklist, jobs, exception triage, refunds), env examples (functions, admin-web), e2e README, design-system Phase 6 notes; tracker; commit.
 
+## Phase 7 checklist: fulfilment, dispatch, rider OTP
+
+Scope: master §4.5, §10 Phase 7, §13.6; WEB_ADMIN §13–§14; ARCH §5.3, §7.9, §9.3–§9.4; ANDROID §4.22; ADR-0010, ADR-0015. Prototype decisions 38–41 approved 2026-12-03 (each **needs founder confirmation before production**). Screens follow the admin designs (13 dispatch board, 14–15 rider) and app design 19.
+
+- [x] 7.1 Decisions 38–41 (4-digit in-app code, rider email sign-in, consume stock at pack, failed delivery → reattempt or return) + ADR-0015.
+- [x] 7.2 Migration `20261203090000_fulfilment.sql`: `order_packing_lines`, `delivery_assignments` (one active per order), `delivery_otps` (code encrypted + HMAC, code columns omitted from audit), order fulfilment columns, `delivery.otp_policy`, RLS, grants, audit. Migration `20261203090100_fulfilment_rpcs.sql`: picking queue, start picking, pack (stock consumption, short-pack refund), dispatch board, assign/reassign, return, rider deliveries / out for delivery / confirm with code + COD / failed, customer delivery code, order status `fulfilment` block.
+- [x] 7.3 pgTAP `012_fulfilment.test.sql` (62 tests; suite 1371) + role matrix rows; dev seed `005_dev_fulfilment.sql` (Vault OTP key, `rate_limit.delivery`).
+- [x] 7.4 Shared `fulfilment.ts` (+ tests; shared 155); capabilities `viewPicking`, `managePicking`, `viewDispatch`, `manageDispatch`, `rider`; order status gains `fulfilment`.
+- [x] 7.5 Edge Function `get-delivery-otp` (owner, rate-limited, `no-store`); rate-limit helper reads any limits setting.
+- [x] 7.6 admin-web: `/picking` (pick list, start, pack with short packs), `/dispatch` (assign, reassign, return; no viewer, PII), `/rider` + `/rider/[assignmentId]` (mobile-first; rider-only accounts are sent here), order detail fulfilment section; refund submission moved to `src/lib/server/refunds.ts`.
+- [x] 7.7 Mobile: `DeliveryCodeCard` on the order screen (code on request, TalkBack digits), "Delivery code · Track order" on Orders-tab cards, "Items not available" bill line.
+- [x] 7.8 Tests: integration `fulfilment.test.ts` (4; total 54), admin E2E `fulfilment.spec.ts` (total 45), mobile unit 29, Maestro `07-delivery-code`; `pnpm dev:fulfil` (`scripts/dev-fulfil.mjs`) drives an order to "out for delivery" through the real RPCs.
+- [x] 7.9 Docs: `docs/api-contracts/fulfilment.md`, `docs/runbooks/fulfilment.md` (daily flow, code problems, production checklist, key rotation), e2e README; tracker; commit.
+
 ## In progress / partially done
 
 Nothing half-done. Known follow-ups, deliberately deferred and tracked:
+
+- Maestro `07-delivery-code` needs `pnpm dev:fulfil --out` after `06`; `pnpm --filter @samkrushi/mobile e2e:android` chains it. Don't run `pnpm check` while Maestro runs: Metro starves and the dev client hangs on "Connecting to the development server".
+- Playwright inside the Cursor sandbox looks in an empty browser cache. Set `PLAYWRIGHT_BROWSERS_PATH=%LOCALAPPDATA%\ms-playwright` (browsers are installed there).
 
 - The local gateway adds `Access-Control-Allow-Origin: *` to functions. Verify CORS on the hosted project.
 - Supabase-js `.select('*')` on `farmer_profiles` / `supply_confirmations` / `goods_receipt_lines` fails by design (column grants hide private keys). Always list columns.
@@ -118,10 +135,10 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. **Phase 7 (fulfilment) is next** (master §10): picking, packing, substitution, delivery assignments, rider web route with OTP/proof and COD entry, customer delivery-OTP display (ADR-0010). Read ADR-0014 first: reservations of confirmed orders stay `active` with `expires_at = null` until fulfilment consumes them (pick/pack, decision pending); order statuses `processing`, `packed`, `out_for_delivery`, `delivered`, `delivery_failed`, `returned` exist and the customer timeline already renders them.
-2. **Production confirmations still open (Phase 6 prototype values, decisions 27–37):** Razorpay account/KYC/methods/auto-capture, payment page domain + App Links, GST after CA review, delivery fee, minimum order, COD policy, hold time, cancellation/refund policy text, order number format. Checklist: `docs/runbooks/payments.md`.
+1. **Phase 8 (customer orders and support) is next** (master §10): order history/detail polish, customer cancellation requests (ADR-0014 policy settings exist), support tickets (business-decisions "Blocks Phase 8": ticket scope, topics, attachments, SLAs are OPEN; ask the user before building), refund `cancelled` label. Check for a UI checkpoint first (designs exist for orders/support in `docs/ui/mockups/` and `docs/ui/admin-mockups/`).
+2. **Production confirmations still open:** Phase 6 decisions 27–37 (checklist `docs/runbooks/payments.md`) and Phase 7 decisions 38–41: code length/attempts/expiry, rider sign-in method, consume at pack, short-pack refund rule, failed-delivery handling (checklist `docs/runbooks/fulfilment.md`). Production needs the Vault secret `samkrushi_delivery_otp_key` and `rate_limit.delivery`.
 3. Founder decisions still open: store/support contacts (DEV placeholders), substitution options, cancelled-refund label.
-4. Running everything locally: `docs/runbooks/payments.md` › Local development and `apps/mobile/e2e/README.md`. The dev APK must be rebuilt after Phase 6 (new native modules).
+4. Running everything locally: `docs/runbooks/payments.md` › Local development, `docs/runbooks/fulfilment.md` › Local development and `apps/mobile/e2e/README.md`. No new native modules in Phase 7 (the Phase 6 dev APK still works).
 
 ## Environment notes (Windows dev machine)
 
@@ -228,6 +245,13 @@ Last full verification (2026-11-24):
 
   **pgTAP 998, workspace checks 11/11, integration 22, E2E 27.**
 
+- **2026-12-03:** Phase 7 done (fulfilment, dispatch, rider route, delivery code; prototype decisions 38–41, ADR-0015).
+  - **Backend:** migrations `20261203090000_fulfilment.sql`, `20261203090100_fulfilment_rpcs.sql`; packing consumes reservations as `sale` movements (pool → batch allocation at pack), short packs refunded automatically; assign/reassign/return (stock back, full refund, COD voided); rider RPCs; encrypted re-viewable 4-digit delivery code with HMAC check and lockout; Edge Function `get-delivery-otp`; seed `005_dev_fulfilment.sql`.
+  - **Admin:** `/picking`, `/dispatch`, `/rider`, order detail fulfilment info. **Mobile:** delivery-code card, Orders-tab action, adjustment bill line.
+  - **Dev tooling:** `pnpm dev:fulfil [+phone] [--out]`; Maestro `07-delivery-code` (chained in `e2e:android`).
+  - **Docs:** `docs/api-contracts/fulfilment.md`, `docs/runbooks/fulfilment.md`, e2e README.
+  - **Checks:** workspace 11/11, pgTAP 1371 (012: 62), db lint (known warning only), types current, integration 54, admin E2E 45, mobile unit 29, shared 155, Maestro 06 + 07 passed, `format:check` clean.
+  - The session was resumed in Cursor after the previous agent hit its budget while writing `scripts/dev-fulfil.mjs`. The Cursor session verified the script, added Maestro 07 and the docs, ran the full verification and committed.
 - **2026-12-02:** Admin web portal designs (requested by the user alongside Phase 6).
   - `docs/ui/admin-mockups/`: 20 desktop screens in 6 flows (sign in; overview, farmers, farmer detail, register farmer, products & availability, add supply; purchase orders, receive goods, inventory; orders, order detail, dispatch board, two rider mobile-web screens; payments & refunds, support; staff & roles, audit history, settings). Renders in `out/`.
   - Figma file `GyEkt7vUM9s5S40SNUinYb` ("SAMKRUSHI — Admin Web Portal"), one page per flow. `render.mjs` / `capture.mjs` accept `MOCKUP_DIR=admin-mockups`; captures now run one at a time.

@@ -29,4 +29,5 @@ Source: `packages/shared/src/api.ts`, `money.ts`, `quantity.ts`, `time.ts`.
 | Procurement, receiving, inventory, exceptions RPCs                                     | 4     | [inventory-rpcs.md](inventory-rpcs.md)                |
 | Customer browse: app config, serviceability, slots, catalog search, addresses, profile | 5     | [customer-browse.md](customer-browse.md)              |
 | Checkout, orders, payments, refunds, jobs, hosted payment page                         | 6     | [checkout.md](checkout.md)                            |
-| Remaining customer operations (master §7 table)                                        | 7–8   | added per phase                                       |
+| Picking, packing, dispatch, rider actions, delivery code                               | 7     | [fulfilment.md](fulfilment.md)                        |
+| Remaining customer operations (master §7 table)                                        | 8     | added per phase                                       |

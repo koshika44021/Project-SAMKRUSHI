@@ -34,8 +34,11 @@ const ok = <T extends { error: unknown }>(r: T) => {
   return r;
 };
 
+/** Delivery date of the fixture slot (pass it as ?date= to picking/dispatch). */
+export const FIXTURE_DATE = new Date(Date.now() + 36 * 3600_000).toISOString().slice(0, 10);
+
 async function fixtures() {
-  const tomorrow = new Date(Date.now() + 36 * 3600_000).toISOString().slice(0, 10);
+  const tomorrow = FIXTURE_DATE;
   ok(
     await admin
       .from('service_zones')
@@ -224,4 +227,94 @@ export async function waitForOrder(
     if (data && (done(data) || Date.now() > until)) return data;
     await new Promise((r) => setTimeout(r, 300));
   }
+}
+
+/**
+ * Receives fresh stock for the fixture product (Phase 7 packing needs
+ * batches): a new DEV supplier + confirmed supply, PO from supply, posted
+ * goods receipt — through the real RPCs as the E2E operations user.
+ */
+export async function receiveStock(
+  quantity: number,
+  opsEmail: string,
+  password: string,
+): Promise<void> {
+  await fixtures();
+  const opsClient = createClient(url, publishable, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  ok(await opsClient.auth.signInWithPassword({ email: opsEmail, password }));
+  const { data: user } = await opsClient.auth.getUser();
+  const supplierId = randomUUID();
+  ok(
+    await admin.from('suppliers').insert({
+      id: supplierId,
+      supplier_code: `SAM-FRM-${String(Math.floor(Math.random() * 900000) + 100000)}`,
+      name: 'E2E P7 Farmer (DEV)',
+      supplier_type: 'farmer',
+      status: 'active',
+    }),
+  );
+  ok(
+    await admin.from('supply_confirmations').insert({
+      supplier_id: supplierId,
+      product_id: PRODUCT,
+      business_date: FIXTURE_DATE,
+      quantity,
+      unit: 'kg',
+      confirmation_source: 'e2e_p6',
+      confirmed_by: user.user?.id,
+      confirmed_at: new Date().toISOString(),
+    }),
+  );
+  const po = ok(
+    await opsClient.rpc('admin_create_po_from_supply', {
+      p_supplier_id: supplierId,
+      p_business_date: FIXTURE_DATE,
+    }),
+  ).data as { id: string };
+  ok(
+    await opsClient.rpc('admin_set_purchase_order_status', {
+      p_po_id: po.id,
+      p_expected_version: 1,
+      p_action: 'send',
+    }),
+  );
+  const { data: line } = await admin
+    .from('purchase_order_lines')
+    .select('id')
+    .eq('purchase_order_id', po.id)
+    .single();
+  const grn = ok(
+    await opsClient.rpc('admin_create_goods_receipt', {
+      p_po_id: po.id,
+      p_lines: [
+        {
+          poLineId: line?.id,
+          received: String(quantity),
+          accepted: String(quantity),
+          rejected: '0',
+          damaged: '0',
+        },
+      ],
+    }),
+  ).data as { id: string };
+  ok(
+    await opsClient.rpc('admin_post_goods_receipt', {
+      p_receipt_id: grn.id,
+      p_expected_version: 1,
+    }),
+  );
+}
+
+/** What the customer sees in the app (get-delivery-otp). */
+export async function deliveryCode(orderId: string): Promise<string> {
+  const c = await signedInCustomer();
+  const response = await fetch(`${url}/functions/v1/get-delivery-otp?orderId=${orderId}`, {
+    headers: { Authorization: `Bearer ${c.token}` },
+  });
+  const json = (await response.json()) as { data?: { code: string }; error?: unknown };
+  if (!response.ok || !json.data)
+    throw new Error(`get-delivery-otp ${response.status}: ${JSON.stringify(json.error)}`);
+  return json.data.code;
 }

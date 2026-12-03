@@ -19,7 +19,7 @@
     "build:ios:preview": "eas build --platform ios --profile preview",
     "build:ios:production": "eas build --platform ios --profile production",
     "submit:android": "eas submit --platform android --profile production",
-    "e2e:android": "maestro test e2e/maestro"
+    "e2e:android": "maestro test e2e/maestro && pnpm -w dev:fulfil --out && maestro test e2e/maestro/07-delivery-code.yaml"
   },
   "dependencies": {
     "@expo-google-fonts/poppins": "^0.4.1",

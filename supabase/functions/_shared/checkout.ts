@@ -1,9 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import {
-  type PaymentAction,
-  providerPaymentToEvent,
-  rateLimitSettingsSchema,
-} from '@samkrushi/shared';
+import { type PaymentAction, providerPaymentToEvent } from '@samkrushi/shared';
 import { jsonError, log } from './http.ts';
 import {
   createProviderOrder,
@@ -17,30 +13,40 @@ import {
 export type RateBucket = 'quote' | 'createOrder' | 'resumePayment' | 'orderStatus';
 
 /**
- * Per-customer rate limit from the `rate_limit.checkout` setting (master §13.7).
- * Fails closed with 503 when the setting is missing.
+ * Per-user rate limit from a `rate_limit.*` setting (master §13.7):
+ * `{ <bucket>: { limit, windowSeconds } }`. Fails closed with 503 when the
+ * setting or the bucket is missing.
  */
-export async function rateLimit(
+export async function rateLimitBy(
   req: Request,
   requestId: string,
   service: SupabaseClient,
-  bucket: RateBucket,
+  settingKey: 'rate_limit.checkout' | 'rate_limit.delivery',
+  bucket: string,
   userId: string,
 ): Promise<Response | null> {
   const { data: row } = await service
     .from('app_settings')
     .select('value')
-    .eq('key', 'rate_limit.checkout')
+    .eq('key', settingKey)
     .maybeSingle();
-  const settings = rateLimitSettingsSchema.safeParse(row?.value);
-  if (!settings.success) {
-    log('error', 'checkout_rate_limit_not_configured', { requestId });
-    return jsonError(req, requestId, 'SERVICE_UNAVAILABLE', 'Checkout is not available right now.');
+  const value = (row?.value ?? {}) as Record<string, { limit?: unknown; windowSeconds?: unknown }>;
+  const entry = value[bucket];
+  const limit = Number(entry?.limit);
+  const windowSeconds = Number(entry?.windowSeconds);
+  if (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    !Number.isInteger(windowSeconds) ||
+    windowSeconds < 1
+  ) {
+    log('error', 'rate_limit_not_configured', { requestId, settingKey, bucket });
+    return jsonError(req, requestId, 'SERVICE_UNAVAILABLE', 'This is not available right now.');
   }
-  const { limit, windowSeconds } = settings.data[bucket];
+  const prefix = settingKey.replace('rate_limit.', '');
   const { data, error } = await service.rpc('consume_rate_limit', {
     // Bucket names are lowercase snake_case (rate_limit_counters check).
-    p_bucket: `checkout.${bucket.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
+    p_bucket: `${prefix}.${bucket.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
     p_key: userId,
     p_limit: limit,
     p_window_seconds: windowSeconds,
@@ -57,6 +63,17 @@ export async function rateLimit(
     ]);
   }
   return null;
+}
+
+/** Checkout buckets (`rate_limit.checkout`). */
+export function rateLimit(
+  req: Request,
+  requestId: string,
+  service: SupabaseClient,
+  bucket: RateBucket,
+  userId: string,
+): Promise<Response | null> {
+  return rateLimitBy(req, requestId, service, 'rate_limit.checkout', bucket, userId);
 }
 
 /** Return links the hosted page may redirect to (no open redirect). */

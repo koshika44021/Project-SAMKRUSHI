@@ -143,7 +143,11 @@ export default function OrdersScreen() {
                       {!ended && item.status !== 'delivered' ? (
                         <View style={styles.actions}>
                           <T size={14} weight="semibold" color={colors.deep}>
-                            {item.status === 'pending_payment' ? 'Complete payment' : 'Track order'}
+                            {item.status === 'pending_payment'
+                              ? 'Complete payment'
+                              : item.status === 'out_for_delivery'
+                                ? 'Delivery code · Track order'
+                                : 'Track order'}
                           </T>
                         </View>
                       ) : null}

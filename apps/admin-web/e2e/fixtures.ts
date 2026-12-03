@@ -25,6 +25,13 @@ export const USERS = {
     active: true,
   },
   viewer: { email: `viewer@${E2E_DOMAIN}`, name: 'E2E Viewer', roles: ['viewer'], active: true },
+  dispatch: {
+    email: `dispatch@${E2E_DOMAIN}`,
+    name: 'E2E Dispatch',
+    roles: ['dispatch_admin'],
+    active: true,
+  },
+  rider: { email: `rider@${E2E_DOMAIN}`, name: 'E2E Rider', roles: ['rider'], active: true },
   logout: {
     email: `logout@${E2E_DOMAIN}`,
     name: 'E2E Logout',

@@ -96,11 +96,16 @@ setup('recreate e2e accounts', async () => {
   });
 });
 
-for (const key of ['super', 'ops', 'finance', 'viewer'] as UserKey[]) {
+for (const key of ['super', 'ops', 'finance', 'viewer', 'dispatch', 'rider'] as UserKey[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
     await signIn(page, USERS[key].email);
-    await expect(page).toHaveURL(/\/overview/);
-    await expect(page.getByTestId('staff-name')).toHaveText(USERS[key].name);
+    if (key === 'rider') {
+      // Riders land on the restricted rider route, never the dashboard.
+      await expect(page).toHaveURL(/\/rider/);
+    } else {
+      await expect(page).toHaveURL(/\/overview/);
+      await expect(page.getByTestId('staff-name')).toHaveText(USERS[key].name);
+    }
     await page.context().storageState({ path: storageStateFor(key) });
   });
 }

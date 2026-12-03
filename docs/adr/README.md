@@ -18,6 +18,7 @@ Accepted decisions that amend or clarify the specifications in `docs/specs/`. Pr
 | [0012](0012-procurement-and-inventory.md)                  | Procurement, receiving and inventory model (POs, receipts, FIFO batches, append-only ledger, reservations, recalls, exceptions)       | Accepted | 2026-11-25 | Master §4.4–§4.5, §13.10; WEB_ADMIN §9–§11        |
 | [0013](0013-customer-identity-serviceability-addresses.md) | Customer identity (phone OTP), service zones/PINs, delivery slots, addresses, app config, local cart revalidation                     | Accepted | 2026-11-27 | Master §5, §7, §13.4–§13.5; ANDROID §4.1–§4.10    |
 | [0014](0014-checkout-orders-payments.md)                   | Checkout, orders, reservations, hosted Razorpay payments, webhook, jobs, exceptions, refunds                                          | Accepted | 2026-12-02 | Master §4.3, §7, §10, §13.1–§13.3; ARCH §7.7–§8.7 |
+| [0015](0015-fulfilment-dispatch-delivery-otp.md)           | Picking/packing (stock consumed at pack, short-pack refunds), dispatch, rider route, encrypted re-viewable delivery code              | Accepted | 2026-12-03 | Master 4.5, 13.6; WEB_ADMIN 13-14; ARCH 9.3-9.4   |
 
 ## Conventions
 
