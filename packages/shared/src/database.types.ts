@@ -297,6 +297,145 @@ export type Database = {
           },
         ];
       };
+      delivery_assignments: {
+        Row: {
+          assigned_at: string;
+          assigned_by: string | null;
+          closed_at: string | null;
+          cod_collected_paise: number | null;
+          cod_due_paise: number;
+          created_at: string;
+          delivered_at: string | null;
+          failed_at: string | null;
+          failed_reason: string | null;
+          id: string;
+          order_id: string;
+          out_at: string | null;
+          proof_type: string | null;
+          rider_user_id: string;
+          sequence: number | null;
+          status: Database['public']['Enums']['delivery_assignment_status'];
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_at?: string;
+          assigned_by?: string | null;
+          closed_at?: string | null;
+          cod_collected_paise?: number | null;
+          cod_due_paise?: number;
+          created_at?: string;
+          delivered_at?: string | null;
+          failed_at?: string | null;
+          failed_reason?: string | null;
+          id?: string;
+          order_id: string;
+          out_at?: string | null;
+          proof_type?: string | null;
+          rider_user_id: string;
+          sequence?: number | null;
+          status?: Database['public']['Enums']['delivery_assignment_status'];
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          assigned_at?: string;
+          assigned_by?: string | null;
+          closed_at?: string | null;
+          cod_collected_paise?: number | null;
+          cod_due_paise?: number;
+          created_at?: string;
+          delivered_at?: string | null;
+          failed_at?: string | null;
+          failed_reason?: string | null;
+          id?: string;
+          order_id?: string;
+          out_at?: string | null;
+          proof_type?: string | null;
+          rider_user_id?: string;
+          sequence?: number | null;
+          status?: Database['public']['Enums']['delivery_assignment_status'];
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_assignments_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      delivery_otps: {
+        Row: {
+          assignment_id: string;
+          attempts: number;
+          code_encrypted: string;
+          code_hmac: string;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          last_viewed_at: string | null;
+          max_attempts: number;
+          order_id: string;
+          status: Database['public']['Enums']['delivery_otp_status'];
+          updated_at: string;
+          used_at: string | null;
+          view_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignment_id: string;
+          attempts?: number;
+          code_encrypted: string;
+          code_hmac: string;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          last_viewed_at?: string | null;
+          max_attempts: number;
+          order_id: string;
+          status?: Database['public']['Enums']['delivery_otp_status'];
+          updated_at?: string;
+          used_at?: string | null;
+          view_count?: number;
+        };
+        Update: {
+          assignment_id?: string;
+          attempts?: number;
+          code_encrypted?: string;
+          code_hmac?: string;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          last_viewed_at?: string | null;
+          max_attempts?: number;
+          order_id?: string;
+          status?: Database['public']['Enums']['delivery_otp_status'];
+          updated_at?: string;
+          used_at?: string | null;
+          view_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_otps_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'delivery_assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_otps_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       delivery_slots: {
         Row: {
           booked_count: number;
@@ -815,6 +954,49 @@ export type Database = {
           },
         ];
       };
+      order_packing_lines: {
+        Row: {
+          created_at: string;
+          order_id: string;
+          order_item_id: string;
+          packed_by: string | null;
+          packed_quantity: number;
+          shortfall_paise: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          order_id: string;
+          order_item_id: string;
+          packed_by?: string | null;
+          packed_quantity: number;
+          shortfall_paise: number;
+        };
+        Update: {
+          created_at?: string;
+          order_id?: string;
+          order_item_id?: string;
+          packed_by?: string | null;
+          packed_quantity?: number;
+          shortfall_paise?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_packing_lines_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_packing_lines_order_item_id_fkey';
+            columns: ['order_item_id'];
+            isOneToOne: true;
+            referencedRelation: 'order_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       order_status_history: {
         Row: {
           changed_by: string | null;
@@ -875,13 +1057,17 @@ export type Database = {
           confirmed_at: string | null;
           created_at: string;
           currency_code: string;
+          delivered_at: string | null;
           delivery_date: string;
           delivery_fee_paise: number;
           delivery_slot_id: string;
           discount_paise: number;
+          fulfilment_adjustment_paise: number;
           id: string;
           idempotency_key: string;
           order_number: string;
+          packed_at: string | null;
+          packed_by: string | null;
           payment_method: Database['public']['Enums']['payment_method'];
           payment_status: Database['public']['Enums']['payment_status'];
           placed_at: string;
@@ -889,6 +1075,7 @@ export type Database = {
           quote_id: string | null;
           request_fingerprint: string;
           reservation_expires_at: string | null;
+          returned_at: string | null;
           shipping_address_snapshot: NonNullable<Json>;
           slot_booked: boolean;
           slot_ends_at: string;
@@ -914,13 +1101,17 @@ export type Database = {
           confirmed_at?: string | null;
           created_at?: string;
           currency_code?: string;
+          delivered_at?: string | null;
           delivery_date: string;
           delivery_fee_paise: number;
           delivery_slot_id: string;
           discount_paise?: number;
+          fulfilment_adjustment_paise?: number;
           id?: string;
           idempotency_key: string;
           order_number: string;
+          packed_at?: string | null;
+          packed_by?: string | null;
           payment_method: Database['public']['Enums']['payment_method'];
           payment_status: Database['public']['Enums']['payment_status'];
           placed_at?: string;
@@ -928,6 +1119,7 @@ export type Database = {
           quote_id?: string | null;
           request_fingerprint: string;
           reservation_expires_at?: string | null;
+          returned_at?: string | null;
           shipping_address_snapshot: NonNullable<Json>;
           slot_booked?: boolean;
           slot_ends_at: string;
@@ -952,13 +1144,17 @@ export type Database = {
           confirmed_at?: string | null;
           created_at?: string;
           currency_code?: string;
+          delivered_at?: string | null;
           delivery_date?: string;
           delivery_fee_paise?: number;
           delivery_slot_id?: string;
           discount_paise?: number;
+          fulfilment_adjustment_paise?: number;
           id?: string;
           idempotency_key?: string;
           order_number?: string;
+          packed_at?: string | null;
+          packed_by?: string | null;
           payment_method?: Database['public']['Enums']['payment_method'];
           payment_status?: Database['public']['Enums']['payment_status'];
           placed_at?: string;
@@ -966,6 +1162,7 @@ export type Database = {
           quote_id?: string | null;
           request_fingerprint?: string;
           reservation_expires_at?: string | null;
+          returned_at?: string | null;
           shipping_address_snapshot?: NonNullable<Json>;
           slot_booked?: boolean;
           slot_ends_at?: string;
@@ -2395,6 +2592,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_assign_delivery: {
+        Args: { p_order_id: string; p_request_id?: string; p_rider_user_id: string };
+        Returns: Json;
+      };
       admin_cancel_goods_receipt: {
         Args: {
           p_expected_version: number;
@@ -2487,6 +2688,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_dispatch_board: { Args: { p_date: string }; Returns: Json };
       admin_farmer_photo_key: { Args: { p_supplier_id: string }; Returns: string };
       admin_get_batch: { Args: { p_batch_id: string }; Returns: Json };
       admin_get_farmer: { Args: { p_supplier_id: string }; Returns: Json };
@@ -2553,6 +2755,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_pack_order: {
+        Args: {
+          p_expected_version: number;
+          p_lines: Json;
+          p_order_id: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      admin_picking_queue: { Args: { p_date: string }; Returns: Json };
       admin_post_goods_receipt: {
         Args: { p_expected_version: number; p_receipt_id: string; p_request_id?: string };
         Returns: Json;
@@ -2591,6 +2803,10 @@ export type Database = {
       };
       admin_resolve_payment_exception: {
         Args: { p_action: string; p_exception_id: string; p_note: string; p_request_id?: string };
+        Returns: Json;
+      };
+      admin_return_order: {
+        Args: { p_order_id: string; p_reason: string; p_request_id?: string };
         Returns: Json;
       };
       admin_set_batch_status: {
@@ -2648,6 +2864,10 @@ export type Database = {
           p_status: Database['public']['Enums']['supply_status'];
           p_supply_id: string;
         };
+        Returns: Json;
+      };
+      admin_start_picking: {
+        Args: { p_expected_version: number; p_order_id: string; p_request_id?: string };
         Returns: Json;
       };
       admin_supply_awaiting_po: { Args: { p_business_date: string }; Returns: Json };
@@ -2744,6 +2964,7 @@ export type Database = {
         Args: { p_request: Json; p_request_id?: string };
         Returns: Json;
       };
+      customer_get_delivery_otp: { Args: { p_order_id: string }; Returns: Json };
       customer_get_order_status: { Args: { p_order_id: string }; Returns: Json };
       customer_issue_checkout_session: {
         Args: { p_order_id: string; p_return_url: string };
@@ -2815,6 +3036,24 @@ export type Database = {
         }[];
       };
       record_staff_login: { Args: Record<PropertyKey, never>; Returns: undefined };
+      rider_confirm_delivery: {
+        Args: {
+          p_assignment_id: string;
+          p_cod_collected_paise?: number;
+          p_code: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      rider_deliveries: { Args: Record<PropertyKey, never>; Returns: Json };
+      rider_mark_failed: {
+        Args: { p_assignment_id: string; p_reason: string; p_request_id?: string };
+        Returns: Json;
+      };
+      rider_mark_out_for_delivery: {
+        Args: { p_assignment_id: string; p_request_id?: string };
+        Returns: Json;
+      };
       service_attach_provider_order: {
         Args: {
           p_amount_paise: number;
@@ -2917,6 +3156,9 @@ export type Database = {
         | 'rider'
         | 'viewer';
       batch_status: 'active' | 'on_hold' | 'recalled' | 'depleted';
+      delivery_assignment_status:
+        'assigned' | 'out_for_delivery' | 'delivered' | 'failed' | 'reassigned';
+      delivery_otp_status: 'active' | 'used' | 'expired' | 'locked' | 'revoked';
       delivery_slot_status: 'open' | 'closed';
       goods_receipt_status: 'draft' | 'posted' | 'cancelled';
       inventory_movement_type:
@@ -3099,6 +3341,14 @@ export const Constants = {
         'viewer',
       ],
       batch_status: ['active', 'on_hold', 'recalled', 'depleted'],
+      delivery_assignment_status: [
+        'assigned',
+        'out_for_delivery',
+        'delivered',
+        'failed',
+        'reassigned',
+      ],
+      delivery_otp_status: ['active', 'used', 'expired', 'locked', 'revoked'],
       delivery_slot_status: ['open', 'closed'],
       goods_receipt_status: ['draft', 'posted', 'cancelled'],
       inventory_movement_type: [

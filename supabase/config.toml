@@ -546,3 +546,10 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# Phase 7 delivery code (ADR-0010, ADR-0015): order owner only (JWT verified in
+# the function); rider confirmation is an RPC called from the rider route.
+[functions.get-delivery-otp]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"

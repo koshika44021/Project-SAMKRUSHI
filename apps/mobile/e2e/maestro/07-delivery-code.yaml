@@ -1,0 +1,72 @@
+# Phase 7 (ADR-0015, ANDROID §4.22, design 19): the customer's delivery code.
+# Runs after 06-checkout placed an order for +91 99999 00002 and
+# `pnpm dev:fulfil --out` packed it, assigned the DEV rider and marked it out
+# for delivery through the real RPCs. The code is shown only on request and
+# stays the same on every view.
+appId: com.example.samkrushi.dev
+name: Delivery code
+tags: [phase7]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+- tapOn:
+    id: tab-orders
+- tapOn: Log in
+- extendedWaitUntil:
+    visible: Welcome to SAMKRUSHI
+    timeout: 20000
+- tapOn:
+    id: login-phone
+- inputText: '9999900002'
+- hideKeyboard
+- tapOn:
+    id: login-get-otp
+- extendedWaitUntil:
+    visible: Verify your number
+    timeout: 20000
+- inputText: '123456'
+# Orders tab (design 18): the card offers the code while out for delivery.
+- extendedWaitUntil:
+    visible: Delivery code . Track order
+    timeout: 30000
+- assertVisible: Out for delivery
+- tapOn: Delivery code . Track order
+# Order status (design 19): rider on the way, code on request.
+- extendedWaitUntil:
+    visible: Ravi is on the way with your order
+    timeout: 20000
+- tapOn:
+    id: show-delivery-code
+- extendedWaitUntil:
+    visible:
+      id: delivery-code
+      text: '[0-9]{4}'
+    timeout: 20000
+- copyTextFrom:
+    id: delivery-code
+- evalScript: ${output.firstCode = maestro.copiedText}
+# Leaving and coming back shows the same code (re-viewable, ADR-0010).
+- back
+- tapOn: Delivery code . Track order
+- tapOn:
+    id: show-delivery-code
+- extendedWaitUntil:
+    visible:
+      id: delivery-code
+      text: ${output.firstCode}
+    timeout: 20000
+- back
+# Cleanup: log out.
+- tapOn:
+    id: tab-account
+- scrollUntilVisible:
+    element:
+      id: account-logout
+    direction: DOWN
+- tapOn:
+    id: account-logout
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: Log in or sign up
+    timeout: 30000

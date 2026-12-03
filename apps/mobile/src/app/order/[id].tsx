@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StateView } from '@/components/blocks';
+import { DeliveryCodeCard } from '@/components/delivery-code-card';
 import { AppBar, Button, Card, Icon, RoundButton, T } from '@/components/ui';
 import { openHostedCheckout, resumePayment, useOrderStatus } from '@/features/data/checkout';
 import { useAppConfig } from '@/features/data/queries';
@@ -70,7 +71,10 @@ export default function OrderScreen() {
           : {
               eyebrow: ORDER_STATUS_LABELS[order.status],
               title: `Arriving ${day.toLowerCase() === 'today' || day.toLowerCase() === 'tomorrow' ? day.toLowerCase() : day}`,
-              body: slotLong(order.delivery.startsAt, order.delivery.endsAt),
+              body:
+                order.status === 'out_for_delivery' && order.fulfilment.riderName
+                  ? `${order.fulfilment.riderName} is on the way with your order`
+                  : slotLong(order.delivery.startsAt, order.delivery.endsAt),
             };
 
   const pay = async () => {
@@ -140,6 +144,9 @@ export default function OrderScreen() {
               style={{ marginTop: 14 }}
               testID="order-pay"
             />
+          ) : null}
+          {order.fulfilment.codeAvailable ? (
+            <DeliveryCodeCard orderId={order.id} riderName={order.fulfilment.riderName} />
           ) : null}
         </LinearGradient>
 
@@ -243,6 +250,16 @@ export default function OrderScreen() {
             label="Delivery fee"
             value={order.deliveryFeePaise === 0 ? 'Free' : rupees(order.deliveryFeePaise)}
           />
+          {order.fulfilment.adjustmentPaise > 0 ? (
+            <Row
+              label={
+                order.paymentMethod === 'cod'
+                  ? 'Items not available (not charged)'
+                  : 'Items not available (refunded)'
+              }
+              value={`− ${rupees(order.fulfilment.adjustmentPaise)}`}
+            />
+          ) : null}
           <View style={styles.dashed} />
           <Row label={totalLabel} value={rupees(order.totalPaise)} strong />
           {order.tax.mode === 'inclusive' ? (

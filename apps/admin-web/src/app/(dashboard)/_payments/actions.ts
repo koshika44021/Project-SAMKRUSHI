@@ -1,18 +1,15 @@
 'use server';
 
 import {
-  apiErrorSchema,
   CHECKOUT_SETTINGS,
   cancelOrderSchema,
   checkoutSettingUpdateSchema,
-  createRefundDataSchema,
   parseCheckoutSetting,
   refundRequestSchema,
   resolvePaymentExceptionSchema,
 } from '@samkrushi/shared';
 import { revalidatePath } from 'next/cache';
 import { requireCapability } from '@/lib/auth/session';
-import { publicEnv } from '@/lib/env';
 import {
   type ActionResult,
   currentRequestId,
@@ -20,6 +17,7 @@ import {
   rpcFailure,
   validationFailure,
 } from '@/lib/server/actions';
+import { callCreateRefund, REFUND_MESSAGES } from '@/lib/server/refunds';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 /**
@@ -33,62 +31,6 @@ function refresh(orderId?: string) {
   revalidatePath('/payment-exceptions');
   if (orderId) revalidatePath(`/orders/${orderId}`);
 }
-
-function functionsUrl(): string {
-  return (
-    process.env.SUPABASE_FUNCTIONS_URL ?? `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/functions/v1`
-  ).replace(/\/$/, '');
-}
-
-/** Calls create-refund as the signed-in staff member. */
-async function callCreateRefund(
-  body: unknown,
-): Promise<ActionResult<{ refundId: string; status: string }>> {
-  const supabase = await createSupabaseServerClient();
-  const { data: auth } = await supabase.auth.getSession();
-  const token = auth.session?.access_token;
-  if (!token) return failure('UNAUTHENTICATED', 'Sign in again.');
-  let response: Response;
-  try {
-    response = await fetch(`${functionsUrl()}/create-refund`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-        'Content-Type': 'application/json',
-        'x-request-id': await currentRequestId(),
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch {
-    return failure(
-      'SERVICE_UNAVAILABLE',
-      'The refund service could not be reached. The refund stays requested and is retried automatically.',
-    );
-  }
-  const json = (await response.json().catch(() => null)) as unknown;
-  if (!response.ok) {
-    const parsed = apiErrorSchema.safeParse(json);
-    return failure(
-      parsed.success ? parsed.data.error.code : 'INTERNAL_ERROR',
-      parsed.success ? parsed.data.error.message : 'The refund could not be submitted.',
-    );
-  }
-  const data = createRefundDataSchema.safeParse((json as { data?: unknown } | null)?.data);
-  if (!data.success)
-    return failure('INTERNAL_ERROR', 'Unexpected response from the refund service.');
-  return { ok: true, data: data.data };
-}
-
-const REFUND_MESSAGES: Record<string, string> = {
-  pending: 'Refund submitted to Razorpay. It completes when Razorpay confirms it.',
-  processed: 'Refund completed.',
-  manual_review:
-    'Razorpay did not confirm the outcome. Check the Razorpay dashboard before retrying.',
-  failed: 'Razorpay rejected the refund.',
-  requested: 'Refund requested.',
-};
 
 export async function cancelOrder(
   input: unknown,

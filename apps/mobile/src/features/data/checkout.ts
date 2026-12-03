@@ -3,6 +3,7 @@ import {
   checkoutQuoteSchema,
   type CreateOrderData,
   createOrderDataSchema,
+  deliveryOtpDataSchema,
   type ORDER_LIST_GROUPS,
   orderListItemSchema,
   orderStatusDataSchema,
@@ -202,5 +203,18 @@ export function useInvalidateOrders() {
       if (orderId) void queryClient.invalidateQueries({ queryKey: checkoutKeys.status(orderId) });
     },
     [queryClient],
+  );
+}
+
+/**
+ * Delivery code for the order owner (ADR-0010/0015). Fetched on demand and
+ * kept only in screen state: never cached, logged or put in notifications.
+ */
+export async function fetchDeliveryCode(orderId: string) {
+  return apiGet(
+    'get-delivery-otp',
+    deliveryOtpDataSchema,
+    { orderId },
+    { token: await accessToken() },
   );
 }

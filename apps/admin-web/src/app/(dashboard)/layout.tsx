@@ -1,5 +1,6 @@
 import { capabilities, formatBusinessDate, ROLE_LABELS, toBusinessDate } from '@samkrushi/shared';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/primitives';
 import { requireStaff } from '@/lib/auth/session';
@@ -13,6 +14,8 @@ import { NavLinks } from './nav-links';
  */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await requireStaff();
+  // Riders use the restricted rider route only (WEB_ADMIN §14).
+  if (!capabilities.useDashboard(session.roles)) redirect('/rider');
   const businessDate = toBusinessDate(new Date());
 
   const nav = [
@@ -44,6 +47,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       visible: capabilities.viewInventory(session.roles),
     },
     { href: '/orders', label: 'Orders', visible: capabilities.viewOrders(session.roles) },
+    {
+      href: '/picking',
+      label: 'Picking & packing',
+      visible: capabilities.viewPicking(session.roles),
+    },
+    { href: '/dispatch', label: 'Dispatch', visible: capabilities.viewDispatch(session.roles) },
     {
       href: '/payment-exceptions',
       label: 'Payment exceptions',

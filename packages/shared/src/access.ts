@@ -67,7 +67,24 @@ export const capabilities = {
     hasAny(roles, ['super_admin', 'operations_admin']),
   /** Orders (ADR-0014): customer PII, so no viewer. Cancellation: ops/super. */
   viewOrders: (roles: readonly AppRole[]) =>
-    hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin', 'support_agent']),
+    hasAny(roles, [
+      'super_admin',
+      'operations_admin',
+      'finance_admin',
+      'support_agent',
+      'dispatch_admin',
+    ]),
+  /** Picking & packing (ADR-0015): ops/super act, viewer reads the queue. */
+  viewPicking: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'viewer']),
+  managePicking: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'operations_admin']),
+  /** Dispatch board (customer addresses, so no viewer). */
+  viewDispatch: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'dispatch_admin']),
+  manageDispatch: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'dispatch_admin']),
+  /** Rider route (/rider). */
+  rider: (roles: readonly AppRole[]) => hasAny(roles, ['rider']),
   manageOrders: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'operations_admin']),
   /** Payments, provider events, refunds, payment exceptions: finance/super. */
   managePayments: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),

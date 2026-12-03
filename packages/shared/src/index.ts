@@ -5,6 +5,7 @@ export * from './catalog.ts';
 export * from './checkout.ts';
 export * from './customer.ts';
 export * from './farmer.ts';
+export * from './fulfilment.ts';
 export * from './inventory.ts';
 export * from './money.ts';
 export * from './phone.ts';

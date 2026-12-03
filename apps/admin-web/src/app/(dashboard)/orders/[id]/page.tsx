@@ -49,6 +49,19 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (!order) notFound();
 
   const payments = can(session, 'managePayments');
+  const [{ data: assignments }, { data: packing }] = await Promise.all([
+    supabase
+      .from('delivery_assignments')
+      .select(
+        'id, status, rider_user_id, cod_due_paise, cod_collected_paise, failed_reason, assigned_at, delivered_at',
+      )
+      .eq('order_id', id)
+      .order('assigned_at'),
+    supabase
+      .from('order_packing_lines')
+      .select('order_item_id, packed_quantity, shortfall_paise')
+      .eq('order_id', id),
+  ]);
   const [items, history, payment, events, refunds, exceptions, sessions] = await Promise.all([
     supabase
       .from('order_items')
@@ -219,6 +232,29 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <br />
             {address.locality}, {address.city}, {address.state} {address.pinCode}
           </p>
+          <h3 className="mt-4 text-xs font-semibold text-slate-500 uppercase">Fulfilment</h3>
+          <ul className="mt-1 space-y-1 text-xs" data-testid="order-fulfilment">
+            {packing?.length ? (
+              <li>
+                Packed{' '}
+                {(packing ?? []).reduce((sum, p) => sum + p.shortfall_paise, 0) > 0
+                  ? `short (${formatInr((packing ?? []).reduce((sum, p) => sum + p.shortfall_paise, 0))} removed, no substitution)`
+                  : 'in full'}
+              </li>
+            ) : (
+              <li>Not packed yet</li>
+            )}
+            {(assignments ?? []).map((a) => (
+              <li key={a.id}>
+                Rider assignment · {a.status.replace(/_/g, ' ')} ·{' '}
+                {formatDateTimeIst(a.assigned_at)}
+                {a.cod_due_paise > 0
+                  ? ` · COD ${formatInr(a.cod_due_paise)}${a.cod_collected_paise !== null ? ` (collected ${formatInr(a.cod_collected_paise)})` : ''}`
+                  : ''}
+                {a.failed_reason ? ` · ${a.failed_reason}` : ''}
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
 

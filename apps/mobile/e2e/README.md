@@ -10,6 +10,7 @@ These are tap-through tests of the Android development build against the **local
 | `04-out-of-stock`           | A product out of stock for the delivery date shows other dates from the server; switching date makes it orderable                                                       |
 | `05-slot-and-guest-account` | Slot sheet (server windows) and the guest Account screen (credits, policy)                                                                                              |
 | `06-checkout`               | Server quote in the cart, payment screen (COD off), hosted Razorpay page in Custom Tabs (DEV simulator), failed attempt + retry, order placed, order status, Orders tab |
+| `07-delivery-code`          | After `pnpm dev:fulfil --out`: Orders tab offers the code, rider on the way, **Show delivery code**, the same code on a second view                                     |
 
 ## Prerequisites (one time)
 
@@ -28,8 +29,10 @@ pnpm dev:payments &                                          # tools/razorpay-mo
 (cd apps/admin-web && pnpm build && pnpm start) &            # /pay/[token] on :3000 (DEV simulator)
 adb reverse tcp:3000 tcp:3000
 export JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.21.102-hotspot" MAESTRO_CLI_NO_ANALYTICS=1
-pnpm --filter @samkrushi/mobile e2e:android    # = maestro test e2e/maestro
+pnpm --filter @samkrushi/mobile e2e:android
 ```
+
+`e2e:android` runs flows 01–06, then `pnpm dev:fulfil --out` (packs the order 06 placed and sends the DEV rider out through the real RPCs), then `07-delivery-code`. Maestro can't run shell commands, so 07 carries the `phase7` tag and the workspace config excludes it from the first pass.
 
 ## Notes
 

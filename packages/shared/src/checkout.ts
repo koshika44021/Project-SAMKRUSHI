@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { availabilityStatusSchema } from './catalog.ts';
 import { nonNegativePaiseSchema } from './money.ts';
+import { orderDeliveryInfoSchema } from './fulfilment.ts';
 import { decimalQuantitySchema } from './quantity.ts';
 import { businessDateSchema } from './time.ts';
 
@@ -321,6 +322,8 @@ export const orderStatusDataSchema = orderSummarySchema.extend({
       processedAt: z.string().nullable(),
     }),
   ),
+  /** Rider and delivery-code availability (Phase 7). */
+  fulfilment: orderDeliveryInfoSchema,
   cancellationEligibility: z.object({
     allowed: z.boolean(),
     requiresApproval: z.boolean(),
@@ -541,6 +544,32 @@ export const CHECKOUT_SETTINGS = {
     label: 'Payment checkout mode',
     help: 'Razorpay Hosted/Standard Checkout (ADR-0008).',
     schema: z.literal('hosted'),
+  },
+  'delivery.otp_policy': {
+    label: 'Delivery code',
+    help: 'Code length (4 or 6 digits) and wrong tries before it locks (ADR-0015).',
+    schema: z
+      .object({
+        length: z.union([z.literal(4), z.literal(6)]),
+        maxAttempts: z.int().min(1).max(10),
+      })
+      .strict(),
+  },
+  'rate_limit.delivery': {
+    label: 'Delivery code rate limits',
+    help: 'Per-user limits for viewing (customer) and confirming (rider) delivery codes.',
+    schema: z
+      .object({
+        otpView: z.object({
+          limit: z.int().min(1).max(10000),
+          windowSeconds: z.int().min(1).max(86400),
+        }),
+        otpConfirm: z.object({
+          limit: z.int().min(1).max(10000),
+          windowSeconds: z.int().min(1).max(86400),
+        }),
+      })
+      .strict(),
   },
   'rate_limit.checkout': {
     label: 'Checkout rate limits',
