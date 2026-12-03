@@ -90,6 +90,18 @@ The app in `apps/mobile` follows these designs: tokens in `src/theme/tokens.ts`,
 
 Bundled photos (PIN check, results, empty states) are credited in Account › Image credits (`assets/images/photos/CREDITS.md`). Product and category photos come from the backend (`product-images` bucket). Locally, `pnpm dev:storefront` uploads the mockup photos and adds DEV supply.
 
+## Implementation notes (Android app, Phase 6 checkout)
+
+Built from designs 12 (cart as order review), 15 (payment), 16 (order placed), 18 (my orders), 19 (order status), 26 (cart changed), 27 (confirming) and 28 (payment failed). Deviations:
+
+- **Bill details (12):** shown from the server quote once the customer is signed in and has an address and a slot; before that the cart shows an estimate. The tax line reads "Prices include applicable taxes" (prototype: tax-inclusive, no GST configured).
+- **Cancellation policy card (12):** shows the published policy title and version with a link, not free text; the policy text itself is a founder/legal decision.
+- **Payment methods (15):** the chips read UPI, Cards and Net banking instead of card brands, because the enabled methods depend on the Razorpay account (founder decision). COD shows "Not available for this order" while it is disabled.
+- **Payment hand-off:** the hosted Razorpay page opens in Custom Tabs; locally it shows a DEV payment simulator panel.
+- **Not completed (28 variant):** closing the payment page without paying shows "You haven't paid yet" with the same hold time and retry.
+- **Order status (19):** no delivery-code card or rider line (Phase 7). The help and invoice buttons are replaced by a help link; customer cancellation requests arrive in Phase 8.
+- **My orders (18):** "Delivery code", "Reorder" and "Get help" actions arrive in Phases 7–8; cards show "Track order" or "Complete payment".
+
 # Admin web portal: design handoff (2026-12-02)
 
 Desktop designs for `apps/admin-web` (WEB_ADMIN spec), with the same brand palette and Poppins type as the app. The layout follows production back-office tools: a light sidebar, white cards on a warm grey surface, dense tables, and drawers and modals for edits.

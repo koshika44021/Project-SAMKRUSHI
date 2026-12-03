@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-02 · **Current phase:** 6 — Checkout and payments **in progress** (approved 2026-12-02 with prototype decisions)
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-03 · **Current phase:** 6 — Checkout and payments **done** (2026-12-03, prototype decisions). Phase 7 (fulfilment) is next; the user continues from Phase 7 with Cursor
 
 ## Phase status (master spec §10)
 
@@ -14,7 +14,7 @@
 | 3     | Admin MVP: staff auth, farmers, catalog seed, dated supply, audit, customer catalog API | Done        | `a47cf66`                        |
 | 4     | Procurement and inventory                                                               | Done        | `c30074b` + final Phase 4 commit |
 | 5     | Customer browse and cart (mobile)                                                       | Done        | `e394c2f`…final Phase 5 commit   |
-| 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Not started | —                                |
+| 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Done        | `249c366` … final Phase 6 commit |
 | 7     | Fulfilment, dispatch, rider OTP                                                         | Not started | —                                |
 | 8     | Customer orders and support                                                             | Not started | —                                |
 | 9     | Production hardening and Android store release                                          | Not started | —                                |
@@ -101,9 +101,9 @@ Screens come from the user's existing designs (`docs/ui/mockups/out/` 12 cart re
 - [x] 6.7 Local Razorpay mock `tools/razorpay-mock/server.ts` (`pnpm dev:payments`, port 54399): orders, payments, refunds, signed webhooks, failure injection. pg_cron → pg_net → Vault URL → functions verified locally.
 - [x] 6.8 Hosted payment page `apps/admin-web` `/pay/[token]`: public, single-use token exchanged on the server, Razorpay Standard Checkout, Razorpay-only CSP + Permissions-Policy, DEV simulator (`RAZORPAY_CHECKOUT_SIMULATOR=true`, refused in production) driving the mock.
 - [x] 6.9 Admin: `/orders` (+ detail: snapshots, totals, history, payment, provider events, sessions, refunds), cancel (ops/super, auto full refund), refund (finance/super), `/payment-exceptions` (resolve / refund / re-reserve), `/settings/checkout` (super_admin, reason + audit). Capabilities `viewOrders`, `manageOrders`, `managePayments`, `manageCheckoutSettings`. Ops may submit only its cancellation refunds; reconcile submits refunds left `requested`.
-- [ ] 6.10 Mobile: quote review in cart, payment method, browser hand-off, pending/failed/placed, order status, pending checkout recovery, return link.
-- [ ] 6.11 Tests: integration `checkout.test.ts`, admin E2E, Maestro checkout flow.
-- [ ] 6.12 Docs: `docs/api-contracts/checkout.md`, `docs/runbooks/payments.md`, env examples; tracker; commit.
+- [x] 6.10 Mobile (designs 12, 15, 16, 18, 19, 26–28): cart shows the server quote (fee, tax note, total, line/global issues, policy card); payment screen (COD unavailable); create-order with persisted idempotency key (`store/checkout-store.ts`); hosted page in Custom Tabs (`expo-web-browser`, new dev APK); status screen (confirming / failed / not completed + retry via resume-payment / placed / cancelled / under review); order status timeline (`/order/[id]`); Orders tab (`customer_order_list`); pending checkout recovery banner (Home, Orders); return link `<scheme>://checkout/return`.
+- [x] 6.11 Tests: pgTAP 1309 (011: 138), integration 50 (checkout 18), admin E2E 37 (payments 10), mobile unit 27, Maestro 6/6 incl. `06-checkout` (Custom Tabs + simulator, fail → retry → placed).
+- [x] 6.12 Docs: `docs/api-contracts/checkout.md`, `docs/runbooks/payments.md` (production checklist, jobs, exception triage, refunds), env examples (functions, admin-web), e2e README, design-system Phase 6 notes; tracker; commit.
 
 ## In progress / partially done
 
@@ -118,9 +118,10 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 
 ## Next actions
 
-1. Phase 6 in progress: see the checklist above. Admin screens (payments, exceptions, refunds, orders) should follow `docs/ui/admin-mockups/` (design-system.md › Admin web portal).
-2. Founder decisions still open: store/support contacts (DEV placeholders used), hosted payment domain (Phase 6).
-3. Phase 6 must create reservations only through a function that takes the same per-product/date lock as ATP (ADR-0012 consequences).
+1. **Phase 7 (fulfilment) is next** (master §10): picking, packing, substitution, delivery assignments, rider web route with OTP/proof and COD entry, customer delivery-OTP display (ADR-0010). Read ADR-0014 first: reservations of confirmed orders stay `active` with `expires_at = null` until fulfilment consumes them (pick/pack, decision pending); order statuses `processing`, `packed`, `out_for_delivery`, `delivered`, `delivery_failed`, `returned` exist and the customer timeline already renders them.
+2. **Production confirmations still open (Phase 6 prototype values, decisions 27–37):** Razorpay account/KYC/methods/auto-capture, payment page domain + App Links, GST after CA review, delivery fee, minimum order, COD policy, hold time, cancellation/refund policy text, order number format. Checklist: `docs/runbooks/payments.md`.
+3. Founder decisions still open: store/support contacts (DEV placeholders), substitution options, cancelled-refund label.
+4. Running everything locally: `docs/runbooks/payments.md` › Local development and `apps/mobile/e2e/README.md`. The dev APK must be rebuilt after Phase 6 (new native modules).
 
 ## Environment notes (Windows dev machine)
 
@@ -145,6 +146,8 @@ Nothing half-done. Known follow-ups, deliberately deferred and tracked:
 - For local Android builds, write `apps/mobile/android/local.properties` as `sdk.dir=C:/Users/c9c4hp/AppData/Local/Android/Sdk` (forward slashes). Afterwards run `gradlew --stop`, because Gradle daemons hold a lot of RAM.
 - pnpm runs Node 24.22.3 automatically (`devEngines.runtime`). The machine's default Node is 26; that's fine.
 - Bash heredocs containing non-ASCII characters (₹, ⇔) break in this shell. Write such files with an editor tool instead.
+- **Reserved ports after a reboot:** Windows (WinNAT/Hyper-V) may reserve 54281–54380, so `supabase start` fails with "bind: access permissions" on 54322. Check with `netsh interface ipv4 show excludedportrange protocol=tcp`; fix in an **Administrator** PowerShell: `net stop winnat; net start winnat`.
+- After restarting Metro, prewarm the bundle (curl the `entry.bundle` URL) or restart with `--clear` if it returns a 500 "Cannot read properties of undefined (reading 'get')".
 
 ## Verify the repo (run before and after work)
 
@@ -230,6 +233,11 @@ Last full verification (2026-11-24):
   - Figma file `GyEkt7vUM9s5S40SNUinYb` ("SAMKRUSHI — Admin Web Portal"), one page per flow. `render.mjs` / `capture.mjs` accept `MOCKUP_DIR=admin-mockups`; captures now run one at a time.
   - Handoff section added to `docs/ui/design-system.md`. No app code or migrations changed.
 
+- **2026-12-03:** Phase 6 done (checkout and payments, prototype decisions 27–37, ADR-0014).
+  - **Backend:** orders + snapshots, quotes, payments, provider events, single-use checkout sessions, refunds, payment exceptions; per-product availability lock shared with stock writes; idempotent create-order with atomic stock + slot reservation; webhook state machine; expiry/reconciliation jobs on pg_cron (Vault URL + cron secret); 8 Edge Functions; `tools/razorpay-mock`.
+  - **Admin:** hosted payment page `/pay/[token]`, orders, cancellation with automatic full refund, refunds, payment exceptions, checkout settings.
+  - **Mobile:** quote review, payment, Custom Tabs hand-off, status screens, order status, Orders tab, pending checkout recovery.
+  - **Checks:** pgTAP 1309, integration 50, admin E2E 37, mobile unit 27, workspace 11/11, Maestro 6/6 (06-checkout new).
 - **2026-12-01:** Phase 5 done.
   - **Maestro:** CLI 2.13.0, verified against GitHub's published SHA-256, at `C:/Users/c9c4hp/tools/maestro`, not in the repo. Five flows under `apps/mobile/e2e/maestro` (launch subflow handles the dev launcher, permissions and dev menu), run with `pnpm --filter @samkrushi/mobile e2e:android`.
   - **Fix found by e2e:** a wrong OTP showed "code has expired". Supabase returns one error for both cases, so the message now covers both (+ unit test).

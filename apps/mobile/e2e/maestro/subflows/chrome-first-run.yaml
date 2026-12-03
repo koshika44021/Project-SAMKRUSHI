@@ -1,0 +1,27 @@
+# Chrome's one-time first-run screens can appear in Custom Tabs on a fresh
+# emulator. Dismiss them if present; otherwise do nothing.
+appId: com.example.samkrushi.dev
+---
+- extendedWaitUntil:
+    visible: (.*DEV payment simulator.*|Accept & continue|Use without an account|No thanks|Continue without an account)
+    timeout: 60000
+- runFlow:
+    when:
+      visible: Accept & continue
+    commands:
+      - tapOn: Accept & continue
+- runFlow:
+    when:
+      visible: Use without an account
+    commands:
+      - tapOn: Use without an account
+- runFlow:
+    when:
+      visible: Continue without an account
+    commands:
+      - tapOn: Continue without an account
+- runFlow:
+    when:
+      visible: No thanks
+    commands:
+      - tapOn: No thanks

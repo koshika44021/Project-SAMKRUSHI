@@ -22,6 +22,7 @@ import {
   Skeleton,
   StateView,
 } from '@/components/blocks';
+import { PendingCheckoutBanner } from '@/components/pending-checkout-banner';
 import { ProductCard } from '@/components/product-card';
 import { SlotSheet } from '@/components/slot-sheet';
 import { FocusStatusBar } from '@/components/focus-status-bar';
@@ -256,6 +257,8 @@ export default function HomeScreen() {
             })}
           </ScrollView>
         </View>
+
+        <PendingCheckoutBanner />
 
         {catalog.isError && !catalog.data ? (
           <View style={{ height: 420 }}>

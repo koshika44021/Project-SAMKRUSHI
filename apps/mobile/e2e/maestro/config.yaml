@@ -1,4 +1,4 @@
-# Maestro workspace: Phase 5 customer app flows (local stack + dev build).
+# Maestro workspace: Phase 5–6 customer app flows (local stack + dev build).
 flows:
   - '*.yaml'
 executionOrder:
@@ -9,3 +9,4 @@ executionOrder:
     - 03-sign-in-address
     - 04-out-of-stock
     - 05-slot-and-guest-account
+    - 06-checkout

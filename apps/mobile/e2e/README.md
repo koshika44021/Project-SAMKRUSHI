@@ -2,13 +2,14 @@
 
 These are tap-through tests of the Android development build against the **local** stack. Each flow starts from a clean install state: no cart, no session, no saved PIN.
 
-| Flow                        | Covers                                                                                                                                         |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `01-serviceability`         | Splash; PIN check: invalid, not served, paused (server message), served → Home                                                                 |
-| `02-browse-cart`            | ADD and steppers, cart bar, Categories → listing, server search, product detail, cart kept after an app restart, estimate, guest checkout gate |
-| `03-sign-in-address`        | Phone OTP from the cart (wrong code refused, cart kept), add an address (server serviceability), address book, delete (soft archive), log out  |
-| `04-out-of-stock`           | A product out of stock for the delivery date shows other dates from the server; switching date makes it orderable                              |
-| `05-slot-and-guest-account` | Slot sheet (server windows) and the guest Account screen (credits, policy)                                                                     |
+| Flow                        | Covers                                                                                                                                                                  |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-serviceability`         | Splash; PIN check: invalid, not served, paused (server message), served → Home                                                                                          |
+| `02-browse-cart`            | ADD and steppers, cart bar, Categories → listing, server search, product detail, cart kept after an app restart, estimate, guest checkout gate                          |
+| `03-sign-in-address`        | Phone OTP from the cart (wrong code refused, cart kept), add an address (server serviceability), address book, delete (soft archive), log out                           |
+| `04-out-of-stock`           | A product out of stock for the delivery date shows other dates from the server; switching date makes it orderable                                                       |
+| `05-slot-and-guest-account` | Slot sheet (server windows) and the guest Account screen (credits, policy)                                                                                              |
+| `06-checkout`               | Server quote in the cart, payment screen (COD off), hosted Razorpay page in Custom Tabs (DEV simulator), failed attempt + retry, order placed, order status, Orders tab |
 
 ## Prerequisites (one time)
 
@@ -22,11 +23,17 @@ pnpm db:start && pnpm dev:storefront                        # local stack + DEV 
 pnpm exec supabase functions serve --env-file supabase/functions/.env &
 cd apps/mobile && pnpm exec expo start --dev-client --port 8081 &   # .env.local: EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321
 adb reverse tcp:8081 tcp:8081
+# Phase 6 checkout (06-checkout): Razorpay mock + hosted payment page
+pnpm dev:payments &                                          # tools/razorpay-mock on :54399
+(cd apps/admin-web && pnpm build && pnpm start) &            # /pay/[token] on :3000 (DEV simulator)
+adb reverse tcp:3000 tcp:3000
 export JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.21.102-hotspot" MAESTRO_CLI_NO_ANALYTICS=1
 pnpm --filter @samkrushi/mobile e2e:android    # = maestro test e2e/maestro
 ```
 
 ## Notes
+
+- **Phase 6 native modules:** `expo-web-browser` (Custom Tabs payment hand-off) and `expo-crypto` (idempotency keys) need a development build made after 2026-12-02; rebuild and reinstall the APK.
 
 - **Test data:** flows use the DEV zone PIN `999001` (and `999555` / `999009`), the "(DEV)" storefront products, and the local test number `+91 99999 00002` with code `123456`.
   - The integration tests use `00001`, so the two suites don't share addresses.

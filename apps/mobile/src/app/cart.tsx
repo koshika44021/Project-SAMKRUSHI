@@ -3,6 +3,8 @@ import {
   type CartIssue,
   cartIsCheckoutReady,
   estimateSubtotalPaise,
+  QUOTE_ISSUE_MESSAGES,
+  quoteLineIssueMessage,
   type RevalidatedLine,
 } from '@samkrushi/shared';
 import { Image } from 'expo-image';
@@ -13,6 +15,7 @@ import {
   Clock,
   FileText,
   Home,
+  ShieldCheck,
   MapPin,
   RefreshCw,
   Sun,
@@ -25,9 +28,8 @@ import { InfoStrip, SectionHeader, StateView } from '@/components/blocks';
 import { ProductCard } from '@/components/product-card';
 import { SlotSheet } from '@/components/slot-sheet';
 import { AppBar, Button, Card, Icon, IconBox, T } from '@/components/ui';
-import { useSession } from '@/features/data/auth';
-import { useAddresses, useCartRevalidation, useCatalog } from '@/features/data/queries';
-import { useDelivery } from '@/features/data/use-delivery';
+import { useCartRevalidation, useCatalog } from '@/features/data/queries';
+import { useCheckout } from '@/features/data/use-checkout';
 import { clockShort, dayLabel, rupees } from '@/lib/format';
 import { isPhoto, resolveImageUrl } from '@/lib/images';
 import { useCartStore } from '@/store/cart-store';
@@ -90,20 +92,18 @@ function Stepper({ line }: { line: RevalidatedLine }) {
 }
 
 /**
- * Cart (ANDROID §4.7, designs 12, 17, 26). Local only, never a reservation.
- * Every line is revalidated against the catalog for the delivery date and
- * flagged, never silently changed. Totals are an estimate; the server quote
- * decides at checkout (Phase 6).
+ * Cart and order review (ANDROID §4.7, §4.13; designs 12, 17, 26). The cart is
+ * local and never a reservation. Lines are revalidated against the catalog
+ * and, for a signed-in customer with an address and slot, against the SERVER
+ * QUOTE (get-checkout-quote): its prices, delivery fee, tax mode, total and
+ * issues are what the customer sees and pays. Nothing is changed silently.
  */
 export default function CartScreen() {
   const insets = useSafeAreaInsets();
-  const delivery = useDelivery();
-  const { session } = useSession();
-  const lines = useCartStore((s) => s.cart.lines);
+  const { delivery, session, lines, address, quote } = useCheckout();
   const remove = useCartStore((s) => s.setQuantity);
   const acceptPrice = useCartStore((s) => s.acceptPrice);
   const revalidation = useCartRevalidation(delivery.date, delivery.context?.zoneId);
-  const addresses = useAddresses(Boolean(session));
   const [slotOpen, setSlotOpen] = useState(false);
   const suggestions = useCatalog(
     delivery.date
@@ -130,7 +130,14 @@ export default function CartScreen() {
   const ready = revalidation.data ? cartIsCheckoutReady(checked) : false;
   const estimate = estimateSubtotalPaise(checked);
   const packs = lines.reduce((sum, l) => sum + l.quantity, 0);
-  const address = addresses.data?.find((a) => a.isDefault) ?? addresses.data?.[0];
+  // The server quote, once it matches the cart, is authoritative.
+  const q = quote.data && quote.data.lines.length === lines.length ? quote.data : null;
+  const quoteLine = new Map((q?.lines ?? []).map((l) => [l.skuId, l]));
+  const quoteBlocked = q ? !q.canPlaceOrder : false;
+  const globalIssues = (q?.issues ?? []).map((i) =>
+    i.type === 'address_not_serviceable' && i.message ? i.message : QUOTE_ISSUE_MESSAGES[i.type],
+  );
+  const policy = q?.policies.find((p) => p.type === 'cancellation') ?? q?.policies[0] ?? null;
   const inCart = new Set(lines.map((l) => l.productId));
   const extras = (suggestions.data?.products ?? [])
     .filter((p) => !inCart.has(p.productId))
@@ -149,10 +156,16 @@ export default function CartScreen() {
       router.push('/addresses/edit');
       return;
     }
-    Alert.alert(
-      'Checkout is coming soon',
-      'Payment and order placement arrive in the next release of the app.',
-    );
+    if (!delivery.slot) {
+      setSlotOpen(true);
+      return;
+    }
+    if (!q) {
+      void quote.refetch();
+      return;
+    }
+    if (q.canPlaceOrder) router.push('/checkout/payment');
+    else Alert.alert('Review your order', globalIssues[0] ?? 'Some items need your attention.');
   };
 
   return (
@@ -218,10 +231,13 @@ export default function CartScreen() {
           </View>
           {checked.map((r) => {
             const url = resolveImageUrl(r.line.snapshot.imageUrl);
-            const price = r.current?.pricePaise ?? r.line.snapshot.pricePaise;
-            const blocking = r.issues.some(
-              (i) => i.type === 'unavailable' || i.type === 'sku_inactive',
-            );
+            const server = quoteLine.get(r.line.skuId);
+            const price =
+              server?.unitPricePaise ?? r.current?.pricePaise ?? r.line.snapshot.pricePaise;
+            const serverIssues = server?.issues ?? [];
+            const blocking =
+              r.issues.some((i) => i.type === 'unavailable' || i.type === 'sku_inactive') ||
+              serverIssues.some((i) => i.type === 'unavailable' || i.type === 'sku_inactive');
             return (
               <View key={r.line.skuId} style={styles.line} testID={`cart-line-${r.line.skuId}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -286,6 +302,16 @@ export default function CartScreen() {
                     ) : null}
                   </View>
                 ))}
+                {r.issues.length === 0
+                  ? serverIssues.map((issue) => (
+                      <View key={issue.type} style={styles.issue} accessibilityLiveRegion="polite">
+                        <Icon as={AlertCircle} size={18} color={colors.deep} />
+                        <T size={13} weight="semibold" color={colors.deep} style={{ flex: 1 }}>
+                          {quoteLineIssueMessage(issue)}
+                        </T>
+                      </View>
+                    ))
+                  : null}
               </View>
             );
           })}
@@ -317,30 +343,79 @@ export default function CartScreen() {
             <T size={14} style={{ flex: 1 }}>
               Items total
             </T>
-            <T size={14}>{rupees(estimate)}</T>
+            <T size={14}>{rupees(q?.subtotalPaise ?? estimate)}</T>
           </View>
           <View style={styles.billRow}>
             <Icon as={Truck} size={18} color={colors.ink2} />
             <T size={14} style={{ flex: 1 }}>
               Delivery fee
             </T>
-            <T size={13} color={colors.ink2}>
-              Shown at checkout
-            </T>
+            {q ? (
+              <T size={14} testID="cart-delivery-fee">
+                {q.deliveryFeePaise === 0 ? 'Free' : rupees(q.deliveryFeePaise)}
+              </T>
+            ) : (
+              <T size={13} color={colors.ink2}>
+                Shown at checkout
+              </T>
+            )}
           </View>
           <View style={styles.dashed} />
           <View style={styles.billRow}>
             <T size={16} weight="bold" style={{ flex: 1 }}>
-              Estimated total
+              {q ? 'To pay' : 'Estimated total'}
             </T>
             <T size={16} weight="bold" testID="cart-estimate">
-              {rupees(estimate)}
+              {rupees(q?.totalPaise ?? estimate)}
             </T>
           </View>
           <T size={12} color={colors.ink2} style={{ marginTop: 6 }}>
-            Final prices, fees and taxes are confirmed at checkout.
+            {q
+              ? q.tax.mode === 'inclusive'
+                ? 'Prices include applicable taxes.'
+                : 'Taxes, if any, are added at checkout.'
+              : 'Final prices, fees and taxes are confirmed at checkout.'}
           </T>
         </Card>
+
+        {policy ? (
+          <Card style={[styles.block, { padding: 16 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <Icon as={ShieldCheck} size={18} color={colors.deep} />
+              <T size={16} weight="bold">
+                Cancellation & refunds
+              </T>
+            </View>
+            <T size={13} color={colors.ink2}>
+              {`${policy.title} (version ${policy.version}) applies to this order.`}
+            </T>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() =>
+                router.push({ pathname: '/policy/[type]', params: { type: policy.type } })
+              }
+              hitSlop={8}
+              style={{ marginTop: 6 }}
+            >
+              <T size={13} weight="semibold" color={colors.deep}>
+                Read the policy
+              </T>
+            </Pressable>
+          </Card>
+        ) : null}
+
+        {globalIssues.length ? (
+          <View style={{ marginHorizontal: 12, marginTop: 12, gap: 8 }}>
+            {globalIssues.map((text) => (
+              <View key={text} style={styles.issue} accessibilityLiveRegion="polite">
+                <Icon as={AlertCircle} size={18} color={colors.deep} />
+                <T size={13} weight="semibold" color={colors.deep} style={{ flex: 1 }}>
+                  {text}
+                </T>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
@@ -368,22 +443,25 @@ export default function CartScreen() {
             </T>
           </Pressable>
         ) : null}
-        {changed > 0 || (revalidation.data && !ready) ? (
+        {changed > 0 || (revalidation.data && !ready) || quoteBlocked ? (
           <Button label="Review items to continue" disabled />
         ) : (
           <Pressable
             accessibilityRole="button"
             onPress={proceed}
-            disabled={revalidation.isLoading}
-            style={[styles.payBtn, revalidation.isLoading ? { opacity: 0.6 } : null]}
+            disabled={revalidation.isLoading || quote.isFetching}
+            style={[
+              styles.payBtn,
+              revalidation.isLoading || quote.isFetching ? { opacity: 0.6 } : null,
+            ]}
             testID="cart-proceed"
           >
             <View>
               <T size={17} weight="bold" color={colors.pure}>
-                {rupees(estimate)}
+                {rupees(q?.totalPaise ?? estimate)}
               </T>
               <T size={10} weight="medium" color="rgba(255,255,255,0.9)">
-                ESTIMATE
+                {q ? 'TOTAL' : 'ESTIMATE'}
               </T>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

@@ -589,6 +589,21 @@ $$;
 revoke all on function private.has_open_payment_exception(uuid) from public, anon, authenticated;
 
 -- --------------------------------------------------------- order summary
+-- Primary public product image (product-images bucket key) for order display.
+create function private.product_image_key(p_product_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select pi.storage_key from public.product_images pi
+  where pi.product_id = p_product_id
+  order by pi.is_primary desc, pi.display_order, pi.created_at
+  limit 1;
+$$;
+revoke all on function private.product_image_key(uuid) from public, anon, authenticated;
+
 create function private.order_summary(p_order_id uuid)
 returns jsonb
 language sql
@@ -615,7 +630,8 @@ as $$
       select jsonb_agg(jsonb_build_object(
                'productId', i.product_id, 'skuId', i.sku_id, 'productName', i.product_name_snapshot,
                'skuLabel', i.sku_label_snapshot, 'quantity', i.quantity, 'unitPricePaise', i.unit_price_paise,
-               'lineTotalPaise', i.line_total_paise) order by i.line_number)
+               'lineTotalPaise', i.line_total_paise, 'imageKey', private.product_image_key(i.product_id))
+             order by i.line_number)
       from public.order_items i where i.order_id = o.id), '[]'::jsonb),
     'placedAt', o.placed_at,
     'confirmedAt', o.confirmed_at,
@@ -869,6 +885,53 @@ begin
 end;
 $$;
 
+-- Customer order list (Orders tab, ANDROID §4.16): the caller's own orders
+-- only (auth.uid()), newest first, with item count, up to four image keys and
+-- the latest refund state. Served by a definer function because product
+-- images are not directly readable by customers.
+create function public.customer_order_list(p_group text default 'all', p_limit integer default 30, p_offset integer default 0)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null or not private.has_role('customer') then
+    raise exception 'not authorized' using errcode = 'PT403';
+  end if;
+  if p_group not in ('all', 'active', 'delivered', 'cancelled') then
+    raise exception 'group must be all, active, delivered or cancelled' using errcode = 'PT422';
+  end if;
+  return coalesce((
+    select jsonb_agg(x.row order by x.placed_at desc)
+    from (
+      select o.placed_at, jsonb_build_object(
+        'id', o.id, 'orderNumber', o.order_number, 'status', o.status, 'paymentStatus', o.payment_status,
+        'paymentMethod', o.payment_method, 'totalPaise', o.total_paise,
+        'delivery', jsonb_build_object('date', o.delivery_date, 'startsAt', to_char(o.slot_starts_at, 'HH24:MI'),
+                                       'endsAt', to_char(o.slot_ends_at, 'HH24:MI')),
+        'placedAt', o.placed_at, 'cancelledAt', o.cancelled_at,
+        'itemCount', (select coalesce(sum(i.quantity), 0) from public.order_items i where i.order_id = o.id),
+        'imageKeys', coalesce((select jsonb_agg(k) from (
+            select private.product_image_key(i.product_id) as k from public.order_items i
+            where i.order_id = o.id order by i.line_number limit 4) keys where k is not null), '[]'::jsonb),
+        'refundStatus', (select r.status from public.refunds r where r.order_id = o.id order by r.created_at desc limit 1)
+      ) as row
+      from public.orders o
+      where o.user_id = v_uid
+        and (p_group = 'all'
+             or (p_group = 'active' and o.status not in ('delivered', 'cancelled', 'returned'))
+             or (p_group = 'delivered' and o.status = 'delivered')
+             or (p_group = 'cancelled' and o.status in ('cancelled', 'returned')))
+      order by o.placed_at desc
+      limit least(greatest(coalesce(p_limit, 30), 1), 100) offset greatest(coalesce(p_offset, 0), 0)
+    ) x), '[]'::jsonb);
+end;
+$$;
+
 -- ------------------------------------------------------ checkout sessions
 -- Payable check for create-order / resume-payment (customer JWT). Returns the
 -- server amount and the provider order id (null → the Edge Function creates it).
@@ -1015,6 +1078,8 @@ $$;
 revoke all on function public.customer_get_checkout_quote(jsonb, text) from public, anon;
 revoke all on function public.customer_create_order(jsonb, uuid, text, text) from public, anon;
 revoke all on function public.customer_get_order_status(uuid) from public, anon;
+revoke all on function public.customer_order_list(text, integer, integer) from public, anon;
+grant execute on function public.customer_order_list(text, integer, integer) to authenticated;
 revoke all on function public.customer_payable_order(uuid) from public, anon;
 revoke all on function public.customer_issue_checkout_session(uuid, text) from public, anon;
 grant execute on function public.customer_get_checkout_quote(jsonb, text), public.customer_create_order(jsonb, uuid, text, text),
