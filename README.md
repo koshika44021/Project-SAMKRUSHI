@@ -51,6 +51,8 @@ Full setup, including Android builds, EAS and a Docker-compatible runtime for lo
 | `pnpm bootstrap:super-admin`                               | Create the first super admin from `BOOTSTRAP_ADMIN_*` env vars (refuses if one exists) |
 | `pnpm test:integration`                                    | Integration tests against the local stack (RPC authz, Edge Functions)                  |
 | `pnpm db:types`                                            | Regenerate DB types from the migrated schema into `packages/shared`                    |
+| `pnpm dev:payments` / `pnpm dev:notify`                    | Local Razorpay mock (:54399) / Expo push + SMS mock (:54398)                           |
+| `pnpm drill:restore`                                       | Backup/restore drill on the local database (docs/runbooks/backup-restore.md)           |
 
 ## Ground rules
 
@@ -65,15 +67,17 @@ These come from the master spec, §5, §8 and §11.
 
 ## Phase plan
 
-| Phase | Deliverable                                                                              | State         |
-| ----- | ---------------------------------------------------------------------------------------- | ------------- |
-| 0     | Repository inspection and plan                                                           | Done          |
-| 1     | Monorepo foundation                                                                      | Done          |
-| 2     | Database and security (migrations, RLS, role-matrix tests, generated types)              | Done          |
-| 3     | Admin MVP (staff auth, farmers, catalog seed, dated supply, audit, customer catalog API) | **In review** |
-| 4     | Procurement and inventory                                                                |               |
-| 5     | Customer browse and cart (mobile)                                                        |               |
-| 6     | Checkout and payments (Razorpay Hosted Checkout first)                                   |               |
-| 7     | Fulfilment, dispatch, rider OTP                                                          |               |
-| 8     | Customer orders and support                                                              |               |
-| 9     | Production hardening and store release                                                   |               |
+| Phase | Deliverable                                                                              | State                                  |
+| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| 0     | Repository inspection and plan                                                           | Done                                   |
+| 1     | Monorepo foundation                                                                      | Done                                   |
+| 2     | Database and security (migrations, RLS, role-matrix tests, generated types)              | Done                                   |
+| 3     | Admin MVP (staff auth, farmers, catalog seed, dated supply, audit, customer catalog API) | Done                                   |
+| 4     | Procurement and inventory                                                                | Done                                   |
+| 5     | Customer browse and cart (mobile)                                                        | Done                                   |
+| 6     | Checkout and payments (Razorpay Hosted Checkout first)                                   | Done                                   |
+| 7     | Fulfilment, dispatch, rider OTP                                                          | Done                                   |
+| 8     | Customer orders and support                                                              | Done                                   |
+| 9     | Production hardening and store release                                                   | Done locally; launch gated (see below) |
+
+Production launch waits for accounts, legal approvals and founder confirmations: [docs/release/launch-checklist.md](docs/release/launch-checklist.md). Current status and handover: [PROGRESS.md](PROGRESS.md).

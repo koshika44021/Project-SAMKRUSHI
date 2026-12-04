@@ -1,8 +1,8 @@
 # Fresh install state (no cart, no session, no PIN), then load the JS bundle
 # from the local Metro server (adb reverse tcp:8081 tcp:8081) into the
-# development build. The app requests no runtime permissions in Phase 5;
-# permissions are pre-granted so the dev client's own "nearby devices"
-# (server discovery) prompt never interrupts a flow.
+# development build. Permissions are pre-granted so neither the dev client's
+# "nearby devices" (server discovery) prompt nor the app's notification
+# prompt (Phase 9, first launch) interrupts a flow.
 appId: com.example.samkrushi.dev
 ---
 - launchApp:

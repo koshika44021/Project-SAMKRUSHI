@@ -17,6 +17,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Icon, T } from '@/components/ui';
 import { useCustomerCacheGuard } from '@/features/data/auth';
 import { createQueryClient } from '@/features/data/query-client';
+import { usePushNotifications } from '@/features/notifications/push';
 import { useCartStore } from '@/store/cart-store';
 import { useCheckoutStore } from '@/store/checkout-store';
 import { useLocationStore } from '@/store/location-store';
@@ -26,6 +27,11 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function CacheGuard() {
   useCustomerCacheGuard();
+  return null;
+}
+
+function PushNotifications() {
+  usePushNotifications();
   return null;
 }
 
@@ -99,6 +105,7 @@ export default function RootLayout() {
         </Stack>
         <OfflineStrip />
         <CacheGuard />
+        <PushNotifications />
       </SafeAreaProvider>
     </QueryClientProvider>
   );

@@ -68,7 +68,7 @@ Master Phase 9 covers reports, the notification outbox and dispatcher, push toke
 
 ### 5. Backups (decision 57)
 
-- `docs/runbooks/backup-restore.md`. `pnpm drill:restore` dumps the local database, restores it into a scratch database and compares row counts of the key tables.
+- `docs/runbooks/backup-restore.md`. `pnpm drill:restore` dumps the local database, restores it into a scratch database and checks it: no restore errors, every table's row count, the content of the money and stock tables, the migration version, RLS policies, functions, triggers and grants.
 - The hosted drill is a launch gate.
 
 ### 6. Rate limits (decision 58)

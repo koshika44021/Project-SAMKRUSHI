@@ -2,22 +2,22 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-04 · **Current phase:** 8 — Customer orders and support **done** (2026-12-04, prototype decisions 42–49). Phase 9 (production hardening and Android store release) is next
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-04 · **Current phase:** 9 — Production hardening and Android store release **done locally** (2026-12-04, prototype decisions 50–59). Production launch is gated on accounts, legal approvals and founder confirmations: `docs/release/launch-checklist.md`
 
 ## Phase status (master spec §10)
 
-| Phase | Deliverable                                                                             | State       | Commit                           |
-| ----- | --------------------------------------------------------------------------------------- | ----------- | -------------------------------- |
-| 0     | Repository inspection and plan                                                          | Done        | —                                |
-| 1     | Monorepo foundation (pnpm/Turborepo, Node 24, Next.js, Expo, shared package, CI)        | Done        | `7e3dbfc`                        |
-| 2     | Database and security (8 migrations, RLS, 592 pgTAP tests, generated types)             | Done        | `c16b52b`                        |
-| 3     | Admin MVP: staff auth, farmers, catalog seed, dated supply, audit, customer catalog API | Done        | `a47cf66`                        |
-| 4     | Procurement and inventory                                                               | Done        | `c30074b` + final Phase 4 commit |
-| 5     | Customer browse and cart (mobile)                                                       | Done        | `e394c2f`…final Phase 5 commit   |
-| 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Done        | `249c366` … final Phase 6 commit |
-| 7     | Fulfilment, dispatch, rider OTP                                                         | Done        | Phase 7 commit                   |
-| 8     | Customer orders and support                                                             | Done        | `e729647` … Phase 8 commit       |
-| 9     | Production hardening and Android store release                                          | Not started | —                                |
+| Phase | Deliverable                                                                             | State                      | Commit                               |
+| ----- | --------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------ |
+| 0     | Repository inspection and plan                                                          | Done                       | —                                    |
+| 1     | Monorepo foundation (pnpm/Turborepo, Node 24, Next.js, Expo, shared package, CI)        | Done                       | `7e3dbfc`                            |
+| 2     | Database and security (8 migrations, RLS, 592 pgTAP tests, generated types)             | Done                       | `c16b52b`                            |
+| 3     | Admin MVP: staff auth, farmers, catalog seed, dated supply, audit, customer catalog API | Done                       | `a47cf66`                            |
+| 4     | Procurement and inventory                                                               | Done                       | `c30074b` + final Phase 4 commit     |
+| 5     | Customer browse and cart (mobile)                                                       | Done                       | `e394c2f`…final Phase 5 commit       |
+| 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Done                       | `249c366` … final Phase 6 commit     |
+| 7     | Fulfilment, dispatch, rider OTP                                                         | Done                       | Phase 7 commit                       |
+| 8     | Customer orders and support                                                             | Done                       | `e729647` … Phase 8 commit           |
+| 9     | Production hardening and Android store release                                          | Done (local; launch gated) | `2f7f674`, `62fd8b3`, Phase 9 commit |
 
 ## Phase 3 checklist
 
@@ -133,15 +133,24 @@ Scope: master §4.6, §10 Phase 8, §13.8; ANDROID §4.16–§4.21; WEB_ADMIN §
 - [x] 8.8 Tests: mobile unit 32 (cancel sheet 3), Maestro `08-support` (cancel a held order, support chat, chat list, deletion blocked); 06, 07 and 08 pass on the new APK; photo upload checked by hand on the emulator (stored `attached`, verified, JPEG).
 - [x] 8.9 Docs: `docs/api-contracts/support.md`, `docs/runbooks/support.md`, API index, design-system Phase 8 notes, e2e README; tracker; commit.
 
+## Phase 9 checklist: production hardening and Android store release
+
+Scope: master §10 Phase 9, §13.1, §13.8, §13.11; ARCH §12–§14, §19; ANDROID §6.3, §6.6; WEB_ADMIN §15; ADR-0017. Prototype decisions 50–59 approved 2026-12-04 (each **needs founder confirmation before production**). No hosting, store or messaging accounts exist yet, so deploys and store steps are prepared as gated pipelines and guides.
+
+- [x] 9.1 Decisions 50–59 + ADR-0017 (user answers: push + SMS with a provider-neutral adapter, permission at first launch, all 7 reports + CSV, sales on delivery date, daily expenses, legal pages pending until published, System health + optional Sentry, local restore drill, dev rate limits as prototype values, GitHub pipeline with the admin host parked, iOS timeline).
+- [x] 9.2 Migrations `20261204100000_notifications.sql` (tokens, outbox, enqueue triggers, dispatcher RPCs, cron), `20261204100100_reports_expenses.sql` (7 report RPCs, `operating_expenses`), `20261204100200_ops_readiness.sql` (rate limits, settings editor keys, `admin_publish_policy`, `service_published_policies`, `admin_system_health`); seed `007_dev_notifications.sql`; pgTAP `014` (87; suite 1574). Commit `2f7f674`.
+- [x] 9.3 Shared `notifications.ts`, `reports.ts`, `csv.ts`, `error-reporting.ts` (+ tests; shared 186); capabilities `viewReports`, `manageExpenses`, `viewSystemHealth`, `managePolicies`.
+- [x] 9.4 Edge Functions `register-push-token`, `revoke-push-token`, `dispatch-outbox` (+ `_shared/notify.ts`, Sentry in `log('error')`); `tools/notify-mock` (`pnpm dev:notify`, :54398); integration `notifications.test.ts` (6; suite 67).
+- [x] 9.5 admin-web: `/reports` (7 reports, CSV with formula-injection guard), `/reports/expenses`, `/system-health` + Overview badge, Settings › Policies, public `/privacy-policy`, `/terms`, `/refunds-and-cancellations`, `/delivery-policy`, `/contact` (dynamic), optional Sentry (`instrumentation.ts`); E2E `reports.spec.ts` (8; suite 61). Commit `62fd8b3`.
+- [x] 9.6 Mobile: `expo-notifications` (channel `orders`, `POST_NOTIFICATIONS`, APNs mode per variant), permission prompt at first launch, token registered on sign-in and token change, revoked on permission loss and before logout, tap opens `/order/[id]`; policy screen opens the web page (`EXPO_PUBLIC_WEB_BASE_URL`); `GOOGLE_SERVICES_JSON` for FCM; unit `routing.test.ts` (5) and `push-token.test.ts` (4; mobile 41); the logout revoke is capped at 5 s. **New dev APK** (2026-12-04 evening). Checked on the emulator: prompt once at first launch, channel created, notification tap opens the order, policy page opens in a Custom Tab.
+- [x] 9.7 Backups: `pnpm drill:restore` (`scripts/backup-drill.mjs`): passed locally (dump 5.7 s / 1.4 MB, restore 85 s, 82 tables, 2,285 rows, content fingerprints, RLS/functions/triggers/grants match). Hosted drill = launch gate.
+- [x] 9.8 Pipelines: `.github/workflows/deploy.yml` (staging after CI on `release-*`, production by manual dispatch + `production` environment approval, gated by `DEPLOY_ENABLED`; migrations, function secrets with a mock-URL guard, functions deploy; admin-web build artifact) and `mobile-release.yml` (manual EAS build/submit, gated by `MOBILE_RELEASE_ENABLED`).
+- [x] 9.9 Docs: runbooks `notifications.md`, `reports.md`, `backup-restore.md`, `incidents.md` (ARCH §19.5 scenarios + scheduled-job failure), `deployment.md` (environments, secrets list, first-time setup, releasing); `docs/release/play-store.md` (data safety draft, listing, signing, staged rollout, test checklist), `ios-release-plan.md` (timeline), `launch-checklist.md`; `docs/api-contracts/notifications.md`; README, local-development, e2e README.
+- [x] 9.10 Verification: see "Last full verification" below; Maestro 01–08 on the new APK.
+
 ## In progress / partially done
 
-**Phase 9 started 2026-12-04** (decisions 50–59, ADR-0017). Done so far:
-
-- Decisions 50–59 and ADR-0017. User answers: push + SMS (provider-neutral SMS, DEV templates), all reports + CSV, sales on delivery date, daily expense entry, legal pages placeholder + publish from admin, System health + optional Sentry, local restore drill, dev rate limits become prototype values, GitHub pipeline (admin host parked), iOS timeline. No hosting/store/messaging accounts yet.
-- **Backend done and committed:** migrations `20261204100000_notifications.sql` (tokens, outbox, enqueue triggers, dispatcher RPCs, cron), `20261204100100_reports_expenses.sql` (7 report RPCs, `operating_expenses`), `20261204100200_ops_readiness.sql` (rate limits, settings editor keys, `admin_publish_policy`, `service_published_policies`, `admin_system_health`); seed `007_dev_notifications.sql`; pgTAP `014` (87; suite 1574). Shared `notifications.ts`, `reports.ts`, `csv.ts` (+ tests; shared 183), capabilities `viewReports`, `manageExpenses`, `viewSystemHealth`, `managePolicies`. Edge Functions `register-push-token`, `revoke-push-token`, `dispatch-outbox` (+ `_shared/notify.ts`); `tools/notify-mock` (`pnpm dev:notify`, port 54398); integration `notifications.test.ts` (6; suite 67).
-- **Admin-web done and committed:** `/reports` (7 reports, date range, totals, "how calculated" notes, CSV via `/reports/csv` with a formula-injection guard), `/reports/expenses` (append-only daily totals), `/system-health` + Overview badge, Settings › Policies (publish approved text; previous version retired), public `/privacy-policy`, `/terms`, `/refunds-and-cancellations`, `/delivery-policy`, `/contact` (dynamic; "Content pending founder/legal approval" until published), optional Sentry (`instrumentation.ts` and Edge Function `log('error')`, shared `error-reporting.ts`, only when `SENTRY_DSN` is set). E2E `reports.spec.ts` (8; suite 61) with fixture helpers `deliverOrder`, `failedNotification`, `skipNotification`.
-
-Next: mobile push (expo-notifications → new dev APK), backup drill + runbooks, GitHub deploy/EAS workflows, release docs (Play, iOS timeline, launch checklist), docs, commit.
+Nothing half-done. Phase 9 is complete on the local stack; what remains needs accounts or founder/legal input (Next actions).
 
 Known follow-ups, deliberately deferred and tracked:
 
@@ -154,14 +163,19 @@ Known follow-ups, deliberately deferred and tracked:
 - Tests: `SEED-VEG-02` is reserved for inventory tests (posted stock counts for every date). Inventory tests assert relative ATP and recall their batch at the end.
 - `db lint` reports one `warning extra`: the unused `p_zone_id` in `private.product_availability_core`. It has been unused since Phase 1 on purpose; zone validation comes in Phase 5.
 - Scheduling of `sweep-orphan-objects` on the hosted project (pg_cron + pg_net, with `CRON_SECRET`) is a deploy step (see `docs/runbooks/storage.md`).
+- **DB advisor warning (pre-existing since Phase 5, `e394c2f`):** `supabase db advisors --fail-on warn` reports `multiple_permissive_policies` on `public.categories` (`categories_select` from the catalog migration and `categories_public_select` from customer browse, both for `authenticated` SELECT). CI's database job runs that step, so it will fail there. Fix with a migration that merges the two `authenticated` policies (keep a separate `anon` policy) and re-run pgTAP.
+- `app.min_supported_version`, `support.contacts`, `store.display_name` and `customer.max_addresses` have no admin editor and no migration default: on a hosted project set them with SQL (`docs/runbooks/deployment.md`, step 4). `rate_limit.staff_login` is created by migration but not editable in Checkout settings.
+- `/contact` shows "pending" for business and grievance-officer details: a small content change once the founders supply them.
+- Integration and E2E suites sign in by phone OTP: running them back to back several times trips local Auth limits (`sms_sent` 30/hour, `token_verifications` 30/5 min in config.toml). Wait a few minutes between repeated runs.
+- **Android 17 emulator:** denying the dev client's "nearby devices" (local network) prompt by hand blocks `10.0.2.2`, so the splash never finishes. Fix commands in `apps/mobile/e2e/README.md`.
 
 ## Next actions
 
-1. **Phase 9 (production hardening and Android store release) is next** (master §10). Ask the user first about the business-decisions "Blocks Phase 9" items: notifications (events, templates, provider), legal and policy content, regulatory launch gates, finance/reporting definitions, production rate limits, and sign-off on the ADMIN_DASHBOARD §16 defaults.
-2. **Production confirmations still open:** Phase 6 decisions 27–37 (checklist `docs/runbooks/payments.md`), Phase 7 decisions 38–41 (checklist `docs/runbooks/fulfilment.md`) and Phase 8 decisions 42–48 (checklist `docs/runbooks/support.md`). Production needs the Vault secret `samkrushi_delivery_otp_key`, `rate_limit.delivery`, `rate_limit.support`, the `support-attachments` bucket and real `support.contacts`.
-3. **Razorpay webhooks** (decision 49): configure the webhook URL and secret on the Razorpay dashboard once a hosted environment exists. The handler (`razorpay-webhook`) is already in place and exercised by the mock.
-4. Founder decisions still open: store/support contacts (DEV placeholders), substitution options.
-5. Running everything locally: `docs/runbooks/payments.md`, `docs/runbooks/fulfilment.md` and `docs/runbooks/support.md` › Local development, and `apps/mobile/e2e/README.md`. **Phase 8 added native modules:** rebuild the dev APK (recipe below) on any machine that still has the Phase 6/7 build.
+1. **Phase 9 is done locally; production is gated.** Work through `docs/release/launch-checklist.md` with the founders: legal/regulatory gates (FSSAI, Legal Metrology, GST, consumer and DPDP rules, approved policy text), accounts (Supabase, Razorpay live, SMS provider + DLT, domain + admin host, GitHub environments, Expo, Firebase, Play Console, Apple), and confirmation of every prototype decision (27–59).
+2. **When accounts exist:** set up staging with `docs/runbooks/deployment.md` (secrets list, Vault, settings, webhook), switch on `DEPLOY_ENABLED`, run the hosted restore drill (`docs/runbooks/backup-restore.md`), then production. Choose the admin website host and replace the artifact upload in `deploy.yml` with its deploy step. Confirm on the first deploy that the functions bundle the shared package.
+3. **Android release:** application ID, FCM (`GOOGLE_SERVICES_JSON` + FCM V1 key), `EAS_PROJECT_ID`; preview build on real phones (including a cold-start notification tap, which the dev client can't test), then `docs/release/play-store.md`. iOS follows: `docs/release/ios-release-plan.md` (decide the iOS notification-prompt timing first).
+4. Fix the pre-existing `categories` advisor warning before relying on CI's database job (Known follow-ups).
+5. Running everything locally: runbooks › Local development sections, `docs/runbooks/local-development.md` (Phase 9: `pnpm dev:notify`, `pnpm drill:restore`) and `apps/mobile/e2e/README.md`. **Phase 9 added a native module** (`expo-notifications`): rebuild the dev APK (recipe below) on any machine with an older build.
 
 ## Environment notes (Windows dev machine)
 
@@ -202,19 +216,28 @@ pnpm exec supabase db advisors --type all --fail-on warn
 pnpm exec supabase functions serve --env-file supabase/functions/.env   # separate terminal
 pnpm test:integration
 pnpm turbo run test:e2e --filter=@samkrushi/admin-web
+pnpm drill:restore         # backup/restore drill on the local database
 ```
 
-Last full verification (2026-12-04, Phase 8):
+Last full verification (2026-12-04, Phase 9):
 
-- `pnpm check`: 11/11 tasks
-- pgTAP: **1487**
-- unit: **171** shared + 3 admin-web + 32 mobile
-- integration: **61**
-- Playwright E2E: **53**
-- Maestro: 06, 07, 08 on the Phase 8 dev APK
+- `pnpm format:check` clean; `pnpm turbo run lint typecheck test build`: 12/12 tasks
+- pgTAP: **1574**; `db:lint` only the known `p_zone_id` warning; `db:types:check` up to date; advisors: one pre-existing warning (Known follow-ups)
+- unit: **186** shared + 3 admin-web + 41 mobile
+- integration: **67**
+- Playwright E2E: **61**
+- Maestro: **01–08** on the Phase 9 dev APK (03 and 06 failed once under machine load and passed on re-run; 05's policy check now accepts a published policy)
+- `pnpm drill:restore`: passed
+- Expo config resolves for development, preview and production (with a store ID set)
 
 ## Changelog
 
+- **2026-12-04:** Phase 9 done on the local stack (notifications, reports, legal pages, monitoring, backups, pipelines, release docs; prototype decisions 50–59, ADR-0017). Production is gated by `docs/release/launch-checklist.md`.
+  - **Backend** (`2f7f674`): notification outbox + dispatcher + push-token functions, 7 report RPCs + expenses, rate limits, policy publishing, System health; notify mock.
+  - **Admin** (`62fd8b3`): Reports + CSV, Expenses, System health + Overview badge, Settings › Policies, public legal pages, optional Sentry.
+  - **Mobile:** `expo-notifications` (prompt at first launch, token register/revoke, tap opens the order), policy screen opens the web page; new dev APK.
+  - **Ops:** `pnpm drill:restore`; runbooks (notifications, reports, backup-restore, incidents, deployment); `deploy.yml` + `mobile-release.yml` (switched off by repo variables); release docs (Play Store, iOS timeline, launch checklist).
+  - **Found while verifying:** on Android 13+ `getPermissionsAsync` reports `denied` (not `undetermined`) before the first request, so the first-launch prompt checks `canAskAgain`; Maestro 05 assumed no policy was ever published; the README phase table was stale.
 - **2026-12-04:** Phase 8 done (cancellation, support, account deletion, COD cash; prototype decisions 42–49, ADR-0016).
   - **Backend** (`e729647`): migrations `20261204090000`–`090300`, seed `006`, five Edge Functions, Razorpay test-mode profiles.
   - **Admin** (`0d33ca3`): cancellation approvals, support inbox, account deletions, COD cash, public `/delete-account`.

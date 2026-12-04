@@ -39,9 +39,11 @@ pnpm --filter @samkrushi/mobile e2e:android
 
 - **Phase 6 native modules:** `expo-web-browser` (Custom Tabs payment hand-off) and `expo-crypto` (idempotency keys) need a development build made after 2026-12-02; rebuild and reinstall the APK.
 - **Phase 8 native modules:** `expo-image-picker` and `expo-image-manipulator` (support photos) need a development build made after 2026-12-04. The picker uses the system photo picker, so no new permissions are requested (`CAMERA` is removed from the manifest).
+- **Phase 9 native module:** `expo-notifications` (order updates, `POST_NOTIFICATIONS`) needs a development build made after 2026-12-04 (evening). Without it the app fails at start with a missing native module.
+- **Local network permission (Android 17 emulators):** the dev client's "find, connect to … nearby devices" prompt is the local-network permission. If it is denied by hand, the app can no longer reach `10.0.2.2` (the splash never finishes). Maestro pre-grants it; after a manual denial run `adb shell pm clear-permission-flags com.example.samkrushi.dev android.permission.ACCESS_LOCAL_NETWORK user-set user-fixed` and `adb shell pm grant com.example.samkrushi.dev android.permission.ACCESS_LOCAL_NETWORK`.
 
 - **Test data:** flows use the DEV zone PIN `999001` (and `999555` / `999009`), the "(DEV)" storefront products, and the local test number `+91 99999 00002` with code `123456`.
   - The integration tests use `00001`, so the two suites don't share addresses.
   - `04-out-of-stock` relies on `pnpm dev:storefront` leaving Mango without supply for tomorrow.
 - **Text matching:** Maestro on Windows mis-reads non-ASCII text in flows, so `₹`, `·` and `–` are matched with `.`.
-- **Permissions:** Maestro pre-grants permissions, so the development launcher's "nearby devices" (server discovery) prompt never blocks a flow. The app itself requests no runtime permissions in Phase 5.
+- **Permissions:** Maestro pre-grants permissions, so the development launcher's "nearby devices" (server discovery) prompt never blocks a flow. The app asks for notification permission at first launch (Phase 9); the pre-grant means that prompt never appears in a flow either.

@@ -8,6 +8,8 @@ import { z } from 'zod';
 const envSchema = z.object({
   supabaseUrl: z.url(),
   supabasePublishableKey: z.string().min(20),
+  /** Public website (legal pages, decision 55). Optional: without it policies stay in-app. */
+  webBaseUrl: z.url().optional(),
 });
 export type PublicEnv = z.infer<typeof envSchema>;
 
@@ -18,6 +20,7 @@ export function publicEnv(): PublicEnv {
   const parsed = envSchema.safeParse({
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
     supabasePublishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    webBaseUrl: process.env.EXPO_PUBLIC_WEB_BASE_URL?.trim() || undefined,
   });
   if (!parsed.success) {
     throw new Error(

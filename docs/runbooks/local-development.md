@@ -51,6 +51,17 @@ pnpm turbo run test:e2e --filter=@samkrushi/admin-web                    # Playw
 
 The E2E/integration setups create and reuse `*@e2e.samkrushi.invalid` and `*@it.samkrushi.invalid` accounts on the LOCAL stack only.
 
+### Notifications, reports and backups (Phase 9)
+
+```bash
+pnpm dev:notify          # tools/notify-mock on :54398: Expo push + SMS endpoints the functions call (.env.example)
+pnpm drill:restore       # dump the local database, restore it into a scratch database, compare
+```
+
+- Outbox, dispatcher and mock: [notifications runbook](notifications.md). Reports, expenses, System health and the public legal pages: [reports runbook](reports.md).
+- Optional error reporting: set `SENTRY_DSN` in `apps/admin-web/.env.local` and `supabase/functions/.env`.
+- The local dev APK has no FCM credentials or EAS project id, so it asks for notification permission but registers no push token.
+
 ## 3. Mobile (`apps/mobile`) — Android first
 
 The app uses **development builds** (expo-dev-client), not Expo Go.

@@ -1,0 +1,142 @@
+name: Deploy
+
+# Staging and production deploys (ADR-0017 §7, decision 59; docs/runbooks/deployment.md).
+# Switched off until the repository variable DEPLOY_ENABLED is "true".
+#   staging:    automatically after CI passes on a push to a release-* branch
+#   production: Actions > Deploy > Run workflow (the commit must have passed CI);
+#               the `production` environment's required reviewers approve it.
+# The admin website host is not chosen yet, so its build is uploaded as an artifact.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['release-*']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [production, staging]
+        default: production
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  gate:
+    name: Resolve commit and environment
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      environment: ${{ steps.resolve.outputs.environment }}
+    steps:
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          DISPATCH_SHA: ${{ github.sha }}
+          TARGET: ${{ inputs.environment }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            sha="$DISPATCH_SHA"; environment="$TARGET"
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&status=success&per_page=1" --jq '.total_count')
+            if [ "$passed" = "0" ]; then
+              echo "::error::CI has not passed for $sha. Deploy only commits that passed CI."
+              exit 1
+            fi
+          else
+            sha="$RUN_SHA"; environment="staging"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "environment=$environment" >> "$GITHUB_OUTPUT"
+          echo "Deploying $sha to $environment" >> "$GITHUB_STEP_SUMMARY"
+
+  supabase:
+    name: Database migrations, function secrets, Edge Functions
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ needs.gate.outputs.environment }}
+    concurrency:
+      group: deploy-supabase-${{ needs.gate.outputs.environment }}
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Link the project
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Pending migrations (dry run)
+        run: pnpm exec supabase db push --dry-run
+      - name: Apply migrations (never the dev seed)
+        run: pnpm exec supabase db push
+      - name: Edge Function secrets
+        env:
+          FUNCTION_SECRETS_ENV: ${{ secrets.FUNCTION_SECRETS_ENV }}
+        run: |
+          file="$RUNNER_TEMP/functions.env"
+          umask 077
+          printf '%s\n' "$FUNCTION_SECRETS_ENV" > "$file"
+          if grep -qE '^(RAZORPAY_API_BASE_URL|EXPO_PUSH_URL|RAZORPAY_CHECKOUT_SIMULATOR)=' "$file"; then
+            echo "::error::Mock/simulator settings must not be deployed (see docs/runbooks/deployment.md)."
+            rm -f "$file"; exit 1
+          fi
+          pnpm exec supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$file"
+          rm -f "$file"
+      - name: Deploy Edge Functions
+        run: pnpm exec supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Health check
+        run: curl -fsS "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/health"
+
+  admin-web:
+    name: Admin website build
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ needs.gate.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: pnpm turbo run build --filter=@samkrushi/admin-web
+      # Replace with the host's deploy step once a host is chosen (deployment runbook).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-web-${{ needs.gate.outputs.environment }}-${{ needs.gate.outputs.sha }}
+          path: |
+            apps/admin-web/.next
+            !apps/admin-web/.next/cache
+          include-hidden-files: true
+          retention-days: 30

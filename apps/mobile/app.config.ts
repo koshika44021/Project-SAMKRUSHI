@@ -64,6 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const scheme = (process.env.APP_SCHEME?.trim() || DEFAULT_SCHEME) + settings.schemeSuffix;
   const easProjectId = process.env.EAS_PROJECT_ID?.trim();
   const easOwner = process.env.EAS_OWNER?.trim();
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();
 
   return {
     ...config,
@@ -83,13 +84,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // Release 1 target platform.
     android: {
       package: resolveIdentifier(variant, 'ANDROID_APPLICATION_ID'),
+      // FCM credentials for push (docs/runbooks/notifications.md). An EAS
+      // file environment variable; without it the app runs but gets no push token.
+      ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
         foregroundImage: './assets/images/adaptive-icon.png',
         backgroundColor: PLACEHOLDER_BACKGROUND,
       },
       // Request only permissions the app actually uses; each future permission
       // must be added deliberately and reflected in the Play Data safety form.
-      permissions: [],
+      // POST_NOTIFICATIONS: order updates (ADR-0017), asked at first launch.
+      permissions: ['android.permission.POST_NOTIFICATIONS'],
       blockedPermissions: [
         'android.permission.ACCESS_COARSE_LOCATION',
         'android.permission.ACCESS_FINE_LOCATION',
@@ -115,6 +120,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-secure-store',
       // Hosted Razorpay checkout in Custom Tabs / SFSafariViewController (ADR-0008).
       'expo-web-browser',
+      // Order update notifications (ADR-0017); FCM messages without a channel use "orders".
+      // iOS: TestFlight/App Store (preview, production) builds use the production APNs environment.
+      [
+        'expo-notifications',
+        {
+          defaultChannel: 'orders',
+          mode: variant === 'development' ? 'development' : 'production',
+        },
+      ],
       // Support photos (decision 44): gallery only, through the system photo
       // picker; no camera or microphone permission.
       [

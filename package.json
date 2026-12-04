@@ -21,6 +21,7 @@
     "db:lint": "supabase db lint --level warning --fail-on error",
     "db:types": "node scripts/gen-db-types.mjs",
     "db:types:check": "node scripts/gen-db-types.mjs --check",
+    "drill:restore": "node scripts/backup-drill.mjs",
     "dev:payments": "node tools/razorpay-mock/server.ts",
     "dev:notify": "node tools/notify-mock/server.ts",
     "functions:serve:razorpay-test": "supabase functions serve --env-file supabase/functions/.env.razorpay-test",

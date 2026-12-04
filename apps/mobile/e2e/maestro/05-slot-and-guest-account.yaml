@@ -27,4 +27,5 @@ tags: [phase5]
 - assertVisible: .*Wikimedia Commons.*
 - back
 - tapOn: Privacy policy
-- assertVisible: This policy will be published before launch.
+# Unpublished, or published from Settings › Policies (the admin E2E publishes a test version).
+- assertVisible: (This policy will be published before launch\.|Version .* is in effect\..*)
