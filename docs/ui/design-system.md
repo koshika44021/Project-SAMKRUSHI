@@ -102,6 +102,15 @@ Built from designs 12 (cart as order review), 15 (payment), 16 (order placed), 1
 - **Order status (19):** no delivery-code card or rider line (Phase 7). The help and invoice buttons are replaced by a help link; customer cancellation requests arrive in Phase 8.
 - **My orders (18):** "Delivery code", "Reorder" and "Get help" actions arrive in Phases 7–8; cards show "Track order" or "Complete payment".
 
+## Implementation notes (Android app, Phase 8 support)
+
+Built from designs 23 (help & support) and 29 (cancel order). Deviations and additions:
+
+- **Cancel order (29):** the reasons match the design; "Other reason" adds a text field (3+ characters). Once picking has started the sheet says the team will confirm and the button reads "Request cancellation"; the order screen then shows "Cancellation requested" (or the team's note if it is rejected).
+- **Help & support (23):** the recent-order card uses the latest order from the Orders list. "Report an issue" opens a new chat about that order. The four topics open a new chat with the topic chosen; "Something else" is offered on the chat form. "Chat with us" opens the customer's chat list; "Call us" is disabled until a phone number is configured, and the hours and email come from settings (DEV placeholders, decision 45).
+- **Not in the mockups (built in the design system's style):** chat list, new chat (topic chips, optional order chip, message, up to three photos), chat thread (customer bubbles in orange tint, support replies in white cards), and Delete account (what happens, blockers, code re-verification, request status, withdraw). The order screen has "Get help with this order" and a "Cancel order" button when allowed.
+- **Reorder** is not built (not in ADR-0016).
+
 # Admin web portal: design handoff (2026-12-02)
 
 Desktop designs for `apps/admin-web` (WEB_ADMIN spec), with the same brand palette and Poppins type as the app. The layout follows production back-office tools: a light sidebar, white cards on a warm grey surface, dense tables, and drawers and modals for edits.

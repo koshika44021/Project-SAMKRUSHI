@@ -29,8 +29,8 @@ const GROUPS: { key: OrderGroup; label: string }[] = [
 
 /**
  * My orders (ANDROID §4.16, design 18): the customer's own orders from the
- * server, grouped active / delivered / cancelled. The delivery code (Phase 7)
- * and reorder / support actions (Phase 8) are added in their phases.
+ * server, grouped active / delivered / cancelled. Cancellation and "Get
+ * help" live on the order screen (Phase 8).
  */
 export default function OrdersScreen() {
   const insets = useSafeAreaInsets();

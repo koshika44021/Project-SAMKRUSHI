@@ -9,8 +9,10 @@ import {
   LogOut,
   type LucideIcon,
   MapPin,
+  MessageCircle,
   ReceiptIndianRupee,
   Shield,
+  Trash2,
   User,
 } from 'lucide-react-native';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -166,6 +168,18 @@ export default function AccountScreen() {
             icon={ReceiptIndianRupee}
             label="Order history"
             onPress={() => router.navigate('/(tabs)/orders')}
+          />
+          <Row
+            icon={MessageCircle}
+            label="Support chats"
+            onPress={() => router.push('/support')}
+            testID="account-support"
+          />
+          <Row
+            icon={Trash2}
+            label="Delete account"
+            onPress={() => router.push('/delete-account')}
+            testID="account-delete"
           />
         </View>
       ) : null}

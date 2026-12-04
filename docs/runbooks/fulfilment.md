@@ -62,6 +62,6 @@ Moves the customer's latest confirmed order to "rider assigned" through the real
 
 ## Not in Phase 7
 
-- COD cash reconciliation (rider deposits) and finance reports: master Phase 9. The collected amount is already recorded per assignment.
+- COD cash reconciliation (rider deposits, closing a day) arrived in Phase 8: see the [support runbook](support.md). Finance reports: master Phase 9.
 - GPS, route optimisation and automatic sequencing.
 - Substitutions (open founder decision).

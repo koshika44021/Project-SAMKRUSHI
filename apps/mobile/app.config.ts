@@ -115,6 +115,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-secure-store',
       // Hosted Razorpay checkout in Custom Tabs / SFSafariViewController (ADR-0008).
       'expo-web-browser',
+      // Support photos (decision 44): gallery only, through the system photo
+      // picker; no camera or microphone permission.
+      [
+        'expo-image-picker',
+        {
+          photosPermission: 'Allow $(PRODUCT_NAME) to attach photos to your support messages.',
+          cameraPermission: false,
+          microphonePermission: false,
+        },
+      ],
       [
         'expo-splash-screen',
         {

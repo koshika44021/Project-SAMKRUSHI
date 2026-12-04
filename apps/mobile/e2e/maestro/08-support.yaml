@@ -1,0 +1,224 @@
+# Phase 8 (ADR-0016; ANDROID §4.18, §4.20, §4.21; designs 29 and 23):
+# a held (unpaid) order is cancelled by the customer at once, a support chat
+# is started about it, the chat list shows it, and account deletion explains
+# what happens and refuses while 06-checkout's paid order is still active.
+# Same services as 06 (functions, Razorpay mock, admin-web /pay on :3000).
+appId: com.example.samkrushi.dev
+name: Cancel, support and account deletion
+tags: [phase8]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+- scrollUntilVisible:
+    element:
+      id: add-DEV-TOMATO-1
+    direction: DOWN
+- tapOn:
+    id: add-DEV-TOMATO-1
+- tapOn:
+    id: cart-bar
+- tapOn:
+    id: cart-proceed
+- extendedWaitUntil:
+    visible: Welcome to SAMKRUSHI
+    timeout: 20000
+- tapOn:
+    id: login-phone
+- inputText: '9999900002'
+- hideKeyboard
+- tapOn:
+    id: login-get-otp
+- extendedWaitUntil:
+    visible: Verify your number
+    timeout: 20000
+- inputText: '123456'
+- extendedWaitUntil:
+    visible: Proceed to pay
+    timeout: 30000
+- tapOn:
+    id: cart-proceed
+- extendedWaitUntil:
+    visible: Add address
+    timeout: 20000
+- tapOn:
+    id: addr-line1
+- inputText: E2E Flat 8
+- tapOn:
+    id: addr-locality
+- inputText: E2E Road
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-city
+    direction: DOWN
+- tapOn:
+    id: addr-city
+- inputText: DEV City
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-pin
+    direction: DOWN
+- tapOn:
+    id: addr-pin
+- inputText: '999001'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-state
+    direction: DOWN
+- tapOn:
+    id: addr-state
+- inputText: DEV State
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: addr-recipient
+    direction: DOWN
+- tapOn:
+    id: addr-recipient
+- inputText: E2E Customer
+- hideKeyboard
+- tapOn:
+    id: addr-save
+- extendedWaitUntil:
+    visible: Delivering to Home
+    timeout: 20000
+- tapOn:
+    id: cart-proceed
+- extendedWaitUntil:
+    visible: Pay online
+    timeout: 20000
+- tapOn:
+    id: pay-submit
+- runFlow:
+    file: subflows/chrome-first-run.yaml
+- extendedWaitUntil:
+    visible: .*DEV payment simulator.*
+    timeout: 60000
+- tapOn: Payment fails
+# The unpaid order is held; the customer changes their mind.
+- extendedWaitUntil:
+    visible: Payment didn.t go through
+    timeout: 60000
+- tapOn: Back to cart
+- repeat:
+    times: 5
+    while:
+      notVisible:
+        id: tab-orders
+    commands:
+      - back
+- tapOn:
+    id: tab-orders
+- extendedWaitUntil:
+    visible: Waiting for payment
+    timeout: 20000
+- tapOn: Waiting for payment
+# Design 29: before picking the order is cancelled at once (decision 42).
+- extendedWaitUntil:
+    visible: Complete your payment
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: order-cancel
+    direction: DOWN
+- tapOn:
+    id: order-cancel
+- extendedWaitUntil:
+    visible: Cancel this order?
+    timeout: 10000
+- tapOn:
+    id: cancel-reason-other
+- tapOn:
+    id: cancel-reason-text
+- inputText: Ordered from the wrong account
+- hideKeyboard
+- tapOn:
+    id: cancel-confirm
+- extendedWaitUntil:
+    visible: Order cancelled
+    timeout: 30000
+- assertNotVisible:
+    id: order-cancel
+# Design 23 → new chat about this order (decision 43).
+- scrollUntilVisible:
+    element:
+      id: order-get-help
+    direction: DOWN
+- tapOn:
+    id: order-get-help
+- extendedWaitUntil:
+    visible: Report an issue
+    timeout: 10000
+- assertVisible: 'About order #SAM-ORD-.*'
+- tapOn:
+    id: ticket-topic-payments_refunds
+- tapOn:
+    id: ticket-body
+- inputText: Maestro E2E was I charged for the cancelled order
+- hideKeyboard
+- tapOn:
+    id: ticket-send
+- extendedWaitUntil:
+    visible: Maestro E2E was I charged for the cancelled order
+    timeout: 30000
+- assertVisible: SAM-TKT-.*Open
+# "Chat with us" lists it.
+- back
+- back
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-support
+- extendedWaitUntil:
+    visible: Payments & refunds
+    timeout: 20000
+- back
+# ANDROID §4.21: explained, and refused while an order is still active.
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+- tapOn:
+    id: account-delete
+- extendedWaitUntil:
+    visible: What happens
+    timeout: 10000
+- assertVisible: .*Order, payment and refund records are kept.*
+- extendedWaitUntil:
+    visible:
+      id: deletion-blockers
+    timeout: 20000
+- assertVisible: You have an order in progress.*
+- assertNotVisible:
+    id: deletion-send-code
+- back
+# Cleanup: remove the address, log out.
+- scrollUntilVisible:
+    element:
+      id: account-addresses
+    direction: UP
+- tapOn:
+    id: account-addresses
+- extendedWaitUntil:
+    visible: DEFAULT
+    timeout: 20000
+- tapOn: Delete
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: No saved addresses
+    timeout: 20000
+- back
+- scrollUntilVisible:
+    element:
+      id: account-logout
+    direction: DOWN
+- tapOn:
+    id: account-logout
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: Log in or sign up
+    timeout: 30000
