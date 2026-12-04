@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { availabilityStatusSchema } from './catalog.ts';
 import { nonNegativePaiseSchema } from './money.ts';
 import { orderDeliveryInfoSchema } from './fulfilment.ts';
+import { notificationPolicySchema, smsTemplatesSchema } from './notifications.ts';
 import { decimalQuantitySchema } from './quantity.ts';
 import { businessDateSchema } from './time.ts';
 
@@ -693,13 +694,28 @@ export const CHECKOUT_SETTINGS = {
       })
       .strict(),
   },
+  'rate_limit.push': {
+    label: 'Push token rate limits',
+    help: 'Per-customer limits for registering and revoking push tokens (decision 58).',
+    schema: z.object({ register: rateLimit, revoke: rateLimit }).strict(),
+  },
+  'notification.policy': {
+    label: 'Notification channels',
+    help: 'Push and SMS per customer event (decision 50).',
+    schema: notificationPolicySchema,
+  },
+  'notification.sms_templates': {
+    label: 'SMS templates',
+    help: 'DLT template ID and exact registered text per event; only {orderNumber} may be used (decision 51).',
+    schema: smsTemplatesSchema,
+  },
 } as const;
 export type CheckoutSettingKey = keyof typeof CHECKOUT_SETTINGS;
 export const CHECKOUT_SETTING_KEYS = Object.keys(CHECKOUT_SETTINGS) as CheckoutSettingKey[];
 
 export const checkoutSettingUpdateSchema = z.object({
   key: z.enum(CHECKOUT_SETTING_KEYS as [CheckoutSettingKey, ...CheckoutSettingKey[]]),
-  value: z.string().max(4000),
+  value: z.string().max(8000),
   expectedVersion: z.coerce.number().int().min(1).nullable(),
   reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(500),
 });

@@ -589,3 +589,20 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# Phase 9 (ADR-0017): push tokens (caller JWT verified in each function) and
+# the notification dispatcher (pg_cron, x-cron-secret only).
+[functions.register-push-token]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.revoke-push-token]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.dispatch-outbox]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"

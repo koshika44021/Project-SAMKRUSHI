@@ -135,7 +135,12 @@ Scope: master §4.6, §10 Phase 8, §13.8; ANDROID §4.16–§4.21; WEB_ADMIN §
 
 ## In progress / partially done
 
-Nothing in progress. Phase 8 is complete.
+**Phase 9 started 2026-12-04** (decisions 50–59, ADR-0017). Done so far:
+
+- Decisions 50–59 and ADR-0017. User answers: push + SMS (provider-neutral SMS, DEV templates), all reports + CSV, sales on delivery date, daily expense entry, legal pages placeholder + publish from admin, System health + optional Sentry, local restore drill, dev rate limits become prototype values, GitHub pipeline (admin host parked), iOS timeline. No hosting/store/messaging accounts yet.
+- **Backend done and committed:** migrations `20261204100000_notifications.sql` (tokens, outbox, enqueue triggers, dispatcher RPCs, cron), `20261204100100_reports_expenses.sql` (7 report RPCs, `operating_expenses`), `20261204100200_ops_readiness.sql` (rate limits, settings editor keys, `admin_publish_policy`, `service_published_policies`, `admin_system_health`); seed `007_dev_notifications.sql`; pgTAP `014` (87; suite 1574). Shared `notifications.ts`, `reports.ts`, `csv.ts` (+ tests; shared 183), capabilities `viewReports`, `manageExpenses`, `viewSystemHealth`, `managePolicies`. Edge Functions `register-push-token`, `revoke-push-token`, `dispatch-outbox` (+ `_shared/notify.ts`); `tools/notify-mock` (`pnpm dev:notify`, port 54398); integration `notifications.test.ts` (6; suite 67).
+
+Next: admin-web (`/reports` + CSV, `/reports/expenses`, public legal pages, Settings › Policies, `/system-health` + Overview badge, optional Sentry), mobile push (expo-notifications → new dev APK), backup drill + runbooks, GitHub deploy/EAS workflows, release docs (Play, iOS timeline, launch checklist), E2E, docs, commit.
 
 Known follow-ups, deliberately deferred and tracked:
 

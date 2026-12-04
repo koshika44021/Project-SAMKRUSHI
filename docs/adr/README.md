@@ -20,6 +20,7 @@ Accepted decisions that amend or clarify the specifications in `docs/specs/`. Pr
 | [0014](0014-checkout-orders-payments.md)                   | Checkout, orders, reservations, hosted Razorpay payments, webhook, jobs, exceptions, refunds                                          | Accepted | 2026-12-02 | Master §4.3, §7, §10, §13.1–§13.3; ARCH §7.7–§8.7 |
 | [0015](0015-fulfilment-dispatch-delivery-otp.md)           | Picking/packing (stock consumed at pack, short-pack refunds), dispatch, rider route, encrypted re-viewable delivery code              | Accepted | 2026-12-03 | Master 4.5, 13.6; WEB_ADMIN 13-14; ARCH 9.3-9.4   |
 | [0016](0016-customer-orders-support-deletion-cod.md)       | Customer cancellation (instant / approval), support tickets and attachments, account deletion (anonymise), COD reconciliation         | Accepted | 2026-12-04 | Master 4.6, 10, 13.8; ANDROID 4.16-4.21           |
+| [0017](0017-notifications-reports-production-readiness.md) | Notification outbox (push + SMS), reports and expenses, public legal pages, system health, backups, rate limits, deploy pipeline      | Accepted | 2026-12-04 | Master 10, 13.1, 13.8, 13.11; ARCH 12-13, 19      |
 
 ## Conventions
 

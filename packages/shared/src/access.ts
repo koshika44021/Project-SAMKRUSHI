@@ -95,6 +95,14 @@ export const capabilities = {
   viewCod: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'finance_admin', 'dispatch_admin']),
   manageCod: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),
+  /** Finance reports and expenses (ADR-0017): finance/super. */
+  viewReports: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),
+  manageExpenses: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),
+  /** System health (decision 56). */
+  viewSystemHealth: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin']),
+  /** Publishing legal/policy text (decision 55). */
+  managePolicies: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
   manageStaff: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
   viewAudit: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
 } as const;
