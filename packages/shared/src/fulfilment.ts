@@ -13,6 +13,7 @@ export const DELIVERY_ASSIGNMENT_STATUSES = [
   'delivered',
   'failed',
   'reassigned',
+  'cancelled',
 ] as const;
 export const deliveryAssignmentStatusSchema = z.enum(DELIVERY_ASSIGNMENT_STATUSES);
 

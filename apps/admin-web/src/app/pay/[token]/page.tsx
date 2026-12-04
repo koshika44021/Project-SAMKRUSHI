@@ -87,6 +87,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
         currency={session.currency}
         orderNumber={session.orderNumber}
         storeName={session.storeName ?? 'SAMKRUSHI'}
+        prefillContact={session.prefillContact ?? null}
         successUrl={returnLink(session.returnUrl, session.orderId, 'success')}
         failureUrl={returnLink(session.returnUrl, session.orderId, 'failed')}
         dismissUrl={returnLink(session.returnUrl, session.orderId, 'dismissed')}

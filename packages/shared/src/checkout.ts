@@ -21,6 +21,77 @@ export const SUBSTITUTION_PREFERENCES = ['no_substitution'] as const;
 
 export const CHECKOUT_MAX_LINES = 50;
 
+// ------------------------------------------- customer cancellation (Phase 8)
+/** Reasons from design 29 (decision 42). "other" needs text. */
+export const CANCELLATION_REASON_CODES = [
+  'ordered_by_mistake',
+  'slot_not_suitable',
+  'change_items',
+  'other',
+] as const;
+export const cancellationReasonCodeSchema = z.enum(CANCELLATION_REASON_CODES);
+export type CancellationReasonCode = z.infer<typeof cancellationReasonCodeSchema>;
+export const CANCELLATION_REASON_LABELS: Record<CancellationReasonCode, string> = {
+  ordered_by_mistake: 'Ordered by mistake',
+  slot_not_suitable: "Delivery slot doesn't work for me",
+  change_items: 'Want to change items',
+  other: 'Other reason',
+};
+
+export const CANCELLATION_REQUEST_STATUSES = [
+  'requested',
+  'approved',
+  'rejected',
+  'withdrawn',
+] as const;
+export const cancellationRequestStatusSchema = z.enum(CANCELLATION_REQUEST_STATUSES);
+export type CancellationRequestStatus = z.infer<typeof cancellationRequestStatusSchema>;
+
+/** `cancel-order` body (customer). */
+export const customerCancelOrderSchema = z
+  .object({
+    orderId: z.uuid(),
+    reasonCode: cancellationReasonCodeSchema,
+    reasonText: z
+      .string()
+      .trim()
+      .max(300, 'Keep it under 300 characters')
+      .transform((v) => (v === '' ? null : v))
+      .nullable()
+      .optional(),
+  })
+  .refine((v) => v.reasonCode !== 'other' || (v.reasonText ?? '').length >= 3, {
+    message: 'Tell us why (at least 3 characters)',
+    path: ['reasonText'],
+  });
+export type CustomerCancelOrderInput = z.output<typeof customerCancelOrderSchema>;
+
+/** `cancel-order` → instant cancellation or a request waiting for operations. */
+export const customerCancelOrderDataSchema = z.discriminatedUnion('outcome', [
+  z.object({
+    outcome: z.literal('cancelled'),
+    orderId: z.uuid(),
+    paymentStatus: z.string(),
+    refundId: z.uuid().nullable(),
+    refundStatus: z.string().nullable(),
+  }),
+  z.object({ outcome: z.literal('requested'), orderId: z.uuid(), requestId: z.uuid() }),
+]);
+export type CustomerCancelOrderData = z.infer<typeof customerCancelOrderDataSchema>;
+
+/** Operations decide a request (admin-web). */
+export const decideCancellationSchema = z
+  .object({
+    cancellationId: z.uuid(),
+    decision: z.enum(['approve', 'reject']),
+    note: z.string().trim().max(300).optional().default(''),
+    expectedVersion: z.coerce.number().int().min(1),
+  })
+  .refine((v) => v.decision === 'approve' || v.note.length >= 3, {
+    message: 'Tell the customer why (at least 3 characters)',
+    path: ['note'],
+  });
+
 export const checkoutLineSchema = z.object({
   skuId: z.uuid(),
   quantity: z.int().min(1).max(999),
@@ -328,9 +399,25 @@ export const orderStatusDataSchema = orderSummarySchema.extend({
     allowed: z.boolean(),
     requiresApproval: z.boolean(),
     reason: z
-      .enum(['already_cancelled', 'payment_under_review', 'status_not_cancellable'])
+      .enum([
+        'already_cancelled',
+        'payment_under_review',
+        'status_not_cancellable',
+        'request_pending',
+      ])
       .nullable(),
   }),
+  /** Latest customer cancellation request (Phase 8, decision 42). */
+  cancellationRequest: z
+    .object({
+      status: cancellationRequestStatusSchema,
+      reasonCode: cancellationReasonCodeSchema,
+      createdAt: z.string(),
+      decidedAt: z.string().nullable(),
+      decisionNote: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 export type OrderStatusData = z.infer<typeof orderStatusDataSchema>;
 
@@ -416,8 +503,7 @@ export const TIMELINE_LABELS: Record<(typeof TIMELINE_KEYS)[number], string> = {
 };
 
 /**
- * Approved refund labels (business decision 15). The label for `cancelled`
- * is still an open founder decision; the text below is a DEV placeholder.
+ * Approved refund labels (business decisions 15 and 48).
  */
 export const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
   requested: 'Refund request received',

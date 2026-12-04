@@ -137,6 +137,12 @@ public = false
 file_size_limit = "5MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 
+# Customer support photos (decision 44): private, <user id>/<attachment id>.
+[storage.buckets.support-attachments]
+public = false
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+
 # Product images may use a public read path (master §13.9).
 [storage.buckets.product-images]
 public = true
@@ -297,6 +303,8 @@ max_frequency = "5s"
 919999900001 = "123456"
 919999900002 = "123456"
 919999900003 = "123456"
+# Phase 8: support and account-deletion integration tests (anonymised each run).
+919999900004 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -550,6 +558,34 @@ import_map = "./functions/deno.json"
 # Phase 7 delivery code (ADR-0010, ADR-0015): order owner only (JWT verified in
 # the function); rider confirmation is an RPC called from the rider route.
 [functions.get-delivery-otp]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+# Phase 8 (ADR-0016): customer cancellation, support tickets and photos,
+# account deletion. Caller JWT verified in each function; the database
+# checks ownership.
+[functions.cancel-order]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.create-support-ticket]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.add-support-message]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.create-upload-url]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.request-account-deletion]
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"

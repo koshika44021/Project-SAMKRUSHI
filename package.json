@@ -22,6 +22,8 @@
     "db:types": "node scripts/gen-db-types.mjs",
     "db:types:check": "node scripts/gen-db-types.mjs --check",
     "dev:payments": "node tools/razorpay-mock/server.ts",
+    "functions:serve:razorpay-test": "supabase functions serve --env-file supabase/functions/.env.razorpay-test",
+    "dev:checkout": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-checkout.mjs",
     "dev:fulfil": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-fulfil.mjs",
     "dev:storefront": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-storefront.mjs",
     "bootstrap:super-admin": "node --env-file-if-exists=apps/admin-web/.env.local scripts/bootstrap-super-admin.mjs",
