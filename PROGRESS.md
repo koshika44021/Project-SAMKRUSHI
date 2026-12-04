@@ -121,7 +121,21 @@ Scope: master §4.5, §10 Phase 7, §13.6; WEB_ADMIN §13–§14; ARCH §5.3, §
 
 ## In progress / partially done
 
-Nothing half-done. Known follow-ups, deliberately deferred and tracked:
+**Phase 8 started 2026-12-04** (decisions 42–49, ADR-0016). Done so far:
+
+- Razorpay **test mode** works end to end locally. Profile files (git-ignored): `supabase/functions/.env.razorpay-test` and `apps/admin-web/.env.razorpay-test`. Commands: `pnpm functions:serve:razorpay-test`, `pnpm --filter @samkrushi/admin-web start:razorpay-test`, `pnpm dev:checkout`. Verified: capture → confirmed, failed attempt recorded, full refund accepted. Webhooks skipped (decision 49). The normal `.env` files stay on the mock for the automated suites.
+- Migration `20261204090000_checkout_prefill.sql` (Razorpay `prefill.contact`), pgTAP 011 +1.
+- Decisions 42–49, ADR-0016.
+- **Backend done and committed:**
+  - Migrations `20261204090100` (assignment `cancelled`), `20261204090200` (schema: cancellation requests, support tickets/messages/attachments, deletion requests, COD deposits/closures, storage policy, prototype settings) and `20261204090300` (RPCs: cancellation core + customer/staff/approval, support, deletion with OTP step-up + anonymisation, COD).
+  - Seed `006_dev_support.sql` (`rate_limit.support`); bucket `support-attachments` and test number `+919999900004` in config.toml.
+  - pgTAP `013` (115; suite 1487). Shared `support.ts`, `image-metadata.ts` (+ tests), checkout cancellation schemas.
+  - Edge Functions `cancel-order`, `create-support-ticket`, `add-support-message`, `create-upload-url`, `request-account-deletion`.
+  - Integration `support.test.ts` (7; suite 61).
+
+Next: admin-web (support inbox design 17, cancellation approvals on orders, deletion requests with Auth soft delete, COD page, public `/delete-account`), mobile (cancel sheet design 29, Help & support design 23, tickets with photos via expo-image-picker → new dev APK, delete account), E2E/Maestro, docs (`docs/api-contracts/support.md`, runbook).
+
+Known follow-ups, deliberately deferred and tracked:
 
 - Maestro `07-delivery-code` needs `pnpm dev:fulfil --out` after `06`; `pnpm --filter @samkrushi/mobile e2e:android` chains it. Don't run `pnpm check` while Maestro runs: Metro starves and the dev client hangs on "Connecting to the development server".
 - Playwright inside the Cursor sandbox looks in an empty browser cache. Set `PLAYWRIGHT_BROWSERS_PATH=%LOCALAPPDATA%\ms-playwright` (browsers are installed there).

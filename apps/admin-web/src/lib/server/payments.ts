@@ -39,6 +39,8 @@ export type CheckoutSessionView =
       expiresAt: string;
       returnUrl: string;
       storeName: string | null;
+      /** Customer's sign-in phone (E.164) for Razorpay `prefill.contact` only. */
+      prefillContact?: string | null;
     }
   | {
       state: 'invalid' | 'used' | 'expired' | 'paid_or_closed' | 'unavailable';

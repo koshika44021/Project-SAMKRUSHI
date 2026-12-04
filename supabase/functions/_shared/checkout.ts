@@ -21,7 +21,7 @@ export async function rateLimitBy(
   req: Request,
   requestId: string,
   service: SupabaseClient,
-  settingKey: 'rate_limit.checkout' | 'rate_limit.delivery',
+  settingKey: 'rate_limit.checkout' | 'rate_limit.delivery' | 'rate_limit.support',
   bucket: string,
   userId: string,
 ): Promise<Response | null> {

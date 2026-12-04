@@ -89,6 +89,12 @@ export const capabilities = {
   /** Payments, provider events, refunds, payment exceptions: finance/super. */
   managePayments: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),
   manageCheckoutSettings: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
+  /** Support inbox and account deletion requests (ADR-0016). */
+  workSupport: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'support_agent']),
+  /** COD reconciliation: finance/super record; dispatch reads. */
+  viewCod: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'finance_admin', 'dispatch_admin']),
+  manageCod: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'finance_admin']),
   manageStaff: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
   viewAudit: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
 } as const;

@@ -214,8 +214,12 @@ select throws_ok(format($$select public.service_open_checkout_session(%L)$$, tes
 select tests.clear_authentication();
 select is((select count(*)::int from public.checkout_sessions where token_hash = tests.ctx('session') ->> 'token'), 0,
   'the plaintext token is never stored');
+insert into public.profiles (id, phone_e164) values (tests.uid('cust'), '+919999960001')
+  on conflict (id) do update set phone_e164 = excluded.phone_e164;
 select tests.authenticate_as_service_role();
 select tests.put('opened', public.service_open_checkout_session(tests.ctx('session') ->> 'token'));
+select is(tests.ctx('opened') ->> 'prefillContact', '+919999960001',
+  'the page gets the sign-in phone for Razorpay prefill');
 select is(tests.ctx('opened') ->> 'state', 'ready', 'the payment page exchanges the token');
 select is((tests.ctx('opened') ->> 'amountPaise')::bigint, 13000::bigint, 'the page gets the server amount');
 select is(tests.ctx('opened') ->> 'providerOrderId', 'order_P6TEST0001', 'and the server-created provider order');

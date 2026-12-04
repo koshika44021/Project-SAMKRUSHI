@@ -19,6 +19,7 @@ interface Props {
   currency: string;
   orderNumber: string;
   storeName: string;
+  prefillContact: string | null;
   successUrl: string;
   failureUrl: string;
   dismissUrl: string;
@@ -53,6 +54,7 @@ export function HostedCheckout(props: Props) {
       name: props.storeName,
       description: `Order ${props.orderNumber}`,
       theme: { color: '#F98029' },
+      ...(props.prefillContact ? { prefill: { contact: props.prefillContact } } : {}),
       retry: { enabled: true },
       // The handler's signature data is NOT trusted; the server confirms.
       handler: () => go(props.successUrl),

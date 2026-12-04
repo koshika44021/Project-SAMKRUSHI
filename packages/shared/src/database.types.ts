@@ -6,6 +6,49 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          completed_at: string | null;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          id: string;
+          reason_text: string | null;
+          status: Database['public']['Enums']['account_deletion_status'];
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string | null;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          reason_text?: string | null;
+          status?: Database['public']['Enums']['account_deletion_status'];
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          completed_at?: string | null;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          reason_text?: string | null;
+          status?: Database['public']['Enums']['account_deletion_status'];
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       app_settings: {
         Row: {
           created_at: string;
@@ -212,6 +255,74 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      cod_day_closures: {
+        Row: {
+          business_date: string;
+          closed_at: string;
+          closed_by: string | null;
+          collected_paise: number;
+          deposited_paise: number;
+          id: string;
+          rider_user_id: string;
+          variance_paise: number;
+          variance_reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_date: string;
+          closed_at?: string;
+          closed_by?: string | null;
+          collected_paise: number;
+          deposited_paise: number;
+          id?: string;
+          rider_user_id: string;
+          variance_paise: number;
+          variance_reason?: string | null;
+        };
+        Update: {
+          business_date?: string;
+          closed_at?: string;
+          closed_by?: string | null;
+          collected_paise?: number;
+          deposited_paise?: number;
+          id?: string;
+          rider_user_id?: string;
+          variance_paise?: number;
+          variance_reason?: string | null;
+        };
+        Relationships: [];
+      };
+      cod_deposits: {
+        Row: {
+          amount_paise: number;
+          business_date: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          received_by: string | null;
+          rider_user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          business_date: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          received_by?: string | null;
+          rider_user_id: string;
+        };
+        Update: {
+          amount_paise?: number;
+          business_date?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          received_by?: string | null;
+          rider_user_id?: string;
+        };
+        Relationships: [];
       };
       customer_addresses: {
         Row: {
@@ -867,6 +978,60 @@ export type Database = {
             columns: ['product_id'];
             isOneToOne: false;
             referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_cancellation_requests: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          id: string;
+          order_id: string;
+          reason_code: string;
+          reason_text: string | null;
+          status: Database['public']['Enums']['cancellation_request_status'];
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          order_id: string;
+          reason_code: string;
+          reason_text?: string | null;
+          status?: Database['public']['Enums']['cancellation_request_status'];
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          id?: string;
+          order_id?: string;
+          reason_code?: string;
+          reason_text?: string | null;
+          status?: Database['public']['Enums']['cancellation_request_status'];
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_cancellation_requests_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
             referencedColumns: ['id'];
           },
         ];
@@ -1825,6 +1990,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          anonymised_at: string | null;
           created_at: string;
           email: string | null;
           full_name: string | null;
@@ -1834,6 +2000,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          anonymised_at?: string | null;
           created_at?: string;
           email?: string | null;
           full_name?: string | null;
@@ -1842,6 +2009,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          anonymised_at?: string | null;
           created_at?: string;
           email?: string | null;
           full_name?: string | null;
@@ -2488,6 +2656,172 @@ export type Database = {
           },
         ];
       };
+      support_attachments: {
+        Row: {
+          attached_at: string | null;
+          content_type: string;
+          created_at: string;
+          deleted_at: string | null;
+          id: string;
+          message_id: string | null;
+          size_bytes: number | null;
+          status: string;
+          storage_path: string;
+          ticket_id: string | null;
+          user_id: string;
+          verified_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attached_at?: string | null;
+          content_type: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          message_id?: string | null;
+          size_bytes?: number | null;
+          status?: string;
+          storage_path: string;
+          ticket_id?: string | null;
+          user_id: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          attached_at?: string | null;
+          content_type?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          message_id?: string | null;
+          size_bytes?: number | null;
+          status?: string;
+          storage_path?: string;
+          ticket_id?: string | null;
+          user_id?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_attachments_message_id_fkey';
+            columns: ['message_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_messages';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'support_attachments_ticket_id_fkey';
+            columns: ['ticket_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_tickets';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      support_messages: {
+        Row: {
+          author_kind: string;
+          author_user_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          is_internal: boolean;
+          redacted_at: string | null;
+          ticket_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_kind: string;
+          author_user_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_internal?: boolean;
+          redacted_at?: string | null;
+          ticket_id: string;
+        };
+        Update: {
+          author_kind?: string;
+          author_user_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_internal?: boolean;
+          redacted_at?: string | null;
+          ticket_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_messages_ticket_id_fkey';
+            columns: ['ticket_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_tickets';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      support_tickets: {
+        Row: {
+          assigned_to: string | null;
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          last_customer_message_at: string | null;
+          last_message_at: string;
+          last_staff_message_at: string | null;
+          order_id: string | null;
+          resolved_at: string | null;
+          status: Database['public']['Enums']['support_ticket_status'];
+          ticket_number: string;
+          topic: Database['public']['Enums']['support_ticket_topic'];
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_to?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_customer_message_at?: string | null;
+          last_message_at?: string;
+          last_staff_message_at?: string | null;
+          order_id?: string | null;
+          resolved_at?: string | null;
+          status?: Database['public']['Enums']['support_ticket_status'];
+          ticket_number: string;
+          topic: Database['public']['Enums']['support_ticket_topic'];
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          assigned_to?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_customer_message_at?: string | null;
+          last_message_at?: string;
+          last_staff_message_at?: string | null;
+          order_id?: string | null;
+          resolved_at?: string | null;
+          status?: Database['public']['Enums']['support_ticket_status'];
+          ticket_number?: string;
+          topic?: Database['public']['Enums']['support_ticket_topic'];
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_tickets_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       units: {
         Row: {
           code: string;
@@ -2618,6 +2952,15 @@ export type Database = {
         Args: { p_exclude_supplier?: string; p_phones: string[] };
         Returns: Json;
       };
+      admin_close_cod_day: {
+        Args: { p_date: string; p_reason?: string; p_request_id?: string; p_rider_user_id: string };
+        Returns: Json;
+      };
+      admin_cod_reconciliation: { Args: { p_date: string }; Returns: Json };
+      admin_complete_deletion_request: {
+        Args: { p_deletion_id: string; p_request_id?: string };
+        Returns: Json;
+      };
       admin_create_farmer: {
         Args: {
           p_address_line: string;
@@ -2688,12 +3031,33 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_decide_cancellation_request: {
+        Args: {
+          p_cancellation_id: string;
+          p_decision: string;
+          p_expected_version: number;
+          p_note: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      admin_decide_deletion_request: {
+        Args: {
+          p_decision: string;
+          p_deletion_id: string;
+          p_expected_version: number;
+          p_note: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
       admin_dispatch_board: { Args: { p_date: string }; Returns: Json };
       admin_farmer_photo_key: { Args: { p_supplier_id: string }; Returns: string };
       admin_get_batch: { Args: { p_batch_id: string }; Returns: Json };
       admin_get_farmer: { Args: { p_supplier_id: string }; Returns: Json };
       admin_get_goods_receipt: { Args: { p_receipt_id: string }; Returns: Json };
       admin_get_purchase_order: { Args: { p_po_id: string }; Returns: Json };
+      admin_get_support_ticket: { Args: { p_ticket_id: string }; Returns: Json };
       admin_inventory_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_batches: {
         Args: {
@@ -2704,6 +3068,8 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_list_cancellation_requests: { Args: { p_status?: string }; Returns: Json };
+      admin_list_deletion_requests: { Args: { p_status?: string }; Returns: Json };
       admin_list_exceptions: {
         Args: {
           p_page?: number;
@@ -2755,6 +3121,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_list_support_tickets: {
+        Args: {
+          p_assigned?: string;
+          p_page?: number;
+          p_page_size?: number;
+          p_search?: string;
+          p_status?: string;
+        };
+        Returns: Json;
+      };
       admin_pack_order: {
         Args: {
           p_expected_version: number;
@@ -2770,6 +3146,16 @@ export type Database = {
         Returns: Json;
       };
       admin_product_availability: { Args: { p_business_date: string }; Returns: Json };
+      admin_record_cod_deposit: {
+        Args: {
+          p_amount_paise: number;
+          p_date: string;
+          p_note?: string;
+          p_request_id?: string;
+          p_rider_user_id: string;
+        };
+        Returns: Json;
+      };
       admin_record_staff_auth_event: {
         Args: { p_event: string; p_reason: string; p_request_id?: string; p_user_id: string };
         Returns: undefined;
@@ -2785,6 +3171,10 @@ export type Database = {
           p_roles: Database['public']['Enums']['app_role'][];
           p_user_id: string;
         };
+        Returns: Json;
+      };
+      admin_reply_support_ticket: {
+        Args: { p_body: string; p_internal?: boolean; p_request_id?: string; p_ticket_id: string };
         Returns: Json;
       };
       admin_request_refund: {
@@ -2930,6 +3320,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_update_support_ticket: {
+        Args: {
+          p_assignee?: string;
+          p_expected_version: number;
+          p_request_id?: string;
+          p_status?: string;
+          p_ticket_id: string;
+          p_unassign?: boolean;
+        };
+        Returns: Json;
+      };
       bootstrap_first_super_admin: {
         Args: { p_full_name: string; p_user_id: string };
         Returns: Json;
@@ -2947,8 +3348,27 @@ export type Database = {
         Returns: number;
       };
       current_business_date: { Args: Record<PropertyKey, never>; Returns: string };
+      customer_account_deletion_status: { Args: Record<PropertyKey, never>; Returns: Json };
+      customer_add_support_message: {
+        Args: {
+          p_attachment_ids?: string[];
+          p_body: string;
+          p_request_id?: string;
+          p_ticket_id: string;
+        };
+        Returns: Json;
+      };
       customer_archive_address: {
         Args: { p_address_id: string; p_expected_version: number; p_request_id?: string };
+        Returns: Json;
+      };
+      customer_cancel_order: {
+        Args: {
+          p_order_id: string;
+          p_reason_code: string;
+          p_reason_text?: string;
+          p_request_id?: string;
+        };
         Returns: Json;
       };
       customer_create_order: {
@@ -2957,6 +3377,16 @@ export type Database = {
           p_quote_id: string;
           p_request: Json;
           p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      customer_create_support_ticket: {
+        Args: {
+          p_attachment_ids?: string[];
+          p_body: string;
+          p_order_id: string;
+          p_request_id?: string;
+          p_topic: string;
         };
         Returns: Json;
       };
@@ -2975,6 +3405,14 @@ export type Database = {
         Returns: Json;
       };
       customer_payable_order: { Args: { p_order_id: string }; Returns: Json };
+      customer_register_support_upload: {
+        Args: { p_content_type: string; p_size_bytes: number };
+        Returns: Json;
+      };
+      customer_request_account_deletion: {
+        Args: { p_reason?: string; p_request_id?: string };
+        Returns: Json;
+      };
       customer_save_address: {
         Args: {
           p_address_id: string;
@@ -2999,6 +3437,7 @@ export type Database = {
         Returns: Json;
       };
       customer_update_profile: { Args: { p_email?: string; p_full_name: string }; Returns: Json };
+      customer_withdraw_account_deletion: { Args: { p_request_id?: string }; Returns: Json };
       dashboard_overview: { Args: { p_business_date: string }; Returns: Json };
       dashboard_procurement_widgets: { Args: Record<PropertyKey, never>; Returns: Json };
       get_customer_app_config: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -3091,6 +3530,7 @@ export type Database = {
         Returns: Json;
       };
       service_record_payment_event: { Args: { p_event: Json }; Returns: Json };
+      service_refund_submission: { Args: { p_refund_id: string }; Returns: Json };
       service_start_job: {
         Args: { p_job: string; p_request_id: string; p_stale_seconds?: number };
         Returns: string;
@@ -3102,6 +3542,10 @@ export type Database = {
           p_provider_refund_id: string;
           p_refund_id: string;
         };
+        Returns: Json;
+      };
+      service_verify_support_attachment: {
+        Args: { p_attachment_id: string; p_content_type: string; p_size_bytes: number };
         Returns: Json;
       };
       sku_availability: {
@@ -3145,6 +3589,7 @@ export type Database = {
       };
     };
     Enums: {
+      account_deletion_status: 'requested' | 'processing' | 'completed' | 'rejected' | 'withdrawn';
       address_label: 'home' | 'work' | 'other';
       app_role:
         | 'customer'
@@ -3156,8 +3601,9 @@ export type Database = {
         | 'rider'
         | 'viewer';
       batch_status: 'active' | 'on_hold' | 'recalled' | 'depleted';
+      cancellation_request_status: 'requested' | 'approved' | 'rejected' | 'withdrawn';
       delivery_assignment_status:
-        'assigned' | 'out_for_delivery' | 'delivered' | 'failed' | 'reassigned';
+        'assigned' | 'out_for_delivery' | 'delivered' | 'failed' | 'reassigned' | 'cancelled';
       delivery_otp_status: 'active' | 'used' | 'expired' | 'locked' | 'revoked';
       delivery_slot_status: 'open' | 'closed';
       goods_receipt_status: 'draft' | 'posted' | 'cancelled';
@@ -3217,6 +3663,9 @@ export type Database = {
       supplier_status: 'pending_verification' | 'active' | 'suspended' | 'inactive';
       supplier_type: 'farmer' | 'fpo' | 'aggregator' | 'approved_source' | 'other';
       supply_status: 'active' | 'inactive';
+      support_ticket_status: 'open' | 'waiting_on_customer' | 'resolved' | 'closed';
+      support_ticket_topic:
+        'missing_damaged' | 'delivery_slots' | 'payments_refunds' | 'account_addresses' | 'other';
       unit_dimension: 'mass' | 'count';
     };
     CompositeTypes: {
@@ -3329,6 +3778,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_deletion_status: ['requested', 'processing', 'completed', 'rejected', 'withdrawn'],
       address_label: ['home', 'work', 'other'],
       app_role: [
         'customer',
@@ -3341,12 +3791,14 @@ export const Constants = {
         'viewer',
       ],
       batch_status: ['active', 'on_hold', 'recalled', 'depleted'],
+      cancellation_request_status: ['requested', 'approved', 'rejected', 'withdrawn'],
       delivery_assignment_status: [
         'assigned',
         'out_for_delivery',
         'delivered',
         'failed',
         'reassigned',
+        'cancelled',
       ],
       delivery_otp_status: ['active', 'used', 'expired', 'locked', 'revoked'],
       delivery_slot_status: ['open', 'closed'],
@@ -3413,6 +3865,14 @@ export const Constants = {
       supplier_status: ['pending_verification', 'active', 'suspended', 'inactive'],
       supplier_type: ['farmer', 'fpo', 'aggregator', 'approved_source', 'other'],
       supply_status: ['active', 'inactive'],
+      support_ticket_status: ['open', 'waiting_on_customer', 'resolved', 'closed'],
+      support_ticket_topic: [
+        'missing_damaged',
+        'delivery_slots',
+        'payments_refunds',
+        'account_addresses',
+        'other',
+      ],
       unit_dimension: ['mass', 'count'],
     },
   },
