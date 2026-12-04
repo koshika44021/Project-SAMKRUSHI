@@ -1,5 +1,6 @@
-import { formatBusinessDate } from '@samkrushi/shared';
-import type { Metadata } from 'next';
+import { formatBusinessDate, HEALTH_CHECK_LABELS, healthAlerts } from '@samkrushi/shared';
+import type { Metadata, Route } from 'next';
+import Link from 'next/link';
 import { BusinessDatePicker } from '@/components/business-date-picker';
 import {
   Alert,
@@ -9,10 +10,11 @@ import {
   formatDateTimeIst,
   PageHeader,
 } from '@/components/ui/primitives';
-import { requireStaff } from '@/lib/auth/session';
+import { can, requireStaff } from '@/lib/auth/session';
 import { resolveBusinessDate } from '@/lib/server/business-date';
 import { procurementWidgetsSchema } from '@/lib/server/inventory-schemas';
 import { overviewSchema } from '@/lib/server/rpc-schemas';
+import { loadSystemHealth } from '@/lib/server/system-health';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Overview' };
@@ -44,17 +46,19 @@ export default async function OverviewPage({
 }: {
   searchParams: Promise<{ date?: string }>;
 }) {
-  await requireStaff();
+  const session = await requireStaff();
   const { date } = await searchParams;
   const { selected, today } = resolveBusinessDate(date);
 
   const supabase = await createSupabaseServerClient();
-  const [{ data, error }, widgets] = await Promise.all([
+  const [{ data, error }, widgets, health] = await Promise.all([
     supabase.rpc('dashboard_overview', { p_business_date: selected }),
     supabase.rpc('dashboard_procurement_widgets'),
+    can(session, 'viewSystemHealth') ? loadSystemHealth() : Promise.resolve(null),
   ]);
   const parsed = overviewSchema.safeParse(data);
   const inventory = procurementWidgetsSchema.safeParse(widgets.data);
+  const alerts = health ? healthAlerts(health) : [];
 
   return (
     <>
@@ -62,6 +66,20 @@ export default async function OverviewPage({
         title="Overview"
         description={`Farmer-confirmed supply for ${formatBusinessDate(selected)}.`}
       />
+      {alerts.length ? (
+        <div className="mb-6" data-testid="health-badge">
+          <Alert
+            tone={alerts.some((a) => a.severity === 'critical') ? 'danger' : 'warning'}
+            title="System health"
+          >
+            {alerts.length} {alerts.length === 1 ? 'check needs' : 'checks need'} attention:{' '}
+            {alerts.map((a) => HEALTH_CHECK_LABELS[a.key].title).join(', ')}.{' '}
+            <Link className="font-medium underline" href={'/system-health' as Route}>
+              Open System health
+            </Link>
+          </Alert>
+        </div>
+      ) : null}
       {inventory.success && inventory.data.inventoryWidgets ? (
         <div
           className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5"

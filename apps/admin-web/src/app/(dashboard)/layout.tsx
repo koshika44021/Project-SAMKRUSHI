@@ -70,10 +70,21 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       label: 'Payment exceptions',
       visible: capabilities.managePayments(session.roles),
     },
+    { href: '/reports', label: 'Reports', visible: capabilities.viewReports(session.roles) },
+    {
+      href: '/system-health',
+      label: 'System health',
+      visible: capabilities.viewSystemHealth(session.roles),
+    },
     {
       href: '/settings/checkout',
       label: 'Checkout settings',
       visible: capabilities.manageCheckoutSettings(session.roles),
+    },
+    {
+      href: '/settings/policies',
+      label: 'Policies',
+      visible: capabilities.managePolicies(session.roles),
     },
     { href: '/staff', label: 'Staff / Users', visible: capabilities.manageStaff(session.roles) },
     { href: '/audit', label: 'Audit History', visible: capabilities.viewAudit(session.roles) },

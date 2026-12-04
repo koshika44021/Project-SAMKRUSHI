@@ -335,7 +335,8 @@ export const PUBLISHABLE_POLICIES = [
   'delivery',
 ] as const;
 export const publishablePolicySchema = z.enum(PUBLISHABLE_POLICIES);
-export const POLICY_LABELS: Record<(typeof PUBLISHABLE_POLICIES)[number], string> = {
+export type PublishablePolicy = (typeof PUBLISHABLE_POLICIES)[number];
+export const POLICY_LABELS: Record<PublishablePolicy, string> = {
   privacy: 'Privacy policy',
   terms: 'Terms of service',
   refund: 'Refund policy',
