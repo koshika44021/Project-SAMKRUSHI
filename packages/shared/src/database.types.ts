@@ -924,6 +924,149 @@ export type Database = {
           },
         ];
       };
+      notification_outbox: {
+        Row: {
+          attempt_count: number;
+          channel: Database['public']['Enums']['notification_channel'];
+          claimed_at: string | null;
+          created_at: string;
+          dedupe_key: string;
+          event_type: Database['public']['Enums']['notification_event'];
+          id: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          order_id: string | null;
+          payload: NonNullable<Json>;
+          provider_reference: string | null;
+          sent_at: string | null;
+          status: Database['public']['Enums']['notification_status'];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_count?: number;
+          channel: Database['public']['Enums']['notification_channel'];
+          claimed_at?: string | null;
+          created_at?: string;
+          dedupe_key: string;
+          event_type: Database['public']['Enums']['notification_event'];
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          order_id?: string | null;
+          payload?: NonNullable<Json>;
+          provider_reference?: string | null;
+          sent_at?: string | null;
+          status?: Database['public']['Enums']['notification_status'];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          attempt_count?: number;
+          channel?: Database['public']['Enums']['notification_channel'];
+          claimed_at?: string | null;
+          created_at?: string;
+          dedupe_key?: string;
+          event_type?: Database['public']['Enums']['notification_event'];
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          order_id?: string | null;
+          payload?: NonNullable<Json>;
+          provider_reference?: string | null;
+          sent_at?: string | null;
+          status?: Database['public']['Enums']['notification_status'];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_outbox_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notification_tokens: {
+        Row: {
+          created_at: string;
+          deactivated_at: string | null;
+          deactivation_reason: string | null;
+          id: string;
+          is_active: boolean;
+          last_registered_at: string;
+          platform: string;
+          provider: string;
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          deactivated_at?: string | null;
+          deactivation_reason?: string | null;
+          id?: string;
+          is_active?: boolean;
+          last_registered_at?: string;
+          platform: string;
+          provider?: string;
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          deactivated_at?: string | null;
+          deactivation_reason?: string | null;
+          id?: string;
+          is_active?: boolean;
+          last_registered_at?: string;
+          platform?: string;
+          provider?: string;
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      operating_expenses: {
+        Row: {
+          amount_paise: number;
+          category: Database['public']['Enums']['expense_category'];
+          created_at: string;
+          created_by: string;
+          expense_date: string;
+          id: string;
+          note: string | null;
+          request_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          category: Database['public']['Enums']['expense_category'];
+          created_at?: string;
+          created_by: string;
+          expense_date: string;
+          id?: string;
+          note?: string | null;
+          request_id?: string | null;
+        };
+        Update: {
+          amount_paise?: number;
+          category?: Database['public']['Enums']['expense_category'];
+          created_at?: string;
+          created_by?: string;
+          expense_date?: string;
+          id?: string;
+          note?: string | null;
+          request_id?: string | null;
+        };
+        Relationships: [];
+      };
       operations_exceptions: {
         Row: {
           batch_id: string | null;
@@ -3146,6 +3289,16 @@ export type Database = {
         Returns: Json;
       };
       admin_product_availability: { Args: { p_business_date: string }; Returns: Json };
+      admin_publish_policy: {
+        Args: {
+          p_body_markdown: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_title: string;
+          p_type: string;
+        };
+        Returns: Json;
+      };
       admin_record_cod_deposit: {
         Args: {
           p_amount_paise: number;
@@ -3153,6 +3306,16 @@ export type Database = {
           p_note?: string;
           p_request_id?: string;
           p_rider_user_id: string;
+        };
+        Returns: Json;
+      };
+      admin_record_expense: {
+        Args: {
+          p_amount_paise: number;
+          p_category: string;
+          p_date: string;
+          p_note?: string;
+          p_request_id?: string;
         };
         Returns: Json;
       };
@@ -3177,6 +3340,13 @@ export type Database = {
         Args: { p_body: string; p_internal?: boolean; p_request_id?: string; p_ticket_id: string };
         Returns: Json;
       };
+      admin_report_daily_sales: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_report_payments: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_report_product_sales: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_report_refunds_cancellations: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_report_repeat_customers: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_report_supplier_purchases: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_report_wastage: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_request_refund: {
         Args: {
           p_amount_paise: number;
@@ -3262,6 +3432,7 @@ export type Database = {
       };
       admin_supply_awaiting_po: { Args: { p_business_date: string }; Returns: Json };
       admin_supply_evidence_key: { Args: { p_supply_id: string }; Returns: string };
+      admin_system_health: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_update_checkout_setting: {
         Args: {
           p_expected_version: number;
@@ -3405,6 +3576,10 @@ export type Database = {
         Returns: Json;
       };
       customer_payable_order: { Args: { p_order_id: string }; Returns: Json };
+      customer_register_push_token: {
+        Args: { p_platform: string; p_token: string };
+        Returns: Json;
+      };
       customer_register_support_upload: {
         Args: { p_content_type: string; p_size_bytes: number };
         Returns: Json;
@@ -3413,6 +3588,7 @@ export type Database = {
         Args: { p_reason?: string; p_request_id?: string };
         Returns: Json;
       };
+      customer_revoke_push_token: { Args: { p_reason?: string; p_token: string }; Returns: Json };
       customer_save_address: {
         Args: {
           p_address_id: string;
@@ -3506,7 +3682,35 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string };
         Returns: undefined;
       };
+      service_claim_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          attempt_count: number;
+          channel: Database['public']['Enums']['notification_channel'];
+          claimed_at: string | null;
+          created_at: string;
+          dedupe_key: string;
+          event_type: Database['public']['Enums']['notification_event'];
+          id: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          order_id: string | null;
+          payload: NonNullable<Json>;
+          provider_reference: string | null;
+          sent_at: string | null;
+          status: Database['public']['Enums']['notification_status'];
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'notification_outbox';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       service_claim_provider_check: { Args: { p_order_id: string }; Returns: Json };
+      service_deactivate_push_token: { Args: { p_token: string }; Returns: undefined };
       service_expire_order: { Args: { p_order_id: string }; Returns: Json };
       service_expired_pending_orders: {
         Args: { p_limit?: number };
@@ -3524,7 +3728,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      service_finish_notification: {
+        Args: { p_error?: string; p_id: string; p_outcome: string; p_reference?: string };
+        Returns: string;
+      };
+      service_notification_recipient: { Args: { p_user: string }; Returns: Json };
       service_open_checkout_session: { Args: { p_token: string }; Returns: Json };
+      service_published_policies: { Args: Record<PropertyKey, never>; Returns: Json };
       service_reconciliation_candidates: {
         Args: { p_limit?: number; p_min_age_seconds?: number };
         Returns: Json;
@@ -3606,6 +3816,7 @@ export type Database = {
         'assigned' | 'out_for_delivery' | 'delivered' | 'failed' | 'reassigned' | 'cancelled';
       delivery_otp_status: 'active' | 'used' | 'expired' | 'locked' | 'revoked';
       delivery_slot_status: 'open' | 'closed';
+      expense_category: 'packaging' | 'labour' | 'delivery' | 'gateway_fees' | 'other';
       goods_receipt_status: 'draft' | 'posted' | 'cancelled';
       inventory_movement_type:
         | 'receipt'
@@ -3618,6 +3829,16 @@ export type Database = {
         | 'sale';
       job_run_status: 'running' | 'succeeded' | 'failed';
       land_area_unit: 'acre' | 'hectare';
+      notification_channel: 'push' | 'sms';
+      notification_event:
+        | 'order_confirmed'
+        | 'out_for_delivery'
+        | 'delivered'
+        | 'delivery_failed'
+        | 'order_cancelled'
+        | 'refund_processed'
+        | 'payment_failed';
+      notification_status: 'pending' | 'processing' | 'sent' | 'failed' | 'skipped';
       operations_exception_status: 'open' | 'resolved';
       operations_exception_type:
         'supply_shortfall' | 'reservations_returned_to_pool' | 'over_receipt';
@@ -3802,6 +4023,7 @@ export const Constants = {
       ],
       delivery_otp_status: ['active', 'used', 'expired', 'locked', 'revoked'],
       delivery_slot_status: ['open', 'closed'],
+      expense_category: ['packaging', 'labour', 'delivery', 'gateway_fees', 'other'],
       goods_receipt_status: ['draft', 'posted', 'cancelled'],
       inventory_movement_type: [
         'receipt',
@@ -3815,6 +4037,17 @@ export const Constants = {
       ],
       job_run_status: ['running', 'succeeded', 'failed'],
       land_area_unit: ['acre', 'hectare'],
+      notification_channel: ['push', 'sms'],
+      notification_event: [
+        'order_confirmed',
+        'out_for_delivery',
+        'delivered',
+        'delivery_failed',
+        'order_cancelled',
+        'refund_processed',
+        'payment_failed',
+      ],
+      notification_status: ['pending', 'processing', 'sent', 'failed', 'skipped'],
       operations_exception_status: ['open', 'resolved'],
       operations_exception_type: [
         'supply_shortfall',
