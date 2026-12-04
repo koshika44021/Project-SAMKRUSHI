@@ -1,0 +1,65 @@
+name: Mobile release
+
+# Manual EAS builds and Play submission (ADR-0017 §7, ADR-0009; docs/release/play-store.md).
+# Switched off until the repository variable MOBILE_RELEASE_ENABLED is "true".
+# Store identifiers, the Supabase URL/key, the website URL and google-services.json
+# come from EAS environment variables (eas.json "environment"); EXPO_TOKEN from the
+# GitHub environment. Production builds fail by design without an approved
+# ANDROID_APPLICATION_ID (app.config.ts).
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [preview, production]
+        default: preview
+      platform:
+        description: Platform (iOS follows Android, docs/release/ios-release-plan.md)
+        type: choice
+        options: [android, ios]
+        default: android
+      submit:
+        description: Submit a production Android build to the Play internal track
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: EAS ${{ inputs.profile }} build (${{ inputs.platform }})
+    if: vars.MOBILE_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: ${{ inputs.profile == 'production' && 'production' || 'staging' }}
+    concurrency:
+      group: mobile-release-${{ inputs.profile }}-${{ inputs.platform }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      PROFILE: ${{ inputs.profile }}
+      PLATFORM: ${{ inputs.platform }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Build
+        run: eas build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive
+      - name: Submit to the Play internal track (draft)
+        if: inputs.submit && inputs.profile == 'production' && inputs.platform == 'android'
+        run: eas submit --platform android --profile production --latest --non-interactive

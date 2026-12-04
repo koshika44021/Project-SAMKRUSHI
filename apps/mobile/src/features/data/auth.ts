@@ -2,6 +2,7 @@ import { otpVerifySchema, phoneSignInSchema } from '@samkrushi/shared';
 import type { Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { revokePushToken } from '@/features/notifications/push-token';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -30,6 +31,9 @@ export async function verifyOtp(input: unknown): Promise<Session> {
 }
 
 export async function signOut(): Promise<void> {
+  // Stop order updates to this device before the session goes away (ADR-0017).
+  const { data } = await supabase().auth.getSession();
+  if (data.session) await revokePushToken(data.session.access_token, 'logout');
   await supabase().auth.signOut();
 }
 
