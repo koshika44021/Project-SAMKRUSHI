@@ -436,3 +436,91 @@ export async function deliveryCode(orderId: string): Promise<string> {
     throw new Error(`get-delivery-otp ${response.status}: ${JSON.stringify(json.error)}`);
   return json.data.code;
 }
+
+async function staffClient(email: string, password: string) {
+  const client = createClient(url, publishable, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  ok(await client.auth.signInWithPassword({ email, password }));
+  return client;
+}
+
+/**
+ * Takes a paid order to delivered through the real RPCs (Phase 9 reports):
+ * operations start picking, pack every item and assign the rider; the rider
+ * starts the delivery and confirms it with the customer's code.
+ */
+export async function deliverOrder(
+  orderId: string,
+  opsEmail: string,
+  riderEmail: string,
+  password: string,
+): Promise<void> {
+  const ops = await staffClient(opsEmail, password);
+  const rider = await staffClient(riderEmail, password);
+  const version = async () =>
+    (await admin.from('orders').select('version').eq('id', orderId).single()).data?.version ?? 0;
+  ok(
+    await ops.rpc('admin_start_picking', {
+      p_order_id: orderId,
+      p_expected_version: await version(),
+    }),
+  );
+  const { data: items } = await admin
+    .from('order_items')
+    .select('id, quantity')
+    .eq('order_id', orderId);
+  ok(
+    await ops.rpc('admin_pack_order', {
+      p_order_id: orderId,
+      p_lines: (items ?? []).map((i) => ({ orderItemId: i.id, packedQuantity: i.quantity })),
+      p_expected_version: await version(),
+    }),
+  );
+  const riderId = (await rider.auth.getUser()).data.user?.id ?? '';
+  ok(await ops.rpc('admin_assign_delivery', { p_order_id: orderId, p_rider_user_id: riderId }));
+  const { data: assignment } = await admin
+    .from('delivery_assignments')
+    .select('id')
+    .eq('order_id', orderId)
+    .eq('rider_user_id', riderId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+  const assignmentId = assignment?.id ?? '';
+  ok(await rider.rpc('rider_mark_out_for_delivery', { p_assignment_id: assignmentId }));
+  ok(
+    await rider.rpc('rider_confirm_delivery', {
+      p_assignment_id: assignmentId,
+      p_code: await deliveryCode(orderId),
+    }),
+  );
+  await waitForOrder(orderId, (o) => o.status === 'delivered');
+}
+
+/** A failed notification for an order (System health alert); returns its id. */
+export async function failedNotification(orderId: string, label: string): Promise<string> {
+  const { data: order } = await admin.from('orders').select('user_id').eq('id', orderId).single();
+  const { data } = ok(
+    await admin
+      .from('notification_outbox')
+      .insert({
+        event_type: 'order_confirmed',
+        channel: 'sms',
+        user_id: order?.user_id ?? '',
+        order_id: orderId,
+        dedupe_key: `e2e:${label}:${randomUUID()}`,
+        status: 'failed',
+        attempt_count: 5,
+        last_error: 'E2E provider error',
+      })
+      .select('id')
+      .single(),
+  );
+  return data?.id ?? '';
+}
+
+/** Clears the test alert again (the outbox is never deleted from). */
+export async function skipNotification(id: string): Promise<void> {
+  ok(await admin.from('notification_outbox').update({ status: 'skipped' }).eq('id', id));
+}
