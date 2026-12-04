@@ -1,10 +1,16 @@
 import {
+  CANCELLATION_REASON_LABELS,
+  type CancellationReasonCode,
   formatBusinessDate,
   formatInr,
   ORDER_STATUS_LABELS,
   type OrderStatus,
   PAYMENT_STATUS_LABELS,
   type PaymentStatus,
+  SUPPORT_STAFF_STATUS_LABELS,
+  SUPPORT_TOPIC_LABELS,
+  type SupportTicketStatus,
+  type SupportTopic,
 } from '@samkrushi/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -19,7 +25,12 @@ import {
 } from '@/components/ui/primitives';
 import { can, requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { CancelOrderButton, RefundButton, RetryRefundButton } from '../../_payments/buttons';
+import {
+  CancelOrderButton,
+  DecideCancellationButtons,
+  RefundButton,
+  RetryRefundButton,
+} from '../../_payments/buttons';
 import {
   OrderStatusBadge,
   PaymentExceptionBadge,
@@ -49,19 +60,34 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (!order) notFound();
 
   const payments = can(session, 'managePayments');
-  const [{ data: assignments }, { data: packing }] = await Promise.all([
-    supabase
-      .from('delivery_assignments')
-      .select(
-        'id, status, rider_user_id, cod_due_paise, cod_collected_paise, failed_reason, assigned_at, delivered_at',
-      )
-      .eq('order_id', id)
-      .order('assigned_at'),
-    supabase
-      .from('order_packing_lines')
-      .select('order_item_id, packed_quantity, shortfall_paise')
-      .eq('order_id', id),
-  ]);
+  const [{ data: assignments }, { data: packing }, { data: cancellationRequests }, tickets] =
+    await Promise.all([
+      supabase
+        .from('delivery_assignments')
+        .select(
+          'id, status, rider_user_id, cod_due_paise, cod_collected_paise, failed_reason, assigned_at, delivered_at',
+        )
+        .eq('order_id', id)
+        .order('assigned_at'),
+      supabase
+        .from('order_packing_lines')
+        .select('order_item_id, packed_quantity, shortfall_paise')
+        .eq('order_id', id),
+      supabase
+        .from('order_cancellation_requests')
+        .select(
+          'id, version, status, reason_code, reason_text, decision_note, created_at, decided_at',
+        )
+        .eq('order_id', id)
+        .order('created_at', { ascending: false }),
+      can(session, 'workSupport')
+        ? supabase
+            .from('support_tickets')
+            .select('id, ticket_number, topic, status, created_at')
+            .eq('order_id', id)
+            .order('created_at')
+        : null,
+    ]);
   const [items, history, payment, events, refunds, exceptions, sessions] = await Promise.all([
     supabase
       .from('order_items')
@@ -127,7 +153,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         .filter((r) => !['failed', 'cancelled'].includes(r.status))
         .reduce((s, r) => s + r.amount_paise, 0)
     : 0;
-  const cancellable = ['pending_payment', 'confirmed'].includes(order.status);
+  // Mirrors order.cancellation_policy staffCancellableStatuses (decision 42); the RPC re-checks.
+  const cancellable = ['pending_payment', 'confirmed', 'processing', 'packed'].includes(
+    order.status,
+  );
+  const openRequest = (cancellationRequests ?? []).find((r) => r.status === 'requested');
+  const lastRequest = (cancellationRequests ?? [])[0];
 
   return (
     <>
@@ -163,6 +194,57 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <div className="mb-4">
           <Alert tone="warning" title="Cancelled">
             {order.cancellation_reason} · {formatDateTimeIst(order.cancelled_at)}
+          </Alert>
+        </div>
+      ) : null}
+      {lastRequest ? (
+        <div className="mb-4" data-testid="cancellation-request">
+          <Alert
+            tone={openRequest ? 'warning' : 'info'}
+            title={
+              openRequest
+                ? 'The customer asked to cancel this order'
+                : `Customer cancellation request ${lastRequest.status}`
+            }
+          >
+            <p>
+              {CANCELLATION_REASON_LABELS[lastRequest.reason_code as CancellationReasonCode]}
+              {lastRequest.reason_text ? `: ${lastRequest.reason_text}` : ''} ·{' '}
+              {formatDateTimeIst(lastRequest.created_at)}
+            </p>
+            {lastRequest.decision_note ? (
+              <p className="mt-1">Decision note: {lastRequest.decision_note}</p>
+            ) : null}
+            {openRequest && can(session, 'manageOrders') ? (
+              <div className="mt-3">
+                <DecideCancellationButtons
+                  cancellationId={openRequest.id}
+                  version={openRequest.version}
+                  orderId={order.id}
+                  paid={
+                    order.payment_status === 'captured' ||
+                    order.payment_status === 'partially_refunded'
+                  }
+                />
+              </div>
+            ) : null}
+          </Alert>
+        </div>
+      ) : null}
+      {tickets?.data?.length ? (
+        <div className="mb-4">
+          <Alert tone="info" title="Support tickets">
+            <ul className="space-y-1">
+              {tickets.data.map((t) => (
+                <li key={t.id}>
+                  <a className="text-brand-700 hover:underline" href={`/support?ticket=${t.id}`}>
+                    {t.ticket_number}
+                  </a>{' '}
+                  · {SUPPORT_TOPIC_LABELS[t.topic as SupportTopic]} ·{' '}
+                  {SUPPORT_STAFF_STATUS_LABELS[t.status as SupportTicketStatus]}
+                </li>
+              ))}
+            </ul>
           </Alert>
         </div>
       ) : null}

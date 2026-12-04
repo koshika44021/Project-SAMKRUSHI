@@ -307,6 +307,124 @@ export async function receiveStock(
   );
 }
 
+/** A customer Edge Function call as the fixture customer (Phase 8: cancel-order, tickets). */
+export async function customerCall(name: string, body: unknown): Promise<Record<string, unknown>> {
+  const c = await signedInCustomer();
+  return call(name, c.token, body);
+}
+
+/** Operations start picking (so a customer cancellation becomes a request). */
+export async function startPicking(
+  orderId: string,
+  opsEmail: string,
+  password: string,
+): Promise<void> {
+  const opsClient = createClient(url, publishable, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  ok(await opsClient.auth.signInWithPassword({ email: opsEmail, password }));
+  const { data } = await admin.from('orders').select('version').eq('id', orderId).single();
+  ok(
+    await opsClient.rpc('admin_start_picking', {
+      p_order_id: orderId,
+      p_expected_version: data?.version,
+    }),
+  );
+}
+
+/** Random password that meets the Auth policy (lower, upper, digit); never used to sign in. */
+const throwawayPassword = () => `Aa1-${randomUUID()}`;
+
+/**
+ * A fresh DEV rider (closed COD days stay closed, so each run needs its own)
+ * with a delivered COD assignment today, as rider_confirm_delivery records it.
+ */
+export async function codDeliveryForNewRider(
+  orderId: string,
+  label: string,
+  collectedPaise: number,
+): Promise<string> {
+  const name = `E2E Cash Rider ${label}`;
+  const created = ok(
+    await admin.auth.admin.createUser({
+      email: `cash-rider-${label}-${randomUUID().slice(0, 8)}@e2e.samkrushi.invalid`,
+      password: throwawayPassword(),
+      email_confirm: true,
+    }),
+  );
+  const riderId = created.data.user?.id ?? '';
+  ok(
+    await admin
+      .from('staff_profiles')
+      .insert({ user_id: riderId, full_name: name, is_active: true }),
+  );
+  ok(await admin.from('user_roles').insert({ user_id: riderId, role: 'rider' }));
+  const now = new Date().toISOString();
+  ok(
+    await admin.from('delivery_assignments').insert({
+      order_id: orderId,
+      rider_user_id: riderId,
+      status: 'delivered',
+      cod_due_paise: collectedPaise,
+      cod_collected_paise: collectedPaise,
+      delivered_at: now,
+      proof_type: 'otp',
+      closed_at: now,
+    }),
+  );
+  return name;
+}
+
+/** A disposable customer with an open account deletion request (decision 46). */
+export async function deletionRequestForNewCustomer(
+  label: string,
+): Promise<{ userId: string; name: string }> {
+  const name = `E2E Leaving ${label}`;
+  const created = ok(
+    await admin.auth.admin.createUser({
+      email: `leaving-${label}-${randomUUID().slice(0, 8)}@e2e.samkrushi.invalid`,
+      password: throwawayPassword(),
+      email_confirm: true,
+    }),
+  );
+  const userId = created.data.user?.id ?? '';
+  ok(await admin.from('user_roles').insert({ user_id: userId, role: 'customer' }));
+  ok(await admin.from('profiles').upsert({ id: userId, full_name: name }));
+  ok(await admin.from('account_deletion_requests').insert({ user_id: userId, reason_text: 'E2E' }));
+  return { userId, name };
+}
+
+export async function deletionState(userId: string) {
+  const [{ data: request }, { data: profile }] = await Promise.all([
+    admin
+      .from('account_deletion_requests')
+      .select('status')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single(),
+    admin.from('profiles').select('full_name, anonymised_at').eq('id', userId).single(),
+  ]);
+  return {
+    status: request?.status,
+    name: profile?.full_name,
+    anonymised: Boolean(profile?.anonymised_at),
+  };
+}
+
+/** Withdraws open deletion requests of a test phone after the public-page test. */
+export async function withdrawDeletionRequests(phone: string): Promise<void> {
+  const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  const userId = list?.users.find((u) => u.phone === phone.replace('+', ''))?.id;
+  if (userId) {
+    await admin
+      .from('account_deletion_requests')
+      .update({ status: 'withdrawn' })
+      .eq('user_id', userId)
+      .eq('status', 'requested');
+  }
+}
+
 /** What the customer sees in the app (get-delivery-otp). */
 export async function deliveryCode(orderId: string): Promise<string> {
   const c = await signedInCustomer();

@@ -13,10 +13,14 @@ export function NavLinks({
   horizontal?: boolean;
 }) {
   const pathname = usePathname();
+  // Only the most specific match is active (e.g. /orders vs /orders/cancellations).
+  const activeHref = items
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
     <ul className={cx(horizontal ? 'flex gap-1 overflow-x-auto px-3 py-2' : 'space-y-0.5 px-3')}>
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = item.href === activeHref;
         return (
           <li key={item.href}>
             <Link

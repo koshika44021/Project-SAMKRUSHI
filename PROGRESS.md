@@ -132,8 +132,9 @@ Scope: master §4.5, §10 Phase 7, §13.6; WEB_ADMIN §13–§14; ARCH §5.3, §
   - pgTAP `013` (115; suite 1487). Shared `support.ts`, `image-metadata.ts` (+ tests), checkout cancellation schemas.
   - Edge Functions `cancel-order`, `create-support-ticket`, `add-support-message`, `create-upload-url`, `request-account-deletion`.
   - Integration `support.test.ts` (7; suite 61).
+- **admin-web done and committed (2026-12-04):** `/orders/cancellations` + approve/reject panel on order detail, `/support` inbox (design 17: reply / internal note, status, assignee, 60 s attachment URLs), `/account-deletions` (anonymise → remove photos → Auth soft delete → complete; "Finish" retries), `/cod` (deposits, close day with variance reason), public `/delete-account` (phone OTP; `force-dynamic` so the CSP nonce reaches its scripts), nav highlights the longest match. E2E `support.spec.ts` (+ `support` user); **admin E2E 53/53**. Session resumed in GitHub Copilot after Cursor ran out of budget right after `pnpm build`.
 
-Next: admin-web (support inbox design 17, cancellation approvals on orders, deletion requests with Auth soft delete, COD page, public `/delete-account`), mobile (cancel sheet design 29, Help & support design 23, tickets with photos via expo-image-picker → new dev APK, delete account), E2E/Maestro, docs (`docs/api-contracts/support.md`, runbook).
+Next: mobile (cancel sheet design 29, Help & support design 23, tickets with photos via expo-image-picker → new dev APK, delete account), Maestro, docs (`docs/api-contracts/support.md`, runbook).
 
 Known follow-ups, deliberately deferred and tracked:
 

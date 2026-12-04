@@ -96,7 +96,15 @@ setup('recreate e2e accounts', async () => {
   });
 });
 
-for (const key of ['super', 'ops', 'finance', 'viewer', 'dispatch', 'rider'] as UserKey[]) {
+for (const key of [
+  'super',
+  'ops',
+  'finance',
+  'viewer',
+  'dispatch',
+  'rider',
+  'support',
+] as UserKey[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
     await signIn(page, USERS[key].email);
     if (key === 'rider') {

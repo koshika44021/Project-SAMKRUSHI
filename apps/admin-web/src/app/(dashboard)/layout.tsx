@@ -48,11 +48,23 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     },
     { href: '/orders', label: 'Orders', visible: capabilities.viewOrders(session.roles) },
     {
+      href: '/orders/cancellations',
+      label: 'Cancellation requests',
+      visible: capabilities.viewOrders(session.roles),
+    },
+    {
       href: '/picking',
       label: 'Picking & packing',
       visible: capabilities.viewPicking(session.roles),
     },
     { href: '/dispatch', label: 'Dispatch', visible: capabilities.viewDispatch(session.roles) },
+    { href: '/cod', label: 'COD cash', visible: capabilities.viewCod(session.roles) },
+    { href: '/support', label: 'Support', visible: capabilities.workSupport(session.roles) },
+    {
+      href: '/account-deletions',
+      label: 'Account deletions',
+      visible: capabilities.workSupport(session.roles),
+    },
     {
       href: '/payment-exceptions',
       label: 'Payment exceptions',
