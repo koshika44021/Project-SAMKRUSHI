@@ -12,7 +12,7 @@ import { type NextRequest, NextResponse } from 'next/server';
  * /pay/[token] is the PUBLIC hosted payment page (ADR-0008): its CSP also
  * allows Razorpay Standard Checkout (script, iframe, API) and nothing else.
  */
-const PUBLIC_PATHS = ['/login', '/pay'];
+const PUBLIC_PATHS = ['/login', '/pay', '/delete-account'];
 const RAZORPAY = ['https://checkout.razorpay.com', 'https://api.razorpay.com'];
 
 function buildCsp(nonce: string, supabaseUrl: string, isHttps: boolean, payPage: boolean): string {

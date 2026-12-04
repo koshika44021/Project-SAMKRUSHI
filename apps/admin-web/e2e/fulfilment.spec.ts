@@ -37,9 +37,8 @@ test.describe('operations: picking & packing', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel(/ordered 2/).fill('1');
     await dialog.getByRole('button', { name: 'Confirm packed' }).click();
-    await expect(
-      page.getByText(/Order packed\. Stock updated\. Missing items worth/),
-    ).toBeVisible();
+    // A packed order leaves the pick list (its notice goes with the card), so check the outcome.
+    await expect(card).toHaveCount(0);
     expect(
       (await waitForOrder(order.orderId, (o) => o.payment_status === 'partially_refunded')).status,
     ).toBe('packed');

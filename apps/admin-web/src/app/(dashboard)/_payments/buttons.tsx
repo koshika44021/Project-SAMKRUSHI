@@ -7,6 +7,7 @@ import { ConfirmDialog, SubmitButton } from '@/components/ui/client';
 import { Alert, buttonClass, Field, inputClass } from '@/components/ui/primitives';
 import {
   cancelOrder,
+  decideCancellationRequest,
   requestRefund,
   resolvePaymentException,
   retryRefund,
@@ -93,6 +94,111 @@ export function CancelOrderButton({
       </ConfirmDialog>
       {notice ? (
         <p className="mt-2 text-sm text-emerald-700" data-testid="order-notice">
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function DecideCancellationButtons({
+  cancellationId,
+  version,
+  orderId,
+  paid,
+}: {
+  cancellationId: string;
+  version: number;
+  orderId: string;
+  paid: boolean;
+}) {
+  const { pending, error, notice, run } = useRunner();
+  const [note, setNote] = useState('');
+  return (
+    <div className="flex flex-wrap items-start gap-2">
+      <ConfirmDialog
+        triggerLabel="Approve cancellation"
+        title="Approve the customer's cancellation"
+      >
+        {(close) => (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              run(
+                () =>
+                  decideCancellationRequest(
+                    { cancellationId, decision: 'approve', note, expectedVersion: version },
+                    orderId,
+                  ),
+                close,
+              );
+            }}
+          >
+            <p className="text-sm text-slate-700">
+              The order is cancelled. Held stock is released and packed stock goes back to its
+              batches; a rider assignment that has not left is closed.{' '}
+              {paid ? 'The paid amount is refunded through Razorpay.' : 'Nothing is charged.'}
+            </p>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            <Field label="Note (optional)" htmlFor={`approve-note-${cancellationId}`}>
+              <input
+                id={`approve-note-${cancellationId}`}
+                className={inputClass}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={buttonClass('secondary')} onClick={close}>
+                Back
+              </button>
+              <SubmitButton pending={pending} variant="danger">
+                Approve and cancel
+              </SubmitButton>
+            </div>
+          </form>
+        )}
+      </ConfirmDialog>
+      <ConfirmDialog triggerLabel="Reject" triggerVariant="secondary" title="Reject the request">
+        {(close) => (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              run(
+                () =>
+                  decideCancellationRequest(
+                    { cancellationId, decision: 'reject', note, expectedVersion: version },
+                    orderId,
+                  ),
+                close,
+              );
+            }}
+          >
+            <p className="text-sm text-slate-700">
+              The order continues. The customer sees your note.
+            </p>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            <Field label="Note for the customer" htmlFor={`reject-note-${cancellationId}`} required>
+              <input
+                id={`reject-note-${cancellationId}`}
+                className={inputClass}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={buttonClass('secondary')} onClick={close}>
+                Back
+              </button>
+              <SubmitButton pending={pending}>Reject request</SubmitButton>
+            </div>
+          </form>
+        )}
+      </ConfirmDialog>
+      {notice ? (
+        <p className="w-full text-sm text-emerald-700" data-testid="cancellation-notice">
           {notice}
         </p>
       ) : null}

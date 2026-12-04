@@ -4,6 +4,7 @@ import {
   CHECKOUT_SETTINGS,
   cancelOrderSchema,
   checkoutSettingUpdateSchema,
+  decideCancellationSchema,
   parseCheckoutSetting,
   refundRequestSchema,
   resolvePaymentExceptionSchema,
@@ -59,6 +60,41 @@ export async function cancelOrder(
     message: refundId
       ? `Order cancelled. ${REFUND_MESSAGES[refundStatus ?? 'requested'] ?? ''}`
       : 'Order cancelled. Stock and slot released.',
+  };
+}
+
+/** Customer cancellation request (decision 42): approve cancels + refunds; reject keeps the order. */
+export async function decideCancellationRequest(
+  input: unknown,
+  orderId: string,
+): Promise<ActionResult<{ refundStatus: string | null }>> {
+  await requireCapability('manageOrders');
+  const parsed = decideCancellationSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('admin_decide_cancellation_request', {
+    p_cancellation_id: parsed.data.cancellationId,
+    p_decision: parsed.data.decision,
+    p_note: parsed.data.note,
+    p_expected_version: parsed.data.expectedVersion,
+    p_request_id: await currentRequestId(),
+  });
+  if (error) return rpcFailure(error, 'note');
+  const refundId = (data as { refundId: string | null }).refundId;
+  let refundStatus: string | null = null;
+  if (refundId) {
+    const submitted = await callCreateRefund({ refundId });
+    refundStatus = submitted.ok ? submitted.data.status : 'requested';
+  }
+  refresh(orderId);
+  revalidatePath('/orders/cancellations');
+  return {
+    ok: true,
+    data: { refundStatus },
+    message:
+      parsed.data.decision === 'reject'
+        ? 'Request rejected. The customer sees your note.'
+        : `Order cancelled. ${refundId ? (REFUND_MESSAGES[refundStatus ?? 'requested'] ?? '') : 'Stock and slot released.'}`,
   };
 }
 

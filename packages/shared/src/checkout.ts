@@ -669,6 +669,30 @@ export const CHECKOUT_SETTINGS = {
       })
       .strict(),
   },
+  'rate_limit.support': {
+    label: 'Support and account rate limits',
+    help: 'Per-customer limits for cancel-order, new tickets, messages, photo uploads and account deletion requests.',
+    schema: z
+      .object({
+        cancelOrder: rateLimit,
+        createTicket: rateLimit,
+        addMessage: rateLimit,
+        uploadUrl: rateLimit,
+        accountDeletion: rateLimit,
+      })
+      .strict(),
+  },
+  'support.attachment_policy': {
+    label: 'Support photos',
+    help: 'Photos per message (0–5), maximum bytes per photo, allowed types (decision 44).',
+    schema: z
+      .object({
+        maxPerMessage: z.int().min(0).max(5),
+        maxBytes: z.int().min(1024).max(10_485_760),
+        contentTypes: z.array(z.enum(['image/jpeg', 'image/png', 'image/webp'])).min(1),
+      })
+      .strict(),
+  },
 } as const;
 export type CheckoutSettingKey = keyof typeof CHECKOUT_SETTINGS;
 export const CHECKOUT_SETTING_KEYS = Object.keys(CHECKOUT_SETTINGS) as CheckoutSettingKey[];
