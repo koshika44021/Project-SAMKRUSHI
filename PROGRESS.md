@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task (tick the box, add a changelog line, refresh "Next actions"). If you stop mid-task, record the exact state under "In progress".
 
-**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-03 · **Current phase:** 7 — Fulfilment, dispatch, rider OTP **done** (2026-12-03, prototype decisions 38–41). Phase 8 (customer orders and support) is next
+**Branch:** `release-m1-2027.1` · **Last updated:** 2026-12-04 · **Current phase:** 8 — Customer orders and support **done** (2026-12-04, prototype decisions 42–49). Phase 9 (production hardening and Android store release) is next
 
 ## Phase status (master spec §10)
 
@@ -16,7 +16,7 @@
 | 5     | Customer browse and cart (mobile)                                                       | Done        | `e394c2f`…final Phase 5 commit   |
 | 6     | Checkout and payments (Razorpay Hosted Checkout first)                                  | Done        | `249c366` … final Phase 6 commit |
 | 7     | Fulfilment, dispatch, rider OTP                                                         | Done        | Phase 7 commit                   |
-| 8     | Customer orders and support                                                             | Not started | —                                |
+| 8     | Customer orders and support                                                             | Done        | `e729647` … Phase 8 commit       |
 | 9     | Production hardening and Android store release                                          | Not started | —                                |
 
 ## Phase 3 checklist
@@ -119,22 +119,23 @@ Scope: master §4.5, §10 Phase 7, §13.6; WEB_ADMIN §13–§14; ARCH §5.3, §
 - [x] 7.8 Tests: integration `fulfilment.test.ts` (4; total 54), admin E2E `fulfilment.spec.ts` (total 45), mobile unit 29, Maestro `07-delivery-code`; `pnpm dev:fulfil` (`scripts/dev-fulfil.mjs`) drives an order to "out for delivery" through the real RPCs.
 - [x] 7.9 Docs: `docs/api-contracts/fulfilment.md`, `docs/runbooks/fulfilment.md` (daily flow, code problems, production checklist, key rotation), e2e README; tracker; commit.
 
+## Phase 8 checklist: customer orders and support
+
+Scope: master §4.6, §10 Phase 8, §13.8; ANDROID §4.16–§4.21; WEB_ADMIN §12, §15–§16; ADR-0016. Prototype decisions 42–49 approved 2026-12-04 (each **needs founder confirmation before production**). Screens follow app designs 23 and 29 and admin design 17.
+
+- [x] 8.1 Razorpay **test mode** locally (git-ignored profiles `supabase/functions/.env.razorpay-test`, `apps/admin-web/.env.razorpay-test`; `pnpm functions:serve:razorpay-test`, `pnpm --filter @samkrushi/admin-web start:razorpay-test`, `pnpm dev:checkout`): capture → confirmed, failed attempt, full refund verified. Webhooks skipped until a hosted environment exists (decision 49); the normal `.env` files stay on the mock. Migration `20261204090000_checkout_prefill.sql` (Razorpay `prefill.contact`).
+- [x] 8.2 Decisions 42–49 + ADR-0016.
+- [x] 8.3 Migrations `20261204090100` (assignment `cancelled`), `20261204090200` (cancellation requests, support tickets/messages/attachments, deletion requests, COD deposits/closures, storage policy, prototype settings), `20261204090300` (cancellation core + customer/staff/approval, support, deletion with OTP step-up + anonymisation, COD). Seed `006_dev_support.sql`; bucket `support-attachments` and test number `+919999900004` in config.toml.
+- [x] 8.4 pgTAP `013` (115; suite 1487). Shared `support.ts`, `image-metadata.ts`, checkout cancellation schemas (+ tests; shared 171).
+- [x] 8.5 Edge Functions `cancel-order`, `create-support-ticket`, `add-support-message`, `create-upload-url`, `request-account-deletion`; integration `support.test.ts` (7; suite 61).
+- [x] 8.6 admin-web: `/orders/cancellations` + decision panel on order detail, `/support` inbox (design 17), `/account-deletions` (anonymise → photos → Auth soft delete → complete, "Finish" retries), `/cod`, public `/delete-account`; E2E `support.spec.ts` (admin E2E 53).
+- [x] 8.7 Mobile: cancel sheet (design 29) + request/rejection cards and "Get help with this order" on the order screen; Help & support (design 23); support chats (list, new chat with topic/order/photos, thread with reply + photos); Delete account (explanation, blockers, OTP step-up, status, withdraw); Account rows "Support chats" and "Delete account". Photos: `expo-image-picker` (system photo picker, no new permissions, `CAMERA` removed) + `expo-image-manipulator` (JPEG re-encode ≤ 1600 px drops EXIF) → **new dev APK** (2026-12-04).
+- [x] 8.8 Tests: mobile unit 32 (cancel sheet 3), Maestro `08-support` (cancel a held order, support chat, chat list, deletion blocked); 06, 07 and 08 pass on the new APK; photo upload checked by hand on the emulator (stored `attached`, verified, JPEG).
+- [x] 8.9 Docs: `docs/api-contracts/support.md`, `docs/runbooks/support.md`, API index, design-system Phase 8 notes, e2e README; tracker; commit.
+
 ## In progress / partially done
 
-**Phase 8 started 2026-12-04** (decisions 42–49, ADR-0016). Done so far:
-
-- Razorpay **test mode** works end to end locally. Profile files (git-ignored): `supabase/functions/.env.razorpay-test` and `apps/admin-web/.env.razorpay-test`. Commands: `pnpm functions:serve:razorpay-test`, `pnpm --filter @samkrushi/admin-web start:razorpay-test`, `pnpm dev:checkout`. Verified: capture → confirmed, failed attempt recorded, full refund accepted. Webhooks skipped (decision 49). The normal `.env` files stay on the mock for the automated suites.
-- Migration `20261204090000_checkout_prefill.sql` (Razorpay `prefill.contact`), pgTAP 011 +1.
-- Decisions 42–49, ADR-0016.
-- **Backend done and committed:**
-  - Migrations `20261204090100` (assignment `cancelled`), `20261204090200` (schema: cancellation requests, support tickets/messages/attachments, deletion requests, COD deposits/closures, storage policy, prototype settings) and `20261204090300` (RPCs: cancellation core + customer/staff/approval, support, deletion with OTP step-up + anonymisation, COD).
-  - Seed `006_dev_support.sql` (`rate_limit.support`); bucket `support-attachments` and test number `+919999900004` in config.toml.
-  - pgTAP `013` (115; suite 1487). Shared `support.ts`, `image-metadata.ts` (+ tests), checkout cancellation schemas.
-  - Edge Functions `cancel-order`, `create-support-ticket`, `add-support-message`, `create-upload-url`, `request-account-deletion`.
-  - Integration `support.test.ts` (7; suite 61).
-- **admin-web done and committed (2026-12-04):** `/orders/cancellations` + approve/reject panel on order detail, `/support` inbox (design 17: reply / internal note, status, assignee, 60 s attachment URLs), `/account-deletions` (anonymise → remove photos → Auth soft delete → complete; "Finish" retries), `/cod` (deposits, close day with variance reason), public `/delete-account` (phone OTP; `force-dynamic` so the CSP nonce reaches its scripts), nav highlights the longest match. E2E `support.spec.ts` (+ `support` user); **admin E2E 53/53**. Session resumed in GitHub Copilot after Cursor ran out of budget right after `pnpm build`.
-
-Next: mobile (cancel sheet design 29, Help & support design 23, tickets with photos via expo-image-picker → new dev APK, delete account), Maestro, docs (`docs/api-contracts/support.md`, runbook).
+Nothing in progress. Phase 8 is complete.
 
 Known follow-ups, deliberately deferred and tracked:
 
@@ -143,21 +144,24 @@ Known follow-ups, deliberately deferred and tracked:
 
 - The local gateway adds `Access-Control-Allow-Origin: *` to functions. Verify CORS on the hosted project.
 - Supabase-js `.select('*')` on `farmer_profiles` / `supply_confirmations` / `goods_receipt_lines` fails by design (column grants hide private keys). Always list columns.
-- Local phone sign-in: test numbers `+919999900001`–`03`, code `123456` (config.toml). Other numbers fail (placeholder SMS provider, nothing sent).
+- Local phone sign-in: test numbers `+919999900001`–`04`, code `123456` (config.toml). Other numbers fail (placeholder SMS provider, nothing sent). `04` is used by the public `/delete-account` E2E test.
 - Tests: `SEED-VEG-02` is reserved for inventory tests (posted stock counts for every date). Inventory tests assert relative ATP and recall their batch at the end.
 - `db lint` reports one `warning extra`: the unused `p_zone_id` in `private.product_availability_core`. It has been unused since Phase 1 on purpose; zone validation comes in Phase 5.
 - Scheduling of `sweep-orphan-objects` on the hosted project (pg_cron + pg_net, with `CRON_SECRET`) is a deploy step (see `docs/runbooks/storage.md`).
 
 ## Next actions
 
-1. **Phase 8 (customer orders and support) is next** (master §10): order history/detail polish, customer cancellation requests (ADR-0014 policy settings exist), support tickets (business-decisions "Blocks Phase 8": ticket scope, topics, attachments, SLAs are OPEN; ask the user before building), refund `cancelled` label. Check for a UI checkpoint first (designs exist for orders/support in `docs/ui/mockups/` and `docs/ui/admin-mockups/`).
-2. **Production confirmations still open:** Phase 6 decisions 27–37 (checklist `docs/runbooks/payments.md`) and Phase 7 decisions 38–41: code length/attempts/expiry, rider sign-in method, consume at pack, short-pack refund rule, failed-delivery handling (checklist `docs/runbooks/fulfilment.md`). Production needs the Vault secret `samkrushi_delivery_otp_key` and `rate_limit.delivery`.
-3. Founder decisions still open: store/support contacts (DEV placeholders), substitution options, cancelled-refund label.
-4. Running everything locally: `docs/runbooks/payments.md` › Local development, `docs/runbooks/fulfilment.md` › Local development and `apps/mobile/e2e/README.md`. No new native modules in Phase 7 (the Phase 6 dev APK still works).
+1. **Phase 9 (production hardening and Android store release) is next** (master §10). Ask the user first about the business-decisions "Blocks Phase 9" items: notifications (events, templates, provider), legal and policy content, regulatory launch gates, finance/reporting definitions, production rate limits, and sign-off on the ADMIN_DASHBOARD §16 defaults.
+2. **Production confirmations still open:** Phase 6 decisions 27–37 (checklist `docs/runbooks/payments.md`), Phase 7 decisions 38–41 (checklist `docs/runbooks/fulfilment.md`) and Phase 8 decisions 42–48 (checklist `docs/runbooks/support.md`). Production needs the Vault secret `samkrushi_delivery_otp_key`, `rate_limit.delivery`, `rate_limit.support`, the `support-attachments` bucket and real `support.contacts`.
+3. **Razorpay webhooks** (decision 49): configure the webhook URL and secret on the Razorpay dashboard once a hosted environment exists. The handler (`razorpay-webhook`) is already in place and exercised by the mock.
+4. Founder decisions still open: store/support contacts (DEV placeholders), substitution options.
+5. Running everything locally: `docs/runbooks/payments.md`, `docs/runbooks/fulfilment.md` and `docs/runbooks/support.md` › Local development, and `apps/mobile/e2e/README.md`. **Phase 8 added native modules:** rebuild the dev APK (recipe below) on any machine that still has the Phase 6/7 build.
 
 ## Environment notes (Windows dev machine)
 
 - **Start Docker Desktop first:** `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`. Then `pnpm db:start`.
+- **`supabase functions serve` restarts by itself (~40 s outage).** NTFS last-access updates are enabled on this machine (`fsutil behavior query disablelastaccess` → 2). The first read of a file in `supabase/functions` or `packages/shared/src` each hour (by the runtime, Metro, tsc, jest…) is reported as `File change detected … (WRITE)` and the CLI recreates the edge runtime. Requests during that window get 502/500 and suites fail at random. Workarounds: run the serve in a terminal you can see; before a long suite, read those folders once (`Get-ChildItem supabase\functions, packages\shared\src -Recurse -File | % { [IO.File]::ReadAllBytes($_.FullName) | Out-Null }`), wait for the one restart, then run. Permanent fix (admin, system-wide, the user's call): `fsutil behavior set disablelastaccess 3`.
+- **Corporate TLS proxy and Node tools** (`expo install`, prebuild): set `NODE_OPTIONS=--use-system-ca` so Node trusts the Windows certificate store.
 - **Shell env helper:** `. /c/Users/c9c4hp/.samkrushi-env.sh`. The shell's `~` is the network drive `Y:` (slow), so keep scratch files under `C:/Users/c9c4hp/skgen`. `/tmp` gets cleaned.
 - Shell PATH helpers (Git Bash):
   ```bash
@@ -194,17 +198,25 @@ pnpm test:integration
 pnpm turbo run test:e2e --filter=@samkrushi/admin-web
 ```
 
-Last full verification (2026-11-24):
+Last full verification (2026-12-04, Phase 8):
 
-- `pnpm check` + build: 12/12 tasks
-- pgTAP: **691**
-- unit: **101** shared + 3 admin-web + 2 mobile
-- integration: **12**
-- Playwright E2E: **24**
-- advisors: clean
+- `pnpm check`: 11/11 tasks
+- pgTAP: **1487**
+- unit: **171** shared + 3 admin-web + 32 mobile
+- integration: **61**
+- Playwright E2E: **53**
+- Maestro: 06, 07, 08 on the Phase 8 dev APK
 
 ## Changelog
 
+- **2026-12-04:** Phase 8 done (cancellation, support, account deletion, COD cash; prototype decisions 42–49, ADR-0016).
+  - **Backend** (`e729647`): migrations `20261204090000`–`090300`, seed `006`, five Edge Functions, Razorpay test-mode profiles.
+  - **Admin** (`0d33ca3`): cancellation approvals, support inbox, account deletions, COD cash, public `/delete-account`.
+  - **Mobile:** cancel sheet, Help & support, support chats with photos, Delete account; `expo-image-picker` + `expo-image-manipulator` (new dev APK).
+  - **Docs:** `docs/api-contracts/support.md`, `docs/runbooks/support.md`, design-system Phase 8 notes, e2e README.
+  - **Checks:** workspace 11/11 (shared 171, admin-web 3, mobile 32), pgTAP 1487, integration 61, admin E2E 53, Maestro 06 + 07 + 08 on the new APK, photo upload by hand.
+  - **Fixes found while finishing:** `/delete-account` was prerendered static, so the nonce CSP blocked its scripts (now `force-dynamic`); E2E fixtures used passwords that fail the Auth policy; three E2E checks asserted success notices that unmount when the page refreshes (they now assert the recorded outcome).
+  - Resumed in GitHub Copilot after the Cursor session ran out of budget right after building admin-web.
 - **2026-11-23:** Phase 0 inspection and plan. Phase 1 foundation. Specs amended to v1.1 with ADRs 0001–0009. Phase 2 DB: 8 migrations, 592 pgTAP tests, hardened after an independent review (ADR-0011). Founder answers recorded (ADR-0010, refund labels, allocation order).
 - **2026-11-24:** Long paths enabled by the user. Started Phase 3: added `AGENTS.md` and `PROGRESS.md`.
 - **2026-11-24:** 3.2–3.3. Migrations `20261124090000_admin_context_and_farmers.sql` and `20261124090100_admin_supply_staff_reads.sql`:

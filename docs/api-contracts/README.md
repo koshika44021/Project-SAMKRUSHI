@@ -30,4 +30,4 @@ Source: `packages/shared/src/api.ts`, `money.ts`, `quantity.ts`, `time.ts`.
 | Customer browse: app config, serviceability, slots, catalog search, addresses, profile | 5     | [customer-browse.md](customer-browse.md)              |
 | Checkout, orders, payments, refunds, jobs, hosted payment page                         | 6     | [checkout.md](checkout.md)                            |
 | Picking, packing, dispatch, rider actions, delivery code                               | 7     | [fulfilment.md](fulfilment.md)                        |
-| Remaining customer operations (master §7 table)                                        | 8     | added per phase                                       |
+| Customer cancellation, support tickets and photos, account deletion, COD cash          | 8     | [support.md](support.md)                              |

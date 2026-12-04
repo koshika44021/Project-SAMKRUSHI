@@ -70,6 +70,9 @@ export function useCustomerCacheGuard(): void {
       if (lastUser.current !== undefined && lastUser.current !== userId) {
         void queryClient.resetQueries({ queryKey: ['profile'] });
         void queryClient.resetQueries({ queryKey: ['addresses'] });
+        void queryClient.resetQueries({ queryKey: ['support-tickets'] });
+        void queryClient.resetQueries({ queryKey: ['support-ticket'] });
+        void queryClient.resetQueries({ queryKey: ['account-deletion'] });
       }
       lastUser.current = userId;
     });

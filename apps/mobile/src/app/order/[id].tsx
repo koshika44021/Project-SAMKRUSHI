@@ -1,15 +1,33 @@
-import { TIMELINE_LABELS, REFUND_STATUS_LABELS, ORDER_STATUS_LABELS } from '@samkrushi/shared';
+import {
+  CANCELLATION_REASON_LABELS,
+  ORDER_STATUS_LABELS,
+  REFUND_STATUS_LABELS,
+  TIMELINE_LABELS,
+} from '@samkrushi/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CircleHelp, HelpCircle, ShieldAlert } from 'lucide-react-native';
+import {
+  ChevronRight,
+  CircleHelp,
+  HelpCircle,
+  Hourglass,
+  Info,
+  ShieldAlert,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StateView } from '@/components/blocks';
+import { CancelOrderSheet } from '@/components/cancel-order-sheet';
 import { DeliveryCodeCard } from '@/components/delivery-code-card';
 import { AppBar, Button, Card, Icon, RoundButton, T } from '@/components/ui';
-import { openHostedCheckout, resumePayment, useOrderStatus } from '@/features/data/checkout';
+import {
+  openHostedCheckout,
+  resumePayment,
+  useInvalidateOrders,
+  useOrderStatus,
+} from '@/features/data/checkout';
 import { useAppConfig } from '@/features/data/queries';
 import { ApiClientError } from '@/lib/api';
 import { dateTimeIst, dayLabel, rupees, slotLong, timeIst } from '@/lib/format';
@@ -17,17 +35,19 @@ import { isPhoto, productImageUrl } from '@/lib/images';
 import { colors, gradients, radius } from '@/theme/tokens';
 
 /**
- * Order status (ANDROID §4.17, design 19). Everything comes from
- * get-order-status: the server-derived timeline (incl. cancelled and refund
- * states), totals and cancellation eligibility. The delivery code arrives in
- * Phase 7 and customer cancellation requests in Phase 8.
+ * Order status (ANDROID §4.17–§4.18, designs 19 and 29). Everything comes
+ * from get-order-status: the server-derived timeline (incl. cancelled and
+ * refund states), totals, the delivery code (Phase 7), cancellation
+ * eligibility and the latest cancellation request (Phase 8).
  */
 export default function OrderScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useOrderStatus(id ?? null, true);
   const config = useAppConfig();
+  const invalidate = useInvalidateOrders();
   const [paying, setPaying] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const order = query.data;
   const today = config.data?.serverBusinessDate ?? null;
 
@@ -284,19 +304,69 @@ export default function OrderScreen() {
           </Card>
         ) : null}
 
+        {order.cancellationRequest?.status === 'requested' ? (
+          <Card style={styles.notice} testID="cancellation-requested">
+            <Icon as={Hourglass} size={20} color={colors.deep} />
+            <View style={{ flex: 1 }}>
+              <T size={15} weight="semibold">
+                Cancellation requested
+              </T>
+              <T size={13} color={colors.ink2}>
+                {CANCELLATION_REASON_LABELS[order.cancellationRequest.reasonCode]} · Our team will
+                confirm shortly.
+              </T>
+            </View>
+          </Card>
+        ) : order.cancellationRequest?.status === 'rejected' && !ended ? (
+          <Card style={styles.notice} testID="cancellation-rejected">
+            <Icon as={Info} size={20} color={colors.deep} />
+            <View style={{ flex: 1 }}>
+              <T size={15} weight="semibold">
+                We couldn&apos;t cancel this order
+              </T>
+              {order.cancellationRequest.decisionNote ? (
+                <T size={13} color={colors.ink2}>
+                  {order.cancellationRequest.decisionNote}
+                </T>
+              ) : null}
+            </View>
+          </Card>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            router.push({
+              pathname: '/support/new',
+              params: { orderId: order.id, orderNumber: order.orderNumber },
+            })
+          }
+          style={styles.helpRow}
+          testID="order-get-help"
+        >
+          <Icon as={HelpCircle} size={20} color={colors.deep} />
+          <T size={14} weight="medium" style={{ flex: 1 }}>
+            Get help with this order
+          </T>
+          <Icon as={ChevronRight} size={18} color={colors.ink2} />
+        </Pressable>
+
         {order.cancellationEligibility.allowed ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/help')}
-            style={styles.helpRow}
-          >
-            <Icon as={HelpCircle} size={20} color={colors.deep} />
-            <T size={14} style={{ flex: 1 }}>
-              Need to cancel? Contact us before we start preparing your order.
-            </T>
-          </Pressable>
+          <Button
+            label="Cancel order"
+            variant="outline"
+            onPress={() => setCancelling(true)}
+            testID="order-cancel"
+          />
         ) : null}
       </ScrollView>
+      <CancelOrderSheet
+        visible={cancelling}
+        onClose={() => setCancelling(false)}
+        orderId={order.id}
+        requiresApproval={order.cancellationEligibility.requiresApproval}
+        onDone={() => invalidate(order.id)}
+      />
     </View>
   );
 }
@@ -356,4 +426,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pure,
     borderRadius: radius.card,
   },
+  notice: { padding: 14, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
 });

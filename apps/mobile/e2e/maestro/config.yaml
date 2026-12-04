@@ -1,4 +1,4 @@
-# Maestro workspace: Phase 5–7 customer app flows (local stack + dev build).
+# Maestro workspace: Phase 5–8 customer app flows (local stack + dev build).
 flows:
   - '*.yaml'
 executionOrder:
@@ -10,6 +10,7 @@ executionOrder:
     - 04-out-of-stock
     - 05-slot-and-guest-account
     - 06-checkout
+    - 08-support
 # 07-delivery-code (tag phase7) needs `pnpm dev:fulfil --out` after 06, so the
 # e2e:android script runs it separately.
 excludeTags:

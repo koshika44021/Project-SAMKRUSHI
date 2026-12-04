@@ -11,6 +11,7 @@ These are tap-through tests of the Android development build against the **local
 | `05-slot-and-guest-account` | Slot sheet (server windows) and the guest Account screen (credits, policy)                                                                                              |
 | `06-checkout`               | Server quote in the cart, payment screen (COD off), hosted Razorpay page in Custom Tabs (DEV simulator), failed attempt + retry, order placed, order status, Orders tab |
 | `07-delivery-code`          | After `pnpm dev:fulfil --out`: Orders tab offers the code, rider on the way, **Show delivery code**, the same code on a second view                                     |
+| `08-support`                | A held (unpaid) order cancelled from the order screen (design 29), a support chat about it, the chat list, and account deletion refused while 06's order is active      |
 
 ## Prerequisites (one time)
 
@@ -32,11 +33,12 @@ export JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.21.102-hotspot" MAESTRO_CL
 pnpm --filter @samkrushi/mobile e2e:android
 ```
 
-`e2e:android` runs flows 01–06, then `pnpm dev:fulfil --out` (packs the order 06 placed and sends the DEV rider out through the real RPCs), then `07-delivery-code`. Maestro can't run shell commands, so 07 carries the `phase7` tag and the workspace config excludes it from the first pass.
+`e2e:android` runs flows 01–06 and 08, then `pnpm dev:fulfil --out` (packs the order 06 placed and sends the DEV rider out through the real RPCs), then `07-delivery-code`. Maestro can't run shell commands, so 07 carries the `phase7` tag and the workspace config excludes it from the first pass.
 
 ## Notes
 
 - **Phase 6 native modules:** `expo-web-browser` (Custom Tabs payment hand-off) and `expo-crypto` (idempotency keys) need a development build made after 2026-12-02; rebuild and reinstall the APK.
+- **Phase 8 native modules:** `expo-image-picker` and `expo-image-manipulator` (support photos) need a development build made after 2026-12-04. The picker uses the system photo picker, so no new permissions are requested (`CAMERA` is removed from the manifest).
 
 - **Test data:** flows use the DEV zone PIN `999001` (and `999555` / `999009`), the "(DEV)" storefront products, and the local test number `+91 99999 00002` with code `123456`.
   - The integration tests use `00001`, so the two suites don't share addresses.
