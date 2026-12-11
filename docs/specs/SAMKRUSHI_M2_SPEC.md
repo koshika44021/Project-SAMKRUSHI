@@ -1,0 +1,94 @@
+# SAMKRUSHI — Release m2 specification
+
+**Version:** 0.1 (2026-12-11) · **Branch:** `release-m2-2027.1` · **Status:** requirements agreed with the founder; designs in review (phase M2-1).
+
+This spec adds five features to the release 1 platform. Where it changes earlier behaviour, it governs (decision 60). Everything else still applies: the master spec, the ADRs and the business decisions (backend authoritative, money in paise, migrations only, RLS and audit on every table, no invented business values).
+
+## 1. Scope and phases
+
+| Phase | Deliverable                                                                                   |
+| ----- | --------------------------------------------------------------------------------------------- |
+| M2-0  | Plan, this spec, decisions 60–76, handover files                                              |
+| M2-1  | Mockups for every new or restyled screen, in new Figma files, reviewed by the founder         |
+| M2-2  | Admin web restyled to the designs, plus the design features that have no backend yet (§2)    |
+| M2-3  | Family tab (§3)                                                                               |
+| M2-4  | Nutrient values (§4)                                                                          |
+| M2-5  | Packs, family-based suggestions, pack reminder (§5)                                           |
+| M2-6  | Milk and wallet (§6)                                                                          |
+| M2-7  | Hardening, full verification, runbooks, launch-checklist additions                            |
+
+No screen is built before its mockup is approved (decision 62).
+
+## 2. Admin web restyle (M2-2)
+
+1. **Designs.** The m1 admin designs (`docs/ui/admin-mockups/`, Figma "SAMKRUSHI — Admin Web Portal") and the m2 admin mockups (`docs/ui/m2-admin/`). Same tokens and type as the app: orange `#F98029`, deep `#CF490C`, white `#FDFDFD`, ink `#000000`, tint `#FFF4EC`, tint-2 `#FFE9D9`, surface `#F7F5F3`, Poppins.
+2. **Every page** is restyled, including pages that had no m1 mockup and the public pages (hosted payment page, legal pages, contact, delete-account, forbidden, change password) and the rider route.
+3. **Behaviour doesn't change:** role checks, server rules, routes and test ids stay; the existing E2E suite keeps passing.
+4. **Navigation** follows the design's groups: Overview · Catalog & supply · Operations · Orders · Customers · Finance · Admin. Pages the m1 designs didn't place, and the new m2 pages, get a place in the m2 mockups.
+5. **Design features built for real** (decision 63):
+   - **Global search** (Ctrl K) across farmers, products, orders and customers. Server-side, role-aware; viewers see masked phone numbers.
+   - **Staff notifications:** an in-app list with unread counts for events staff act on (for example support tickets, cancellation requests, payment and operations exceptions, System health problems). The initial event list is settled in the M2-2 ADR.
+   - **Customers:** list and detail (profile, addresses, orders, support chats, wallet). Staff never see family details (§3.5).
+   - **Overview:** greeting, farmer-confirmed supply chart by business date (8 and 30 days) and a "Recent updates" feed from the audit log, filtered by role.
+   - **Delivery slots** in Settings: zones, dates, windows, cutoff and capacity, edited with a reason and audited. This replaces seed-only slots.
+
+## 3. Family (M2-3)
+
+1. **Tab:** the bottom bar becomes Home · Categories · Orders · Family · Account.
+2. **Member:** optional name and an age group. A member without a name shows as "Member N", where N is its position.
+3. **Age groups:** Children 0–12, Teens 13–18, Adults 18+ (founder, 2026-12-11). The 18–19 overlap is open; the mockups use Child 0–12 · Teen 13–18 · Adult above 18.
+4. **Account holder:** created automatically as Member 1, with no age group until the customer picks one. Member 1 can't be removed.
+5. **Limits and privacy:** up to 10 members (setting `family.max_members`). Family needs sign-in. Data is stored on the server, readable and writable only by its owner; staff can't see it. It is deleted with the account. Children's details are personal data under the DPDP Act, so family data joins the privacy review in the launch checklist.
+6. **Use:** pack suggestions (§5.6).
+
+## 4. Nutrient values (M2-4)
+
+1. **Source:** IFCT 2017 — Longvah T., Ananthan R., Bhaskarachary K., Venkaiah K. (2017). *Indian Food Composition Tables*. ICMR–National Institute of Nutrition, Hyderabad. The data comes from the community digitisation (`github.com/ifct2017/ifct2017`); every value used is spot-checked against the official PDF (`nin.res.in/ebooks/IFCT2017.pdf`).
+2. **Permission:** the IFCT copyright page requires NIN's prior written permission to store the data electronically for a product. Dev and test load the real values (decision 69). Production stays blocked until the permission letter is recorded.
+3. **Not in IFCT** (for example toned milk, curd): values from the supplier's FSSAI label, with the source shown as "Supplier label".
+4. **Storage:** per product, per 100 g of edible portion, with the IFCT food code, source, data version and a status (draft → approved by staff with a reason, audited).
+5. **Nutrients:** energy (kcal), protein, fat, carbohydrate, dietary fibre, calcium, iron, magnesium, potassium, vitamin C, folate, vitamin A (β-carotene) and vitamin B12. IFCT stores energy in kJ (`enerc`): kcal = kJ ÷ 4.184. Check the unit of every column (g, mg, µg).
+6. **Display in the app:**
+   - A **highlights banner** with the product's most notable nutrients ("High in …").
+   - An **"All nutrients" dropdown** with the full list, so the screen stays clean.
+   - Values are shown **for the selected size**: value per 100 g × net grams ÷ 100 (if 1 kg of carrot shows 200 kcal, 500 g shows 100 kcal). The app computes this from server data, instantly when the size changes.
+   - Sizes sold by piece or bunch need an approximate net weight per SKU, entered by staff (open decision).
+7. **Highlight rule:** which nutrients count as "high" must follow an official rule (for example the FSSAI nutrition-claim thresholds). It is settled in the M2-4 ADR; until then highlights are labelled DEV.
+8. **Citation and disclaimer** appear wherever values are shown. The disclaimer says the values are indicative and educational, not medical advice; its text needs founder or legal approval.
+9. **Admin:** a nutrition editor per product (search IFCT foods by name or code, preview, approve) and a list of products without approved values.
+
+## 5. Packs (M2-5)
+
+1. **SAMKRUSHI sells produce only in packs:** 3 days, 5 days and 1 week. Single items can't be ordered on their own (decision 65).
+2. **A pack is one delivery** of items meant to last its number of days. Orders are one-time; nothing repeats.
+3. **Choosing a pack:** a selector under the search bar on Home (3 days · 5 days · 1 week). 3 days is selected by default. Items added anywhere in the app (Home, categories, search, product detail) go into the selected pack.
+4. **Several packs at once:** each pack type keeps its own list, and a customer can fill more than one. In the cart ("My packs") each pack shows its items, with quantities and removal, and a **checkbox** that chooses whether to order it now (decision 66). The mockups assume the checked packs go into one order with one payment and one delivery slot (open decision). Unchecked packs stay in the cart.
+5. **Price:** the sum of the items' prices. Delivery fee and tax work as today. Pack-level pricing rules are an open decision (decision 67).
+6. **Suggestions:** the family's members by age group × the pack's days × NIN reference grams per person per day for vegetables and fruit (decision 71; values to be supplied and approved). Shown as a coverage meter per pack and a "Fill my pack" action that adds suggested items and quantities, which the customer can edit. Without family data, the pack shows a prompt to add the family.
+7. **Signed-out customers** can build packs and sign in at checkout, as today. The packs survive sign-in; the m1 cart revalidation applies.
+8. **Reminder:** one push notification when a delivered pack's days are over, suggesting the next pack. It is a notification only; the app shows no reorder prompts (decision 68). Exact timing is open.
+9. **Staff:** orders, order detail, picking and dispatch show each order's packs and their items. Each pack is packed separately and labelled.
+10. This replaces the earlier idea of one pack per checkout (founder, 2026-12-11).
+
+## 6. Milk and wallet (M2-6)
+
+1. **Products:** milk in bottles from 500 ml to 2 L. Products, sizes, prices, photos and the **daily limit** are managed in the dashboard the same way as produce (decision 72).
+2. **Placement in the app:** two mockup options, a Milk card on Home or a "Packs | Milk" switch at the top of Home. The founder chooses after the review.
+3. **Booking:** a calendar of the booking window. The customer selects dates and a bottle size and quantity per date. Shortcuts (every day, alternate days, weekdays) fill the window.
+4. **Window:** from the first bookable date up to the same date next month (on the 21st, up to the 21st of next month) (decision 73). If next month is shorter, the last day of that month (assumption).
+5. **Cutoff:** a delivery on date D can be booked, changed or cancelled until **12:00 AM (midnight) IST at the start of D**, that is, until 11:59 PM the day before. Later dates can be changed until their own cutoff. Server time decides (decision 74).
+6. **Payment:** upfront for all booked days, through the Razorpay hosted checkout used for packs. Cancelled days are credited to the customer's **SAMKRUSHI wallet**, not refunded to the card or UPI account (decision 75). Wallet rules are open: use for packs, withdrawal to a bank account, expiry.
+7. **Delivery:** same zones, riders and delivery slots as packs, and every milk delivery has the 4-digit delivery code (decision 76).
+8. **Staff:** milk products and daily limits, bookings by date (demand per bottle size and zone), milk deliveries in the dispatch flow, and each customer's wallet ledger (Finance).
+9. **Nutrient values:** IFCT has whole cow and whole buffalo milk; other milk uses the dairy's label values (§4.3).
+
+## 7. Cross-cutting rules
+
+- New tables: RLS, grants, audit trigger, role-matrix test row. New endpoints: rate limits and shared Zod contracts.
+- Cutoffs, booking windows and "days over" are computed in Asia/Kolkata from server time.
+- Payments stay idempotent; wallet credits and debits are an append-only ledger with the balance derived from it.
+- Every business rule gets a test (pgTAP, integration, unit, E2E or Maestro as fits).
+
+## 8. Open decisions
+
+Listed in `docs/business-decisions.md` › "Open decisions for release m2".
