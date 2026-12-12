@@ -214,10 +214,10 @@ ${packbar('3-day pack', 6, 194, ['carrot', 'tomato'], 34)}${gesture()}`,
   <div class="card" style="overflow:hidden;margin-top:10px;border:2px solid var(--orange)">${packHead(true, '5-day pack', '2 items', 60)}<div style="padding:0 16px 4px">${cline('potato', 1)}${cline('cabbage', 1)}</div></div>
   <div class="card" style="overflow:hidden;margin-top:10px">${packHead(false, '1-week pack', '1 item · stays in your cart', 120)}<div style="padding:0 16px 6px;opacity:.55">${qline('apple', 1)}</div></div>
   <div class="card" style="padding:14px 16px;display:flex;gap:12px;align-items:center;margin-top:10px"><div class="ibox" style="width:44px;height:44px">${I('clock', 21, DEEP)}</div><div style="flex:1"><div class="muted" style="font-size:12px">One delivery for the ticked packs</div><div style="font-size:15px;font-weight:700">Tomorrow, 6–8 AM</div></div><span class="link">Change</span></div>
-  <div class="card" style="padding:14px 16px;margin-top:10px"><div style="font-size:16px;font-weight:700;margin-bottom:6px">Bill details</div>${billRow(`${I('package', 15, 'rgba(0,0,0,.6)')}&nbsp; 3-day pack · 6 items`, '₹194')}${billRow(`${I('package', 15, 'rgba(0,0,0,.6)')}&nbsp; 5-day pack · 2 items`, '₹60')}${billRow(`${I('truck', 15, 'rgba(0,0,0,.6)')}&nbsp; Delivery fee`, '₹20')}<div style="border-top:1px dashed rgba(0,0,0,.2);margin:8px 0 4px"></div>${billRow('<b style="font-size:15px">To pay</b>', '<b style="font-size:15px">₹274</b>')}</div>
+  <div class="card" style="padding:14px 16px;margin-top:10px"><div style="font-size:16px;font-weight:700;margin-bottom:6px">Bill details</div>${billRow(`${I('package', 15, 'rgba(0,0,0,.6)')}&nbsp; 3-day pack · 6 items`, '₹194')}${billRow(`${I('package', 15, 'rgba(0,0,0,.6)')}&nbsp; 5-day pack · 2 items`, '₹60')}${billRow(`${I('truck', 15, 'rgba(0,0,0,.6)')}&nbsp; Delivery fee`, '₹50')}<div style="border-top:1px dashed rgba(0,0,0,.2);margin:8px 0 4px"></div>${billRow('<b style="font-size:15px">To pay</b>', '<b style="font-size:15px">₹304</b>')}</div>
   <div class="card" style="padding:14px 16px;margin:10px 0 20px;display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:14px;font-weight:600">Cancellation policy</div><div class="muted" style="font-size:12px;line-height:18px;margin-top:2px">Published policy · version shown here</div></div>${chev}</div>
 </div>
-<div style="background:#fff;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:10px;padding:10px 16px 0">${I('home', 18, DEEP)}<div style="flex:1;font-size:12px"><b>Delivering to Home</b><div class="muted" style="white-space:nowrap;overflow:hidden">Flat 204, Green Residency, Madhapur</div></div><span class="link">Change</span></div><div style="padding:10px 16px"><div class="btn" style="justify-content:space-between;padding:0 16px"><span style="text-align:left;line-height:16px"><b style="font-size:16px">₹274</b><br><small style="font-size:11px;font-weight:500;opacity:.9">2 PACKS</small></span><span style="display:flex;align-items:center;gap:4px">Proceed to pay ${I('chevR', 18, '#fff', 2.4)}</span></div></div>${gesture()}</div>`,
+<div style="background:#fff;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:10px;padding:10px 16px 0">${I('home', 18, DEEP)}<div style="flex:1;font-size:12px"><b>Delivering to Home</b><div class="muted" style="white-space:nowrap;overflow:hidden">Flat 204, Green Residency, Madhapur</div></div><span class="link">Change</span></div><div style="padding:10px 16px"><div class="btn" style="justify-content:space-between;padding:0 16px"><span style="text-align:left;line-height:16px"><b style="font-size:16px">₹304</b><br><small style="font-size:11px;font-weight:500;opacity:.9">2 PACKS</small></span><span style="display:flex;align-items:center;gap:4px">Proceed to pay ${I('chevR', 18, '#fff', 2.4)}</span></div></div>${gesture()}</div>`,
     'tall',
     'height:1890px',
   );
@@ -236,7 +236,7 @@ ${sug('spinach', '2 bunches', 40, true)}${sug('cauliflower', '1 pc (400–600 g)
   );
 
   const payPacks = phone(
-    `${sb()}${abar('Payment', '2 packs · Tomorrow, 6–8 AM', `<div style="text-align:right"><div class="muted" style="font-size:11px">To pay</div><b style="font-size:16px">₹274</b></div>`, true)}
+    `${sb()}${abar('Payment', '2 packs · Tomorrow, 6–8 AM', `<div style="text-align:right"><div class="muted" style="font-size:11px">To pay</div><b style="font-size:16px">₹304</b></div>`, true)}
 <div class="scroll page" style="padding:12px 12px 0">
   <div class="card" style="padding:4px 16px">${[
     ['3-day pack', '6 items', 194],
@@ -251,7 +251,7 @@ ${sug('spinach', '2 bunches', 40, true)}${sug('cauliflower', '1 pc (400–600 g)
   <div class="card" style="overflow:hidden;border:2px solid var(--orange)">${payOpt(I('wallet', 20, DEEP), 'Pay online', 'UPI, cards, net banking', true, false)}<div style="padding:0 16px 14px 68px;display:flex;gap:6px">${upi('UPI')}${upi('CARDS')}${upi('NET BANKING')}</div></div>
   <div class="card" style="overflow:hidden;margin-top:10px">${payOpt(I('cash', 20, DEEP), 'Cash on delivery', 'Not available for this order', false, true)}</div>
   <div style="display:flex;gap:10px;align-items:center;margin:18px 6px">${I('shield', 18, DEEP, 2)}<span class="muted" style="font-size:12px;line-height:17px">You'll pay on a secure Razorpay page and come straight back to SAMKRUSHI.</span></div>
-</div><div class="foot"><div class="btn">Pay ₹274 securely ${I('lock', 17, '#fff', 2.2)}</div></div>${gesture()}`,
+</div><div class="foot"><div class="btn">Pay ₹304 securely ${I('lock', 17, '#fff', 2.2)}</div></div>${gesture()}`,
   );
 
   const packSection = (title, meta, lines) =>
@@ -262,7 +262,7 @@ ${sug('spinach', '2 bunches', 40, true)}${sug('cauliflower', '1 pc (400–600 g)
   ${gradCard('Confirmed', 'Arriving tomorrow, 6–8 AM', '2 packs in one delivery', `<div style="background:#fff;color:#000;border-radius:14px;padding:12px 14px;margin-top:14px;display:flex;align-items:center;gap:12px"><div class="ibox">${I('key', 18, DEEP)}</div><div style="flex:1;font-size:12.5px"><b>Delivery code</b><div class="muted">Appears here when the rider is on the way</div></div></div>`)}
   ${packSection('3-day pack', '6 items · ₹194', `${qline('tomato', 2)}${qline('onion', 1)}${qline('carrot', 1)}${qline('coriander', 1)}${qline('banana', 1)}${qline('beans', 1)}`)}
   ${packSection('5-day pack', '2 items · ₹60', `${qline('potato', 1)}${qline('cabbage', 1)}`)}
-  <div class="card" style="padding:14px 16px;margin-top:10px">${billRow('3-day pack', '₹194')}${billRow('5-day pack', '₹60')}${billRow('Delivery fee', '₹20')}<div style="border-top:1px dashed rgba(0,0,0,.2);margin:8px 0 4px"></div>${billRow('<b>Paid online</b>', '<b>₹274</b>')}</div>
+  <div class="card" style="padding:14px 16px;margin-top:10px">${billRow('3-day pack', '₹194')}${billRow('5-day pack', '₹60')}${billRow('Delivery fee', '₹50')}<div style="border-top:1px dashed rgba(0,0,0,.2);margin:8px 0 4px"></div>${billRow('<b>Paid online</b>', '<b>₹304</b>')}</div>
   <div style="display:flex;gap:10px;margin:12px 0 20px"><div class="btn outline" style="flex:1;font-size:14px">${I('headphones', 18)} Get help</div><div class="btn outline" style="flex:1;font-size:14px">${I('x', 18)} Cancel order</div></div>
 </div>${gesture()}`,
     'tall',
@@ -287,7 +287,7 @@ ${ocardP(
   'Confirmed',
   'or',
   'Arriving tomorrow, 6–8 AM',
-  '₹274',
+  '₹304',
   [
     ['package', '3-day pack · 6'],
     ['package', '5-day pack · 2'],

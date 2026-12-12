@@ -1,0 +1,390 @@
+/* Release m2 admin additions. Loaded after ../admin-mockups/style.css; uses its tokens and components. */
+
+/* The sidebar keeps the m1 metrics. With 21 items it is taller than a 900 px window, so the menu
+   scrolls in the app; tall screens show it in full. */
+
+.seg span {
+  white-space: nowrap;
+}
+
+/* ---------- Compact table (drawers) ---------- */
+.ctab th,
+.ctab td {
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+
+/* ---------- Command palette (global search) ---------- */
+.cmdk {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 720px;
+  background: #fff;
+  border-radius: 18px;
+  z-index: 21;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.cmdk-in {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.cmdk kbd,
+.kbd {
+  font-family: inherit;
+  font-size: 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--ink-2);
+  background: #fff;
+  white-space: nowrap;
+}
+.cmdk-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cmdk-tabs span {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  position: relative;
+}
+.cmdk-tabs span em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-left: 3px;
+}
+.cmdk-tabs span.on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cmdk-tabs span.on::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--orange);
+}
+.cmdk-b {
+  padding: 4px 10px 10px;
+}
+.cmdk-g {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--ink-3);
+  padding: 12px 10px 6px;
+}
+.res {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+.res.on {
+  background: var(--tint);
+}
+.res b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.res small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cmdk-f {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  background: var(--surface);
+}
+
+/* ---------- Notifications popover ---------- */
+.pop {
+  position: absolute;
+  top: 74px;
+  right: 78px;
+  width: 400px;
+  background: #fff;
+  border-radius: 16px;
+  z-index: 21;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.pop-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 16px 10px;
+}
+.link2 {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--deep);
+}
+.nrow2 {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.nrow2 b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nrow2 small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 17px;
+}
+.udot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange);
+  margin-top: 6px;
+  flex: 0 0 auto;
+}
+.pop-f {
+  padding: 12px 16px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Small parts ---------- */
+.pchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--tint);
+  border: 1px solid rgba(249, 128, 41, 0.3);
+  color: var(--deep);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: 4px;
+}
+tr.hl td {
+  background: var(--tint);
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line-2);
+}
+.kv span {
+  color: var(--ink-2);
+}
+.kv b {
+  font-weight: 600;
+  text-align: right;
+}
+.cb {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cb.on {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.rd {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  flex: 0 0 auto;
+}
+.rd.on {
+  border: 6px solid var(--orange);
+}
+.setrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.setrow b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.setrow small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.setv {
+  font-size: 13.5px;
+  font-weight: 600;
+  min-width: 170px;
+  text-align: right;
+}
+.steps {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.steps i {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.12);
+}
+.steps i.d {
+  background: var(--orange);
+}
+.steps i.f {
+  background: var(--ink);
+}
+.pl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+}
+.pl + .pl {
+  border-top: 1px solid var(--line);
+}
+.packh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 170px;
+  padding: 10px 18px 0;
+}
+.chart div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.chart i {
+  width: 100%;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--tint-2);
+}
+.chart i.on {
+  background: var(--orange);
+}
+.demand {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 8px;
+  padding: 6px 18px 16px;
+}
+.demand div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+.demand .col2 {
+  width: 100%;
+  height: 90px;
+  border-radius: 8px;
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+}
+.demand .col2 i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--tint-2);
+}
+.demand .col2 i.on {
+  background: var(--orange);
+}
+.demand b {
+  font-size: 11px;
+  color: var(--ink);
+}
+.pubbar {
+  height: 72px;
+  flex: 0 0 72px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 48px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.pubbar span.on {
+  color: var(--deep);
+  font-weight: 600;
+}
+.pubfoot {
+  height: 56px;
+  flex: 0 0 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.skel {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface);
+  margin-top: 12px;
+}
