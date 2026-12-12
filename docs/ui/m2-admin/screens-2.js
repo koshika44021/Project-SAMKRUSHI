@@ -9,6 +9,7 @@
     pk,
     mk,
     hl,
+    arw,
     card,
     kv,
     kvs,
@@ -23,6 +24,7 @@
     newTag,
     list,
   } = window.M2H;
+  const REV = 'rev 3';
   const FLOWS = window.M2F;
 
   /* ================= M2-E · PROCUREMENT & INVENTORY ================= */
@@ -1059,59 +1061,38 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
     list([
       card(
         'Daily amounts by age group',
-        'Grams per person per day for pack suggestions, from the ICMR–NIN summary you shared (Dietary Guidelines for Indians 2024). Check each value against the source before approving.',
+        'Per person per day, from the ICMR–NIN summary you shared. Packs suggest vegetables and fruit; milk bookings suggest milk.',
         btn('History', 'sec sm', 'history'),
         table(
-          ['NIN age group', 'App group', '#Vegetables', '#Fruit', '#Milk & curd', 'Status', ''],
+          ['Age group', '#Vegetables', '#Fruit', '#Milk', 'Status', ''],
           [
             [
-              '<b>1–3 years</b>',
-              'Child',
-              '<b class="mono">150 g</b>',
-              '<b class="mono">75–100 g</b>',
-              '500 ml',
-              pill('To verify', 'warn'),
-              pen(),
-            ],
-            [
-              '<b>4–6 years</b>',
-              'Child',
+              '<b>Child</b> · 0–12 years',
               '<b class="mono">250 g</b>',
               '<b class="mono">100 g</b>',
-              '500 ml',
-              pill('To verify', 'warn'),
+              '<b class="mono">500 ml</b>',
+              pill('Proposed', 'warn'),
               pen(),
             ],
             [
-              '<b>7–12 years</b>',
-              'Child',
-              '<b class="mono">250–300 g</b>',
-              '<b class="mono">100 g</b>',
-              '500 ml',
-              pill('To verify', 'warn'),
-              pen(),
-            ],
-            [
-              '<b>13–17 years</b>',
-              'Teen',
+              '<b>Teen</b> · 13–18 years',
               '<b class="mono">400 g</b>',
               '<b class="mono">100 g</b>',
-              '500 ml',
-              pill('To verify', 'warn'),
+              '<b class="mono">500 ml</b>',
+              pill('Approved', 'ok'),
               pen(),
             ],
             [
-              '<b>18 years and above</b>',
-              'Adult',
+              '<b>Adult</b> · above 18 years',
               '<b class="mono">400 g</b>',
               '<b class="mono">100 g</b>',
-              '300 ml',
-              pill('Needs approval', 'warn'),
+              '<b class="mono">300 ml</b>',
+              pill('Approved', 'ok'),
               pen(),
             ],
           ],
         ) +
-          `<div style="padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px">${note('The app’s Child group (0–12) spans three NIN rows, from 150 g to 300 g of vegetables a day. Decide one value for Child, or split it into 1–6 and 7–12. Babies under 1 aren’t counted (breastfeeding).')}${note('Milk amounts are shown for reference. Suggestions use vegetables and fruit only, and stay off for any age group without an approved amount.')}</div>`,
+          `<div style="padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px">${note('Every child counts the same amount (decision 87). Proposed: 250 g vegetables and 100 g fruit, the values inside both of your ranges for 1–6 years (150–250 g, 75–100 g) and 7–12 years (250–300 g, 100 g). Babies under 1 aren’t counted.')}${note('Milk suggestions add up each member’s amount (decision 89). For 2 adults, 1 teen and 1 child that is 1.6 L a day.')}</div>`,
       ),
       card(
         'Nutrient highlights',
@@ -1125,8 +1106,8 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
           ),
           setrow(
             'Arrows',
-            'Green up arrow = high in, red down arrow = low in (decision 84)',
-            `${I('up', 15, '#15803D', 2.8)} ${I('down', 15, '#DC2626', 2.8)}`,
+            'Green double arrow up = high in, grey double arrow down = low in (decisions 84, 88)',
+            `<span style="display:inline-flex;gap:6px;align-items:center">${arw('up', 15)}${arw('down', 15)}</span>`,
             false,
           ),
           setrow(
@@ -1150,7 +1131,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
           ),
           setrow(
             'NIN permission',
-            'Needed before production (decision 69)',
+            'The founders get it, with all clearances, before launch (decisions 69, 90)',
             pill('Pending', 'warn', false),
             false,
           ),
@@ -1233,7 +1214,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
 
   FLOWS.push([
     'M2-G · Admin',
-    'System health gains the m2 jobs. Settings gains Packs and Nutrition targets, and Fees & limits gains pack and milk rules. The NIN daily amounts you shared are shown as "To verify".',
+    'System health gains the m2 jobs. Settings gains Packs and Nutrition targets, and Fees & limits gains pack and milk rules. Nutrition targets has one daily amount per age group: every child counts the same (decision 87), and the milk amounts drive milk suggestions (decision 89).',
     [
       ['System health', health],
       ['Settings · fees & limits', feesSettings],
@@ -1333,13 +1314,13 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
 
   /* ---------- Board ---------- */
   const only = new URLSearchParams(location.search).get('flow');
-  if (only && FLOWS[Number(only) - 1]) document.title = `${FLOWS[Number(only) - 1][0]} · rev 2`;
+  if (only && FLOWS[Number(only) - 1]) document.title = `${FLOWS[Number(only) - 1][0]} · ${REV}`;
   document.getElementById('m2board').innerHTML = FLOWS.filter(
     (_, i) => !only || String(i + 1) === only,
   )
     .map(
       ([t, d, items]) =>
-        `<section class="flow"><h2>${t} <span style="font-weight:500;color:rgba(0,0,0,.45)">· rev 2</span></h2><p>${d}</p><div class="row">${items.map(([l, h]) => shot(l, h)).join('')}</div></section>`,
+        `<section class="flow"><h2>${t} <span style="font-weight:500;color:rgba(0,0,0,.45)">· ${REV}</span></h2><p>${d}</p><div class="row">${items.map(([l, h]) => shot(l, h)).join('')}</div></section>`,
     )
     .join('');
 })();

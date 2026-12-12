@@ -32,6 +32,9 @@
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    /* Lucide chevrons-up / chevrons-down: the high and low arrows (decision 88) */
+    dup: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
+    ddown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
   });
 
   /* ---------- m2 navigation: Milk and System health are new; other new pages are tabs ---------- */
@@ -101,9 +104,11 @@
   const pk = (t, n) =>
     `<span class="pchip">${I('package', 12, DEEP, 2.2)}${t}${n !== undefined ? ` · ${n}` : ''}</span>`;
   const mk = (t) => `<span class="pchip">${I('milk', 12, DEEP, 2.2)}${t}</span>`;
-  /* nutrient highlight: green up arrow = high in, red down arrow = low in (decision 84) */
-  const hl = (t, d = 'up') =>
-    `<span class="pchip" style="color:#000">${I(d, 12, d === 'up' ? '#15803D' : '#DC2626', 2.8)}${t}</span>`;
+  /* high / low arrow: green double chevron up = high in, neutral grey double chevron down = low in
+     (decisions 84, 88); cropped to the glyph, heavy stroke like the founder's sample */
+  const arw = (d, s = 12) =>
+    `<svg width="${s}" height="${s}" viewBox="4 4 16 16" fill="none" stroke="${d === 'up' ? '#15803D' : 'rgba(0,0,0,.62)'}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">${P[d === 'up' ? 'dup' : 'ddown']}</svg>`;
+  const hl = (t, d = 'up') => `<span class="pchip" style="color:#000">${arw(d, 11)}${t}</span>`;
   const card = (title, sub, right, body, style = '') =>
     `<div class="card" style="overflow:hidden;${style}"><div class="card-h" style="padding-bottom:12px"><div><h3>${title}</h3>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${right || ''}</div>${body}</div>`;
   const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
@@ -138,6 +143,7 @@
     pk,
     mk,
     hl,
+    arw,
     card,
     kv,
     kvs,
@@ -1001,7 +1007,7 @@ ${note('Production stays blocked until NIN’s written permission is recorded (d
       ],
     )}</div><div class="help">Energy is converted from kJ (kJ ÷ 4.184). 5 more values below: folate, β-carotene, magnesium, potassium, vitamin B12.</div></div>
   ${input('Weight of “1 bunch”', '250 g', { req: true, help: 'Used to scale values for sizes sold by piece or bunch. Weigh a few and enter the average.' })}
-  <div><div class="flabel">Highlights in the app (DEV rule until M2-4) · ↑ high in, ↓ low in</div><div>${hl('High in iron')}${hl('High in folate')}${hl('High in vitamin A')}${hl('Low in fat', 'down')}</div></div>
+  <div><div class="flabel" style="display:flex;align-items:center;gap:4px">Highlights in the app (DEV rule until M2-4) · ${arw('up', 10)} high in, ${arw('down', 10)} low in</div><div>${hl('High in iron')}${hl('High in folate')}${hl('High in vitamin A')}${hl('Low in fat', 'down')}</div></div>
   ${input('Reason', '', { req: true, ph: 'For example: checked against the IFCT 2017 PDF' })}
 </div><div class="df">${btn('Save draft', 'sec')}${btn('Approve values', '', 'check')}</div></div>`;
   const nutritionEdit = S(

@@ -1,4 +1,4 @@
-/* SAMKRUSHI release m2 — Android app mockups, part 2 (flows C–E) and the board. Rev 2: review 1 applied.
+/* SAMKRUSHI release m2 — Android app mockups, part 2 (flows C–E) and the board. Rev 3: review 2 applied.
  * Uses the m1 helpers and the m2 helpers from part 1 (window.M2A). Sample content only. */
 (() => {
   const {
@@ -19,10 +19,11 @@
     gradCard,
     label,
     dash,
+    meterS,
   } = window.M2A;
   const { homeHeaderSeg, pcN } = window.M2A;
   const FLOWS = window.M2AF;
-  const REV = 'rev 2';
+  const REV = 'rev 3';
 
   /* ================= M2-C · NUTRIENT VALUES (product detail) ================= */
   const v5 = nv('carrot', 500);
@@ -94,13 +95,13 @@ ${allNut(open === 'all')}
     `<div style="display:flex;gap:10px"><div class="ibox">${icon}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${t}</div><div class="muted" style="font-size:12px;line-height:17px">${s}</div></div></div>`;
   const nutriAbout = phone(
     `${pdpImg}${pdpInfo('')}${dim(`<div style="padding:8px 14px 0">${shead('About these values', '')}
-<div style="display:flex;flex-direction:column;gap:10px;margin:12px 0 4px">${aboutRow(I('file', 16, DEEP), 'Where they come from', 'Indian Food Composition Tables 2017 (IFCT), ICMR–National Institute of Nutrition, Hyderabad.')}${aboutRow(I('package', 16, DEEP), 'How we show them', 'IFCT gives values for 100 g of the raw, edible part. We scale them to the size you pick: 500 g shows five times the 100 g values.')}${aboutRow(`<span style="display:flex;gap:1px">${arw('up', 12)}${arw('down', 12)}</span>`, 'The arrows', 'A green up arrow marks a nutrient the food is high in. A red down arrow marks one it is low in.')}${aboutRow(I('sprout', 16, DEEP), 'Natural variation', 'Fresh produce varies with season, region and variety, so treat the numbers as a guide.')}${aboutRow(I('shield', 16, DEEP), 'Not medical advice', 'For a diet plan or a health condition, ask a doctor or a dietitian.')}</div>
+<div style="display:flex;flex-direction:column;gap:10px;margin:12px 0 4px">${aboutRow(I('file', 16, DEEP), 'Where they come from', 'Indian Food Composition Tables 2017 (IFCT), ICMR–National Institute of Nutrition, Hyderabad.')}${aboutRow(I('package', 16, DEEP), 'How we show them', 'IFCT gives values for 100 g of the raw, edible part. We scale them to the size you pick: 500 g shows five times the 100 g values.')}${aboutRow(`<span style="display:flex;gap:1px">${arw('up', 12)}${arw('down', 12)}</span>`, 'The arrows', 'A green arrow pointing up marks a nutrient the food is high in. A grey arrow pointing down marks one it is low in.')}${aboutRow(I('sprout', 16, DEEP), 'Natural variation', 'Fresh produce varies with season, region and variety, so treat the numbers as a guide.')}${aboutRow(I('shield', 16, DEEP), 'Not medical advice', 'For a diet plan or a health condition, ask a doctor or a dietitian.')}</div>
 <div class="btn" style="margin:12px 0 10px">Got it</div></div>`)}`,
   );
 
   FLOWS.push([
     'M2-C · Nutrient values',
-    'The key values sit right under the product name as small tags for the selected size. Highlights carry a green up arrow (high in) or a red down arrow (low in). A small size dropdown replaces the size boxes and goes up to 5 kg; "All nutrients" opens a compact grid (decisions 84–85). Numbers are samples; the highlight rule is chosen in phase M2-4.',
+    'The key values sit right under the product name as small tags for the selected size. Highlights carry a green double arrow up (high in) or a grey double arrow down (low in). A small size dropdown replaces the size boxes and goes up to 5 kg; "All nutrients" opens a compact grid (decisions 84, 85 and 88). Numbers are samples; the highlight rule is chosen in phase M2-4.',
     [
       ['Product detail (full scroll)', pdp],
       ['Product detail — all nutrients open', pdpAll],
@@ -129,8 +130,10 @@ ${allNut(open === 'all')}
   const milkLinks = `<div class="card" style="overflow:hidden;margin-top:8px">${row('calendar', 'My milk', `<small>Booked till 11 Jan</small>&nbsp;${chev}`)}${row('wallet', 'SAMKRUSHI wallet', `<small>₹64</small>&nbsp;${chev}`)}</div>`;
   const milkRules = `<div class="src" style="margin:10px 6px">${I('info', 13, 'rgba(0,0,0,.5)')}<span>Book any days up to the same date next month. Pay upfront; if you cancel a day before its cutoff, the amount goes to your wallet.</span></div>`;
 
+  /* milk suggestion (decision 89): NIN milk per member per day; sample family 2 adults × 300 ml + teen and child × 500 ml */
+  const milkFam = `<div class="famstrip" style="margin:8px 0 0"><div class="fs-t"><span style="display:flex;align-items:center;gap:5px;min-width:0">${J('users', 13, DEEP, 2.2)}<span>Suggested for your family of 4: <b>1.6 L a day</b></span></span><span class="link" style="font-size:11.5px">Family</span></div><div class="fs-m" style="grid-template-columns:1fr">${meterS('Booked for tomorrow', '1 L', '1.6 L', 63)}</div></div>`;
   const homeMilk = phone(
-    `${homeHeaderSeg('Milk')}<div class="sheet page" style="flex:1;padding:10px 10px 0">${nextMilk}${milkProduct}${milkLinks}${milkRules}</div>${navEnd('Home')}`,
+    `${homeHeaderSeg('Milk')}<div class="sheet page" style="flex:1;padding:10px 10px 0">${nextMilk}${milkFam}${milkProduct}${milkLinks}${milkRules}</div>${navEnd('Home')}`,
   );
 
   const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -153,9 +156,19 @@ ${allNut(open === 'all')}
   const janState = (d) => (d <= 11 ? { c: 'on' } : { c: 'off' });
   const chipRow = (items) =>
     `<div style="display:flex;gap:6px;flex-wrap:wrap">${items.map(([t, on]) => `<span class="chip ${on ? 'on' : ''}" style="height:28px;font-size:12px;padding:0 11px">${t}</span>`).join('')}</div>`;
+  const milkSuggest = `<div class="card" style="padding:10px 14px;margin-bottom:8px;background:var(--tint);border-color:rgba(249,128,41,.3)"><div style="display:flex;gap:10px;align-items:center"><div class="ibox" style="background:#fff">${J('users', 16, DEEP)}</div><div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:600">Suggested for your family: 1.6 L a day</div><div class="muted" style="font-size:11px;line-height:14px">2 adults × 300 ml · teen and child × 500 ml</div></div></div>
+    <div class="fs-m" style="grid-template-columns:1fr;margin-top:8px">${meterS('Your booking a day', '1 L', '1.6 L', 63)}</div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="muted" style="font-size:11px;flex:0 0 auto">Closest:</span>${chipRow(
+      [
+        ['3 × 500 ml · 1.5 L', false],
+        ['1 × 2 L · 2 L', false],
+      ],
+    )}</div>
+    <div class="muted" style="font-size:10.5px;line-height:14px;margin-top:6px">NIN reference amounts for each family member. A guide, not diet advice.</div></div>`;
   const milkCal = phone(
     `${sb()}${abar('Book milk', 'Fresh cow milk · up to Mon, 11 Jan', rbtn('info'), true)}
 <div class="scroll page" style="padding:10px 10px 0">
+  ${milkSuggest}
   <div class="card" style="padding:10px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="font-size:13.5px;font-weight:600">Bottle size</div><span class="nmini">1 L: <b>742</b> kcal · <b>33 g</b> protein · ${arw('up', 9)} Calcium</span></div>${milkSizes('1 L')}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><div><div style="font-size:13.5px;font-weight:600">Bottles per day</div><div class="muted" style="font-size:11px">Change single days on the calendar</div></div>${stepper(1)}</div></div>
   <div class="card" style="padding:10px 14px;margin-top:8px"><div style="font-size:13.5px;font-weight:600;margin-bottom:8px">Quick fill</div>${chipRow(
@@ -172,7 +185,7 @@ ${allNut(open === 'all')}
 </div>
 <div class="foot"><div style="display:flex;align-items:center;gap:12px"><div style="flex:0 0 auto"><div class="muted" style="font-size:11px">29 deliveries · 31 bottles</div><div style="font-size:18px;font-weight:700">₹1,984</div></div><div class="btn" style="flex:1">Continue ${I('chevR', 17, '#fff', 2.4)}</div></div></div>${gesture()}`,
     'tall',
-    'height:1060px',
+    'height:1150px',
   );
 
   const milkDay = phone(
@@ -244,7 +257,7 @@ ${allNut(open === 'all')}
 
   FLOWS.push([
     'M2-D · Milk and wallet',
-    'Milk lives behind the Packs | Milk switch on Home (decision 77). Customers book days up to the same date next month, change or cancel any day until midnight before it, and pay upfront; cancelled days go to the wallet. The wallet pays for packs and milk, never expires and can’t be withdrawn (decision 81). A pack and milk in the same delivery share one code (decision 79). Prices are samples.',
+    'Milk lives behind the Packs | Milk switch on Home (decision 77). Customers book days up to the same date next month, change or cancel any day until midnight before it, and pay upfront; cancelled days go to the wallet. The wallet pays for packs and milk, never expires and can’t be withdrawn (decision 81). A pack and milk in the same delivery share one code (decision 79). Home · Milk and Book milk suggest a daily amount from the NIN milk amounts for each family member (decision 89). Prices are samples.',
     [
       ['Home · Milk', homeMilk],
       ['Book milk (full scroll)', milkCal],

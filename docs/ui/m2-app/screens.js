@@ -1,9 +1,11 @@
-/* SAMKRUSHI release m2 — Android app mockups, part 1 (helpers; flows A–B). Rev 2: review 1 applied.
+/* SAMKRUSHI release m2 — Android app mockups, part 1 (helpers; flows A–B). Rev 3: review 2 applied.
  * Loaded after ../mockups/screens.js and reuses its helpers (I, im, src, PR, PHOTO, phone, sb, abar, rbtn,
  * cat, catGroup, tabs, searchRow, billRow, dim, payOpt, upi, tstep, quick, gesture …) so every component
  * matches the m1 designs. Part 2 (screens-2.js) adds flows C–E and renders the board.
  * Rev 2 (2026-12-12): compact density everywhere (m2.css), nutrient values on every product card and row,
  * high/low arrows, Packs | Milk switch on Home, wallet usable for packs.
+ * Rev 3 (2026-12-12): double-chevron arrows (green = high in, neutral grey = low in), one daily amount for
+ * every child, milk suggestions from the NIN milk amounts (Family, Home · Milk, Book milk).
  * Every name, price, nutrient value, date and code is sample content. "Today" is Fri 11 Dec 2026
  * (My milk, the wallet and the milk delivery: Mon 14 Dec). */
 (() => {
@@ -25,6 +27,9 @@
     up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
     chevU: '<path d="m18 15-6-6-6 6"/>',
+    /* Lucide chevrons-up / chevrons-down: the high and low arrows (decision 88) */
+    dup: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
+    ddown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
   };
   const J = (n, s = 20, c = 'currentColor', w = 1.9) =>
     X[n]
@@ -32,7 +37,7 @@
       : I(n, s, c, w);
   const DEEP = '#CF490C';
   const UP = '#15803D';
-  const DOWN = '#DC2626';
+  const DOWN = 'rgba(0,0,0,.62)'; /* neutral grey, the m1 --ink-2 (decision 88) */
   const MILK = '../m2-app/img/raw/milk-bottle.jpg';
   const chev = I('chevR', 15, 'rgba(0,0,0,.45)');
 
@@ -287,7 +292,9 @@
       f: r1(f * m),
     };
   };
-  const arw = (d, s = 10) => J(d, s, d === 'up' ? UP : DOWN, 3);
+  /* double chevron, cropped to the glyph so it fills its box; heavy stroke like the founder's sample */
+  const arw = (d, s = 10) =>
+    `<svg class="ico" width="${s}" height="${s}" viewBox="4 4 16 16" fill="none" stroke="${d === 'up' ? UP : DOWN}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${X[d === 'up' ? 'dup' : 'ddown']}</svg>`;
   const hls = (k, max = 3) =>
     N[k][4]
       .slice(0, max)
@@ -443,7 +450,7 @@
   const privacy = `<div class="card" style="padding:10px 14px;margin-top:8px;display:flex;gap:10px"><div class="ibox">${I('lock', 16, DEEP)}</div><div style="flex:1;font-size:12px;line-height:17px"><b style="font-size:13px">Only you can see this</b><div class="muted">We keep just a name (optional) and an age group for each member. Up to 10 members.</div></div></div>`;
 
   const famFirst = phone(
-    `${famHead('Tell us who you shop for. We use age groups to suggest how much to add to each pack.')}
+    `${famHead('Tell us who you shop for. We use age groups to suggest how much to add to each pack and how much milk to book.')}
 <div class="scroll page" style="padding:10px 10px 0">
   <div class="card" style="overflow:hidden">${mem('M1', 'Member 1', true, 'Age group not chosen yet', true)}
     <div style="padding:0 14px 12px"><div style="font-size:12.5px;font-weight:600;margin-bottom:6px">Which age group are you in?</div><div style="display:flex;flex-direction:column;gap:6px">${AGES.map((a) => ageBtn(a, false)).join('')}</div></div></div>
@@ -453,7 +460,7 @@
   );
 
   const famList = phone(
-    `${famHead('Used to suggest how much to add to your packs.')}
+    `${famHead('Used to suggest how much to add to your packs and how much milk to book.')}
 <div class="scroll page" style="padding:10px 10px 0">
   ${gradCard(
     'Your family',
@@ -466,7 +473,7 @@
       )
       .join(
         '',
-      )}</div><div style="background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin-top:10px"><div class="muted" style="font-size:11px">Suggested for a 3-day pack</div><div style="font-size:14px;font-weight:700">About 4.5 kg vegetables · 1.2 kg fruit</div></div>`,
+      )}</div><div style="background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin-top:10px"><div class="muted" style="font-size:11px">Suggested for your family</div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:2px"><span>3-day pack</span><b>4.4 kg vegetables · 1.2 kg fruit</b></div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:2px"><span style="display:flex;align-items:center;gap:4px">${J('milk', 13, DEEP, 2.2)}Milk</span><b>1.6 L a day</b></div></div>`,
   )}
   <div class="card" style="overflow:hidden;margin-top:8px">${mem('PR', 'Priya', true, 'Adult · above 18 years', true)}${mem('RR', 'Ravi', false, 'Adult · above 18 years')}${mem('M3', 'Member 3', false, 'Teen · 13–18 years')}${mem('M4', 'Member 4', false, 'Child · 0–12 years')}</div>
   <div class="btn outline" style="margin-top:8px;font-size:14px">${J('userPlus', 18)} Add a family member <span class="muted" style="font-size:11.5px;font-weight:500">4 of 10</span></div>
@@ -475,19 +482,19 @@
   );
 
   const famAdd = phone(
-    `${famHead('Used to suggest how much to add to your packs.')}<div class="page" style="flex:1"></div>${dim(`<div style="padding:8px 14px 0">${shead('Add a family member', 'Pick an age group. The name is optional.')}
+    `${famHead('Used to suggest how much to add to your packs and how much milk to book.')}<div class="page" style="flex:1"></div>${dim(`<div style="padding:8px 14px 0">${shead('Add a family member', 'Pick an age group. The name is optional.')}
 <div style="margin-top:12px"><div class="flabel">Name (optional)</div><div class="field focus"><span class="ph">Member 5</span></div><div class="muted" style="font-size:11px;margin-top:4px">Leave it empty and we'll call them Member 5.</div></div>
 <div style="font-size:12.5px;font-weight:600;margin:12px 0 6px">Age group *</div><div style="display:flex;flex-direction:column;gap:6px">${AGES.map((a, i) => ageBtn(a, i === 0)).join('')}</div>
 <div class="btn" style="margin:12px 0 10px">Save member</div></div>`)}`,
   );
 
   const famOut = phone(
-    `${famHead('Shop for the whole household.')}<div class="scroll page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px;text-align:center"><div style="width:104px;height:104px;border-radius:50%;background:var(--tint-2);display:flex;align-items:center;justify-content:center">${J('users', 48, DEEP, 1.6)}</div><div style="font-size:18px;font-weight:700;margin-top:14px">Add your family</div><div class="muted" style="font-size:12.5px;line-height:18px;margin-top:4px">Sign in to save your family's age groups. We'll suggest how much to add to each pack.</div><div class="btn" style="margin-top:16px">Sign in with phone</div></div>${navEnd('Family')}`,
+    `${famHead('Shop for the whole household.')}<div class="scroll page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px;text-align:center"><div style="width:104px;height:104px;border-radius:50%;background:var(--tint-2);display:flex;align-items:center;justify-content:center">${J('users', 48, DEEP, 1.6)}</div><div style="font-size:18px;font-weight:700;margin-top:14px">Add your family</div><div class="muted" style="font-size:12.5px;line-height:18px;margin-top:4px">Sign in to save your family's age groups. We'll suggest how much to add to each pack and how much milk to book.</div><div class="btn" style="margin-top:16px">Sign in with phone</div></div>${navEnd('Family')}`,
   );
 
   FLOWS.push([
     'M2-A · Family',
-    'Fifth tab. Each member has an optional name (default "Member N") and an age group: Child 0–12, Teen 13–18, Adult above 18 (decision 83). The account holder is Member 1. Only the customer sees this data.',
+    'Fifth tab. Each member has an optional name (default "Member N") and an age group: Child 0–12, Teen 13–18, Adult above 18 (decision 83). Every child counts the same daily amount (decision 87), and suggestions cover milk too (decision 89). The account holder is Member 1. Only the customer sees this data.',
     [
       ['Family — first visit', famFirst],
       ['Family — members', famList],
@@ -497,7 +504,7 @@
   ]);
 
   /* ================= M2-B · SHOP AND PACKS ================= */
-  const famStrip = `<div class="famstrip"><div class="fs-t"><span style="display:flex;align-items:center;gap:5px;min-width:0">${I('package', 13, DEEP, 2.2)}<span>Adding to your <b>3-day pack</b> · family of 4</span></span><span class="fillbtn sm">${J('sparkles', 12, DEEP, 2.2)} Fill my pack</span></div><div class="fs-m">${meterS('Vegetables', '2.9', '4.5 kg', 64)}${meterS('Fruit', '0.7', '1.2 kg', 58)}</div></div>`;
+  const famStrip = `<div class="famstrip"><div class="fs-t"><span style="display:flex;align-items:center;gap:5px;min-width:0">${I('package', 13, DEEP, 2.2)}<span>Adding to your <b>3-day pack</b> · family of 4</span></span><span class="fillbtn sm">${J('sparkles', 12, DEEP, 2.2)} Fill my pack</span></div><div class="fs-m">${meterS('Vegetables', '2.9', '4.4 kg', 66)}${meterS('Fruit', '0.7', '1.2 kg', 58)}</div></div>`;
 
   const home2 = phone(
     `${homeHeaderSeg('Packs')}<div class="sheet">${searchRow()}${packsel()}${famStrip}${tabs()}
@@ -558,7 +565,7 @@ ${packbar('3-day pack', 6, 194, ['carrot', 'tomato'], 30)}${gesture()}`,
 <div class="strip">${I('check', 15, DEEP, 2.4)} Tick the packs you want to order now</div>
 <div class="scroll page" style="padding:10px 10px 0">
   <div class="card" style="overflow:hidden;border:2px solid var(--orange)">${packHead(true, '3-day pack', '6 items · for 4 members', 194)}
-    <div style="margin:0 14px;padding:8px 10px;border-radius:12px;background:var(--tint)"><div class="fs-m">${meterS('Vegetables', '2.9', '4.5 kg', 64)}${meterS('Fruit', '0.7', '1.2 kg', 58)}</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span class="muted" style="font-size:10.5px">Suggested for your family for 3 days</span><span class="fillbtn sm">${J('sparkles', 12, DEEP, 2.2)} Fill my pack</span></div></div>
+    <div style="margin:0 14px;padding:8px 10px;border-radius:12px;background:var(--tint)"><div class="fs-m">${meterS('Vegetables', '2.9', '4.4 kg', 66)}${meterS('Fruit', '0.7', '1.2 kg', 58)}</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span class="muted" style="font-size:10.5px">Suggested for your family for 3 days</span><span class="fillbtn sm">${J('sparkles', 12, DEEP, 2.2)} Fill my pack</span></div></div>
     <div style="padding:2px 14px 4px">${clineN('tomato', 2)}${clineN('onion', 1)}${clineN('carrot', 1)}${clineN('coriander', 1)}${clineN('banana', 1)}${clineN('beans', 1)}</div></div>
   <div class="card" style="overflow:hidden;margin-top:8px;border:2px solid var(--orange)">${packHead(true, '5-day pack', '2 items', 60)}<div style="padding:0 14px 4px">${clineN('potato', 1)}${clineN('cabbage', 1)}</div></div>
   <div class="card" style="overflow:hidden;margin-top:8px">${packHead(false, '1-week pack', '1 item · stays in your cart', 120)}<div style="padding:0 14px 4px;opacity:.55">${qlineN('apple', 1)}</div></div>
@@ -577,7 +584,7 @@ ${packbar('3-day pack', 6, 194, ['carrot', 'tomato'], 30)}${gesture()}`,
     `<div class="ntile" style="flex:1;text-align:left;padding:8px 10px"><small>${l}</small><b>${v}</b><small>${s}</small></div>`;
   const fillSheet = phone(
     `${sb()}${abar('My packs', 'Home – Flat 204, Green Residency')}<div class="page" style="flex:1"></div>${dim(`<div style="padding:8px 14px 0">${shead('Fill your 3-day pack', 'For 4 members: 2 adults, 1 teen, 1 child')}
-<div style="display:flex;gap:8px;margin-top:10px">${gapTile('Vegetables', '+1.6 kg', 'to reach 4.5 kg')}${gapTile('Fruit', '+0.5 kg', 'to reach 1.2 kg')}</div>
+<div style="display:flex;gap:8px;margin-top:10px">${gapTile('Vegetables', '+1.5 kg', 'to reach 4.4 kg')}${gapTile('Fruit', '+0.5 kg', 'to reach 1.2 kg')}</div>
 <div style="font-size:12.5px;font-weight:600;margin-top:10px">We'll add</div>
 ${sugN('spinach', '2 bunches', 500, 40, true)}${sugN('cauliflower', '1 pc (400–600 g)', 500, 35, true)}${sugN('okra', '500 g · 2 × 250 g', 500, 36, true)}${sugN('pomegranate', '2 pcs', 500, 110, true)}${sugN('papaya', '1 pc (approx. 1 kg)', 1000, 48, false)}
 <div class="src" style="margin-top:6px">${I('info', 13, 'rgba(0,0,0,.5)')}<span>NIN reference amounts per person per day × 3 days. Untick anything you don't want; you can change quantities after adding.</span></div>
@@ -658,7 +665,7 @@ ${ocardP('#SK-103555', 'Cancelled', 'dk', 'Cancelled on 24 Nov · refund complet
 
   FLOWS.push([
     'M2-B · Shop and packs',
-    'Every product card and row shows its key nutrient values (energy, protein, carbs, fibre) for its size, with green up and red down arrows for highlights (decision 84). Home has the Packs | Milk switch (decision 77). Ticked packs share one order, payment, slot and delivery fee (decision 78), and the wallet can pay for packs (decision 81). Spacing is compact on every screen (decision 86).',
+    'Every product card and row shows its key nutrient values (energy, protein, carbs, fibre) for its size, with a green double arrow for high and a grey one for low (decisions 84, 88). Home has the Packs | Milk switch (decision 77). Ticked packs share one order, payment, slot and delivery fee (decision 78), and the wallet can pay for packs (decision 81). Spacing is compact on every screen (decision 86).',
     [
       ['Home · Packs (full scroll)', home2],
       ['Categories', categories2],

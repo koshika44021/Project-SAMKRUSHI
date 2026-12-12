@@ -412,7 +412,8 @@
    ===================================================================== */
 :root {
   --up: #15803d;
-  --down: #dc2626;
+  /* rev 3 (decision 88): "low" arrows are neutral grey, the m1 --ink-2 */
+  --down: rgba(0, 0, 0, 0.62);
 }
 
 /* ---------- density: headers, sections, rows ---------- */

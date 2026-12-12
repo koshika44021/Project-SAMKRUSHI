@@ -2,13 +2,13 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task: tick the box, add a dated changelog line, refresh "Next actions". If you stop for any reason (for example, credits running out), first record the exact state under "In progress". The next agent must be able to continue from this file alone.
 
-**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-12 · **Current phase:** M2-1, rev 2 mockups waiting for the user's review 2 (UI checkpoint)
+**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-12 · **Current phase:** M2-1, rev 3 mockups waiting for the user's review 3 (UI checkpoint)
 
 Release m1 (master phases 0–9) is complete. Its log is archived in [`docs/release/m1-progress.md`](docs/release/m1-progress.md). Production launch is still gated by [`docs/release/launch-checklist.md`](docs/release/launch-checklist.md).
 
 ## What m2 delivers
 
-Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Decisions 60–86 in [`docs/business-decisions.md`](docs/business-decisions.md).
+Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Decisions 60–90 in [`docs/business-decisions.md`](docs/business-decisions.md).
 
 1. **Admin web restyle.** Every admin page matches the admin designs (colours, Poppins, components). The design features that have no backend yet are built for real: global search, staff notifications, Customers, the Overview supply chart and activity feed, and the delivery-slot editor.
 2. **Family tab** (Home · Categories · Orders · Family · Account): household members by age group.
@@ -65,7 +65,13 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
   - [x] `docs/ui/design-system.md` › "Release m2 designs" rewritten for rev 2: display rules (compact density, nutrient values on cards, rows and product detail, arrow colours, size dropdown), rev 2 frame links, open points.
   - [x] Rendered without page errors (app 28, admin 35 screens), PNGs checked, and the changed flows imported into Figma as new frames "… · rev 2": app A–E (`12-2` to `16-2`), admin B, D, F, G, H (`14-2` to `18-2`). The rev 1 frames they replace are renamed "… · rev 1 (superseded)" and kept until the user agrees to delete them; admin A, C and E are renamed "… · unchanged in rev 2". The admin G caption still said only the adult NIN amounts were known; it now says the user's amounts are shown as "To verify" (fixed in `m2-admin/screens-2.js` and in the Figma frame).
   - [x] New open decision: whether milk suggestions use the NIN milk amounts (`docs/business-decisions.md`).
-- [ ] 1.6 Review 2: the user reviews the rev 2 frames (links in `docs/ui/design-system.md` › "Release m2 designs"). Apply any changes as rev 3 the same way, then record the approval here.
+- [x] 1.6 Review 2 (2026-12-12) applied as "rev 3" of the mockups. The user reviews rev 3, then approves the start of building.
+  - [x] Decisions 87–90 in `docs/business-decisions.md` and the spec: (87) all children share one daily amount; the value is open, and the mockups propose 250 g vegetables, 100 g fruit and 500 ml milk, the only values inside both of the user's ranges for 1–6 and 7–12 years; (88) "low" arrows use a neutral grey, and high arrows use a green double chevron (the user's sample icon; Lucide `chevrons-up` / `chevrons-down`, which the app already ships); (89) milk suggestions from the NIN milk amounts: Child and Teen 500 ml, Adult 300 ml a day; (90) the founders get NIN permissions and all clearances before go-live, so the user's values are used as given. Four answered open rows replaced by three new ones (Child amount, babies under 1, milk suggestion rounding).
+  - [x] App rev 3 (`docs/ui/m2-app`): `arw` draws the cropped Lucide chevrons (stroke 4; green `#15803D`, grey `rgba(0,0,0,.62)`), used on every card, row and product detail; sample family totals use the one Child amount (3-day pack 4.4 kg vegetables, Fill my pack +1.5 kg); milk suggestion on Family (card), Home › Milk (strip with a meter) and Book milk (card with a meter and the closest one-size bookings); Family copy mentions milk.
+  - [x] Admin rev 3 (`docs/ui/m2-admin`): `arw` in `screens.js` (exported in `M2H`) for the highlight chips, the Nutrition legend and the Settings arrows row; Nutrition targets with one row per app age group (Child "Proposed", Teen and Adult "Approved"), milk used for suggestions; `REV` constant in `screens-2.js`.
+  - [x] Rendered without page errors (app 28, admin 35 screens), PNGs checked, and the changed flows imported as "… · rev 3" frames: app A–D (`21-2` to `24-2`), admin D (`25-2`) and G (`26-2`). The rev 1 frames that rev 2 replaced were deleted (the user agreed); the rev 2 frames that rev 3 replaced are renamed "… · rev 2 (superseded)" and moved to a second row. Every current frame is in the top row, in flow order, and is labelled with its revision.
+  - [x] `docs/ui/design-system.md` › "Release m2 designs" updated for rev 3 (arrow and suggestion rules, links).
+- [ ] 1.7 Review 3: the user reviews the rev 3 frames (links in `docs/ui/design-system.md` › "Release m2 designs"). Apply any changes as rev 4 the same way, then record the approval here.
 
 ## M2-2 to M2-7 (outline; each phase adds its detailed checklist when it starts)
 
@@ -81,32 +87,31 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 
 ## In progress / partially done
 
-- **M2-1** (started 2026-12-11): rev 2 of the mockups is built, committed and imported into Figma (checklist 1.5). Waiting for the user's review 2 (1.6). No app or admin code has changed for m2.
+- **M2-1** (started 2026-12-11): rev 3 of the mockups is built, committed and imported into Figma (checklist 1.6). Waiting for the user's review 3 (1.7); after approval the user lets building start. No app or admin code has changed for m2.
 - **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
-- **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId>` and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev 2`); bump the revision label first (`REV` in `m2-app/screens-2.js`, the "rev 2" strings in `m2-admin/screens-2.js`). Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
+- **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …` (jobs separated by spaces; a comma-joined list is read as one job with a broken id) and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev N`); bump `REV` in both `screens-2.js` files first. Keep the layout: current frames in the top row in flow order, superseded frames in a second row. Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
 
 ## Next actions
 
-1. Review 2: the user reviews the rev 2 frames (links in `docs/ui/design-system.md` › "Release m2 designs") and answers the open questions below. Apply any changes as rev 3, the same way as checklist 1.5. Record the answers as decisions and the approval in checklist 1.6.
+1. Review 3: the user reviews the rev 3 frames (links in `docs/ui/design-system.md` › "Release m2 designs") and answers the open questions below. Apply any changes as rev 4, the same way as checklist 1.6. Record the answers as decisions and the approval in checklist 1.7.
 2. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features). Read `apps/admin-web/AGENTS.md` before writing any admin code.
 
 ## Open questions for the user
 
 Raise these during the mockup review if they're still open; record the answers as decisions.
 
-Review 1 answered the earlier questions (decisions 77–86). Still open:
+Reviews 1 and 2 answered the earlier questions (decisions 77–90). Still open:
 
-- **NIN reference amounts:** the user supplied ICMR–NIN daily amounts for children and teens (2026-12-12). They show as "To verify" until each value is checked against the Dietary Guidelines for Indians 2024. Who checks them?
-- **Child group (0–12):** one daily amount for all children, or a split into 1–6 and 7–12 as NIN does (vegetables range from 150 g to 300 g a day across those ages)?
-- **"Low" arrow colour:** red as requested, or a neutral colour for good news such as "low in fat"?
-- **Milk suggestions:** the NIN amounts include milk (500 ml a day for ages 1–17, 300 ml for adults). Suggest milk quantities from them, or keep them for reference only, as the mockups do? Decision 71 covers vegetables and fruit only.
+- **Child amount:** which single daily amount for every child? The mockups propose 250 g vegetables and 100 g fruit (milk 500 ml), the only values inside both of the user's ranges for 1–6 years (150–250 g, 75–100 g) and 7–12 years (250–300 g, 100 g).
+- **Babies under 1:** NIN amounts start at 1 year, but the Child group starts at 0. Let customers mark a member as under 1 so they're left out of suggestions, or count every child the same (the mockups do)?
+- **Milk suggestion rounding:** when the suggestion doesn't match a bottle size (1.6 L), Book milk offers the closest one-size bookings below and above (3 × 500 ml or 1 × 2 L). Keep that?
+- **Figma clean-up:** may the superseded rev 2 frames (second row) be deleted?
 - **Milk products:** milk types, exact bottle sizes between 500 ml and 2 L (mockups: 500 ml, 1 L, 2 L), prices and the dairy supplier.
 - **Pack pricing:** any rule beyond the sum of item prices (decision 67), such as discounts or a minimum value.
 - **Highlight rule:** the "High in …" thresholds and the disclaimer text (DEV in the mockups).
 - **Wallet terms text** for the policy page (no expiry, no withdrawal, how SAMKRUSHI pays out a balance).
 - **New reports:** the mockups propose "Packs" and "Milk and wallet" reports; their columns and definitions are open.
-- **Figma clean-up:** may the superseded rev 1 frames be deleted?
 
 ## Environment notes (Windows dev machine)
 
@@ -181,3 +186,7 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
   - Decisions 77–86 and the spec (`c7810b2`); app mockups rev 2 with 28 screens (`1e0b459`); admin mockups rev 2 with 35 screens (`f85283c`).
   - Changed flows imported into Figma as "… · rev 2" frames (app `12-2` to `16-2`, admin `14-2` to `18-2`). Old frames renamed, none deleted.
   - `docs/ui/design-system.md` › "Release m2 designs" rewritten (rev 2 display rules, frame links, open points). Admin G caption corrected. `docs/business-decisions.md`: open decision on milk suggestions added, and a garbled "§" fixed. Waiting for review 2.
+- **2026-12-12:** Review 2 applied as rev 3 (M2-1 checklist 1.6).
+  - Decisions 87–90 (one Child amount, double-chevron arrows with a grey "low", milk suggestions, NIN clearances by the founders); spec §3.3, §4.6, §5.6 and §6.10 updated.
+  - App and admin mockups rev 3 rendered without page errors (28 and 35 screens). App A–D and admin D and G imported as "… · rev 3" frames (`21-2` to `24-2`; `25-2`, `26-2`).
+  - Figma: the five superseded rev 1 frames in each file deleted (user approved); replaced rev 2 frames renamed and moved to a second row. `docs/ui/design-system.md` updated. Waiting for review 3.
