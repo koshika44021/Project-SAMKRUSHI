@@ -528,7 +528,7 @@ ${card(
   )}
   <div style="padding:12px 18px;border-top:1px solid var(--line);font-size:12px" class="dim">Steps: approve · anonymise profile, addresses and family · remove support photos · remove sign-in · complete</div>
 </div>
-${note('Deletion waits while an order or a milk booking is active or a refund is pending (decision 46). What happens to a wallet balance at deletion is an open decision; this mockup blocks the request until it is settled.')}`,
+${note('Deletion waits while an order or a milk booking is active, a refund is pending (decision 46) or the wallet holds money (decision 82). Staff pay the balance to the customer outside the app and record the payout in Payments & refunds › Wallets; the ledger stays visible after deletion.')}`,
   );
 
   const PAY_TABS = [
@@ -616,9 +616,7 @@ ${card(
     `<b class="mono" style="color:${plus ? DEEP : '#000'}">${plus ? '+' : '−'}₹${amt}</b>`,
     `<span class="mono">₹${after}</span>`,
   ];
-  const wallets = S(
-    'Payments & refunds',
-    `${payHead('Wallets', btn('Export', 'sec', 'download'))}
+  const walletsBody = `${payHead('Wallets', btn('Export', 'sec', 'download'))}
 ${tabCard('Wallets')}
 <div class="kpis">${kpi('Total balance', 'wallet', '₹14,620', '', '212 customers')}${kpi('Credited this week', 'refresh', '₹3,184', '', '48 cancelled milk days')}${kpi('Used this week', 'milk', '₹1,962', '', 'On 31 milk bookings')}${kpi('Staff adjustments', 'pencil', '2', '', 'This month, each with a reason')}</div>
 <div style="display:grid;grid-template-columns:1fr 540px;gap:16px;flex:1;min-height:0;align-items:start">
@@ -653,9 +651,18 @@ ${tabCard('Wallets')}
       `<div style="padding:12px 18px">${note('The balance is the sum of the ledger and entries are never edited. Adjustments need the finance or super admin role and a reason.')}</div>`,
   )}
 </div>
-${note('Open decisions: whether the wallet can pay for packs, whether customers can withdraw it to a bank account, and whether it expires.')}`,
-    H(1000),
-  );
+${note('Wallet rules (decisions 81–82): the balance pays for packs and milk, never expires and customers can’t withdraw it. When a balance has to be paid out, SAMKRUSHI pays the customer outside the app and staff record it as a payout. A customer can’t delete their account until the wallet is ₹0.')}`;
+  const wallets = S('Payments & refunds', walletsBody, H(1000));
+  const walletDrawer = `<div class="scrim"></div><div class="drawer"><div class="dh"><div><div style="font-size:18px;font-weight:700">Adjust wallet · Priya Reddy</div><div class="muted" style="font-size:12.5px;margin-top:2px">Balance ₹64 · every change needs a reason and is audited</div></div><span class="iconbtn">${I('x', 18)}</span></div>
+<div class="db">
+  <div><div class="flabel">Type <b>*</b></div><span class="seg" style="width:100%;display:flex">${['Add credit', 'Record payout'].map((t, i) => `<span class="${i === 0 ? 'on' : ''}" style="flex:1;text-align:center">${t}</span>`).join('')}</span></div>
+  ${input('Amount', '₹64.00', { req: true, cls: 'focus' })}
+  ${input('For', '#MK-2041 · Tue, 15 Dec · 1 × 1 L · delivery failed', { ic: 'milk', right: I('chevD', 16) })}
+  ${input('Reason', 'Customer wasn’t reachable at 6:52 AM and asked for the amount in the wallet', { req: true })}
+  <div class="card" style="padding:4px 16px">${kv('Balance now', '₹64')}${kv('Balance after', '₹128')}</div>
+  ${note('Credits pay for packs and milk, never expire and can’t be withdrawn. Use Record payout when SAMKRUSHI pays a balance to the customer outside the app, for example before an account deletion.')}
+</div><div class="df">${btn('Cancel', 'sec')}${btn('Add ₹64 credit', '', 'check')}</div></div>`;
+  const walletAdjust = S('Payments & refunds', walletsBody, H(1000, { overlay: walletDrawer }));
 
   const REPORTS = [
     ['Daily sales', 'chart'],
@@ -771,6 +778,7 @@ ${note('Open decisions: whether the wallet can pay for packs, whether customers 
       ['Account deletions', deletions],
       ['COD cash', cod],
       ['Wallets', wallets],
+      ['Wallets · adjust balance (drawer)', walletAdjust],
       ['Reports · daily sales', reports],
       ['Reports · expenses', expenses],
     ],
@@ -878,11 +886,12 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
       ([t, ic, nw]) =>
         `<div class="side" style="width:auto;border:0;background:none"><div class="it ${t === on ? 'on' : ''}" style="height:40px">${I(ic, 17, t === on ? DEEP : MUTED)}${t}${nw ? newTag : ''}</div></div>`,
     ).join('')}</div>`;
-  const settingsPage = (on, crumb, right, h = 1090) =>
+  /* settings pages grow with their content (no fixed frame height) */
+  const settingsPage = (on, crumb, right) =>
     S(
       'Settings',
       `${head(cr('Admin', 'Settings', crumb), 'Settings', 'Changes apply immediately and are audited. Production values need founder approval.', '')}<div style="display:grid;grid-template-columns:240px 1fr;gap:16px;flex:1;min-height:0;align-items:start">${setNav(on)}<div style="display:flex;flex-direction:column;gap:16px;min-width:0">${right}</div></div>`,
-      H(h),
+      { tall: true },
     );
 
   const feesSettings = settingsPage(
@@ -920,8 +929,9 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
         list([
           setrow(
             'Several packs in one order',
-            'Ticked packs share one payment, one slot and one delivery fee',
-            pill('Assumption for review', 'warn', false),
+            'Ticked packs share one payment, one slot and one delivery fee (decision 78)',
+            'One order',
+            false,
           ),
           setrow('Pack price', 'Sum of the items in the pack (decision 67)', 'Sum of items', false),
         ]),
@@ -945,6 +955,39 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
             'Cancelled days',
             'Credited to the customer’s SAMKRUSHI wallet (decision 75)',
             'Wallet',
+            false,
+          ),
+          setrow(
+            'Failed delivery',
+            'Staff call the customer and redeliver, or credit the day to the wallet (decision 80)',
+            'Redeliver',
+            false,
+          ),
+        ]),
+      ),
+      card(
+        `Wallet and delivery code ${newTag}`,
+        '',
+        '',
+        list([
+          setrow('Wallet pays for', 'Packs and milk (decision 81)', 'Packs and milk', false),
+          setrow('Expiry', 'Wallet balances never expire', 'None', false),
+          setrow(
+            'Withdrawal',
+            'Customers can’t withdraw; SAMKRUSHI pays a balance out itself and staff record the payout',
+            'Not offered',
+            false,
+          ),
+          setrow(
+            'Account deletion',
+            'Blocked until the wallet is ₹0; the app tells the customer why (decision 82)',
+            'Wallet must be ₹0',
+            false,
+          ),
+          setrow(
+            'Delivery code',
+            'One 4-digit code per customer per delivery; a pack and milk together share it (decision 79)',
+            '4 digits',
             false,
           ),
         ]),
@@ -1016,41 +1059,59 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
     list([
       card(
         'Daily amounts by age group',
-        'Grams per person per day, used for pack suggestions. They need NIN-approved figures and your sign-off.',
+        'Grams per person per day for pack suggestions, from the ICMR–NIN summary you shared (Dietary Guidelines for Indians 2024). Check each value against the source before approving.',
         btn('History', 'sec sm', 'history'),
         table(
-          ['Age group', 'Ages', '#Vegetables', '#Fruit', 'Source', 'Status', ''],
+          ['NIN age group', 'App group', '#Vegetables', '#Fruit', '#Milk & curd', 'Status', ''],
           [
             [
-              '<b>Child</b>',
-              '0–12 years',
-              '—',
-              '—',
-              '<span class="dim">Waiting for NIN values</span>',
-              pill('Not set', 'mute'),
+              '<b>1–3 years</b>',
+              'Child',
+              '<b class="mono">150 g</b>',
+              '<b class="mono">75–100 g</b>',
+              '500 ml',
+              pill('To verify', 'warn'),
               pen(),
             ],
             [
-              '<b>Teen</b>',
-              '13–18 years',
-              '—',
-              '—',
-              '<span class="dim">Waiting for NIN values</span>',
-              pill('Not set', 'mute'),
+              '<b>4–6 years</b>',
+              'Child',
+              '<b class="mono">250 g</b>',
+              '<b class="mono">100 g</b>',
+              '500 ml',
+              pill('To verify', 'warn'),
               pen(),
             ],
             [
-              '<b>Adult</b>',
-              'Above 18 years',
+              '<b>7–12 years</b>',
+              'Child',
+              '<b class="mono">250–300 g</b>',
+              '<b class="mono">100 g</b>',
+              '500 ml',
+              pill('To verify', 'warn'),
+              pen(),
+            ],
+            [
+              '<b>13–17 years</b>',
+              'Teen',
               '<b class="mono">400 g</b>',
               '<b class="mono">100 g</b>',
-              'NIN “My Plate for the Day” (about 2,000 kcal)',
+              '500 ml',
+              pill('To verify', 'warn'),
+              pen(),
+            ],
+            [
+              '<b>18 years and above</b>',
+              'Adult',
+              '<b class="mono">400 g</b>',
+              '<b class="mono">100 g</b>',
+              '300 ml',
               pill('Needs approval', 'warn'),
               pen(),
             ],
           ],
         ) +
-          `<div style="padding:12px 18px 16px">${note('Suggestions stay off for members whose age group has no approved amount.')}</div>`,
+          `<div style="padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px">${note('The app’s Child group (0–12) spans three NIN rows, from 150 g to 300 g of vegetables a day. Decide one value for Child, or split it into 1–6 and 7–12. Babies under 1 aren’t counted (breastfeeding).')}${note('Milk amounts are shown for reference. Suggestions use vegetables and fruit only, and stay off for any age group without an approved amount.')}</div>`,
       ),
       card(
         'Nutrient highlights',
@@ -1062,7 +1123,18 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
             'Chosen in phase M2-4, for example the FSSAI nutrition-claim thresholds',
             pill('DEV', 'warn', false),
           ),
-          setrow('Shown on', 'Product cards and product detail', 'App', false),
+          setrow(
+            'Arrows',
+            'Green up arrow = high in, red down arrow = low in (decision 84)',
+            `${I('up', 15, '#15803D', 2.8)} ${I('down', 15, '#DC2626', 2.8)}`,
+            false,
+          ),
+          setrow(
+            'Shown on',
+            'Every product card, product row and product detail in the app',
+            'App',
+            false,
+          ),
         ]),
       ),
       card(
@@ -1125,7 +1197,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
               '<b>Refunds and cancellations</b>',
               '—',
               pill('Pending approval', 'warn'),
-              'Needs the m2 wallet rules',
+              'Add the wallet rules (decisions 81–82)',
               '<span class="link2">/refunds-and-cancellations</span>',
               more(),
             ],
@@ -1217,7 +1289,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
     <div><div style="font-size:24px;font-weight:700;letter-spacing:-.3px">Delete your SAMKRUSHI account</div><div class="muted" style="font-size:13.5px;margin-top:6px;line-height:20px">You can also do this in the app: Account › Delete account. We'll confirm it's you with a code sent to your phone.</div></div>
     ${input('Phone number', '+91 98765 43210', { req: true, ic: 'phone' })}
     <div><div class="flabel">6-digit code <b>*</b></div><div style="display:flex;gap:10px">${otpBox2('4')}${otpBox2('8')}${otpBox2('1')}${otpBox2('', true)}${otpBox2('')}${otpBox2('')}</div><div class="help">Code sent to +91 98765 43210 · resend in 0:42</div></div>
-    ${note('We can’t delete an account while an order or a milk booking is active or a refund is pending. Your family details are deleted with the account.')}
+    ${note('We can’t delete an account while an order or a milk booking is active, a refund is pending, or your SAMKRUSHI wallet has money in it. Contact us and we’ll pay the balance to you. Your family details are deleted with the account.')}
     <span class="btn lg" style="justify-content:center">Request deletion</span>
   </div>
 </div>
@@ -1261,14 +1333,13 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
 
   /* ---------- Board ---------- */
   const only = new URLSearchParams(location.search).get('flow');
-  if (only && FLOWS[Number(only) - 1])
-    document.title = `SAMKRUSHI Admin m2 · ${FLOWS[Number(only) - 1][0]}`;
+  if (only && FLOWS[Number(only) - 1]) document.title = `${FLOWS[Number(only) - 1][0]} · rev 2`;
   document.getElementById('m2board').innerHTML = FLOWS.filter(
     (_, i) => !only || String(i + 1) === only,
   )
     .map(
       ([t, d, items]) =>
-        `<section class="flow"><h2>${t}</h2><p>${d}</p><div class="row">${items.map(([l, h]) => shot(l, h)).join('')}</div></section>`,
+        `<section class="flow"><h2>${t} <span style="font-weight:500;color:rgba(0,0,0,.45)">· rev 2</span></h2><p>${d}</p><div class="row">${items.map(([l, h]) => shot(l, h)).join('')}</div></section>`,
     )
     .join('');
 })();

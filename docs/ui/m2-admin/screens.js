@@ -30,6 +30,8 @@
     trash:
       '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   });
 
   /* ---------- m2 navigation: Milk and System health are new; other new pages are tabs ---------- */
@@ -99,7 +101,9 @@
   const pk = (t, n) =>
     `<span class="pchip">${I('package', 12, DEEP, 2.2)}${t}${n !== undefined ? ` · ${n}` : ''}</span>`;
   const mk = (t) => `<span class="pchip">${I('milk', 12, DEEP, 2.2)}${t}</span>`;
-  const hl = (t) => `<span class="pchip">${I('sparkles', 11, DEEP, 2.2)}${t}</span>`;
+  /* nutrient highlight: green up arrow = high in, red down arrow = low in (decision 84) */
+  const hl = (t, d = 'up') =>
+    `<span class="pchip" style="color:#000">${I(d, 12, d === 'up' ? '#15803D' : '#DC2626', 2.8)}${t}</span>`;
   const card = (title, sub, right, body, style = '') =>
     `<div class="card" style="overflow:hidden;${style}"><div class="card-h" style="padding-bottom:12px"><div><h3>${title}</h3>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${right || ''}</div>${body}</div>`;
   const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
@@ -702,24 +706,24 @@ ${nrow('milk', 'Milk limit almost reached', 'Tue, 15 Dec · 1 L bottles at 94% o
     `<div style="font-size:11.5px;font-weight:600;color:var(--deep);display:flex;gap:5px;align-items:center">${I('route', 13, DEEP)}${t}</div>`;
   const dispatch2 = S(
     'Dispatch',
-    `${head(cr('Orders', 'Dispatch'), 'Dispatch board', 'Tue, 15 Dec · pack orders and milk deliveries go out with the same riders. Each has its own 4-digit delivery code.', `${seg(['6–8 AM · 371', '8–10 AM · 96'], '6–8 AM · 371')}${sel('Show: Packs and milk', true)}${sel('Zone: All')}${btn('Riders', 'sec', 'users')}`)}
+    `${head(cr('Orders', 'Dispatch'), 'Dispatch board', 'Tue, 15 Dec · pack orders and milk deliveries go out with the same riders. A customer’s pack and milk in one delivery share one 4-digit code.', `${seg(['6–8 AM · 371', '8–10 AM · 96'], '6–8 AM · 371')}${sel('Show: Packs and milk', true)}${sel('Zone: All')}${btn('Riders', 'sec', 'users')}`)}
 <div class="kan">
-  <div class="col"><div class="ch">Ready to assign <span class="pill out" style="height:22px">38</span></div>${tk2('#SK-104690', 'Gachibowli · Indira Nagar', pk('3-day', 4) + pk('1-week', 9), '₹602', '', same('Same stop as milk #MK-2055'))}${tk2('#MK-2055', 'Gachibowli · Indira Nagar', mk('1 × 1 L'), 'Paid', '', same('Same stop as #SK-104690'))}${tk2('#MK-2063', 'Kondapur · Whitefields', mk('2 × 500 ml'), 'Paid', '')}${tk2('#SK-104699', 'Madhapur · Road 36', pk('1-week', 11), '₹486', '')}</div>
+  <div class="col"><div class="ch">Ready to assign <span class="pill out" style="height:22px">38</span></div>${tk2('#SK-104690', 'Gachibowli · Indira Nagar', pk('3-day', 4) + pk('1-week', 9), '₹602', '', same('Same customer as milk #MK-2055 · one code'))}${tk2('#MK-2055', 'Gachibowli · Indira Nagar', mk('1 × 1 L'), 'Paid', '', same('Same customer as #SK-104690 · one code'))}${tk2('#MK-2063', 'Kondapur · Whitefields', mk('2 × 500 ml'), 'Paid', '')}${tk2('#SK-104699', 'Madhapur · Road 36', pk('1-week', 11), '₹486', '')}</div>
   <div class="col"><div class="ch">Assigned <span class="pill out" style="height:22px">64</span></div>${tk2('#SK-104686', 'Gachibowli · Telecom Nagar', pk('3-day', 4), '₹164', 'SM')}${tk2('#MK-2071', 'Gachibowli · DLF Road', mk('1 × 2 L'), 'Paid', 'SM')}${tk2('#SK-104693', 'Kondapur · Kothaguda', pk('5-day', 6), '₹256', 'RT')}</div>
   <div class="col"><div class="ch">Out for delivery <span class="pill go" style="height:22px">212</span></div>${tk2('#MK-2041', 'Madhapur · Green Residency', mk('1 × 1 L'), 'Paid', 'RT')}${tk2('#SK-104679', 'Madhapur · Kavuri Hills', pk('3-day', 5), '₹198', 'RT')}${tk2('#MK-2049', 'Madhapur · Image Gardens', mk('1 × 500 ml'), 'Paid', 'RV')}</div>
-  <div class="col"><div class="ch">Delivered <span class="pill ok" style="height:22px">57</span></div>${tk2('#MK-2033', 'Kondapur · Kothaguda', mk('1 × 1 L'), 'Code ✓', 'SM')}${tk2('#SK-104662', 'Kondapur · Whitefields', pk('1-week', 9), 'Code ✓', 'SM')}<div class="tk" style="border-color:rgba(207,73,12,.4)"><div style="display:flex;justify-content:space-between"><b>#MK-2017</b>${pill('Failed', 'dk', false)}</div><div class="dim" style="font-size:12px">Customer not reachable · 6:52 AM · 1 × 1 L</div></div></div>
+  <div class="col"><div class="ch">Delivered <span class="pill ok" style="height:22px">57</span></div>${tk2('#MK-2033', 'Kondapur · Kothaguda', mk('1 × 1 L'), 'Code ✓', 'SM')}${tk2('#SK-104662', 'Kondapur · Whitefields', pk('1-week', 9), 'Code ✓', 'SM')}<div class="tk" style="border-color:rgba(207,73,12,.4)"><div style="display:flex;justify-content:space-between"><b>#MK-2017</b>${pill('Failed', 'dk', false)}</div><div class="dim" style="font-size:12px">Customer not reachable · 6:52 AM · 1 × 1 L · call the customer</div><div style="display:flex;gap:6px">${btn('Redeliver', 'sm')}${btn('Credit wallet ₹64', 'sec sm')}</div></div></div>
 </div>`,
     { date: 'Tue, 15 Dec 2026' },
   );
 
-  const stop2 = (n, name, area, chips, done, now) =>
-    `<div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center;${done ? 'opacity:.55;' : ''}${now ? 'border:2px solid var(--orange);' : ''}"><div style="width:32px;height:32px;border-radius:50%;${done ? 'background:var(--orange)' : 'background:var(--tint);color:var(--deep)'};display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto">${done ? I('check', 16, '#fff', 3) : n}</div><div style="flex:1;min-width:0"><div style="font-weight:600">${name}</div><div class="dim" style="font-size:12px;white-space:nowrap;overflow:hidden">${area}</div><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 0">${chips}</div></div><div class="iconbtn" style="width:36px;height:36px;border-radius:50%;background:var(--tint);border:0">${I('phone', 16, DEEP)}</div></div>`;
+  const stop2 = (n, name, area, chips, done, now, note) =>
+    `<div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center;${done ? 'opacity:.55;' : ''}${now ? 'border:2px solid var(--orange);' : ''}"><div style="width:32px;height:32px;border-radius:50%;${done ? 'background:var(--orange)' : 'background:var(--tint);color:var(--deep)'};display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto">${done ? I('check', 16, '#fff', 3) : n}</div><div style="flex:1;min-width:0"><div style="font-weight:600">${name}</div><div class="dim" style="font-size:12px;white-space:nowrap;overflow:hidden">${area}</div><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 0">${chips}</div>${note ? `<div style="font-size:11px;font-weight:600;color:var(--deep);margin-top:4px;display:flex;gap:4px;align-items:center">${I('key', 12, DEEP)}${note}</div>` : ''}</div><div class="iconbtn" style="width:36px;height:36px;border-radius:50%;background:var(--tint);border:0">${I('phone', 16, DEEP)}</div></div>`;
   const riderStops = `<div class="screen phone"><div style="background:linear-gradient(160deg,#F98029,#CF490C);color:#fff;padding-bottom:18px">${sb(true)}<div style="padding:4px 18px 0"><div style="font-size:12px;opacity:.9">Rider · Ravi Teja</div><div style="font-size:21px;font-weight:700;margin-top:2px">Tue, 15 Dec · 6–8 AM</div><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:12px"><span>2 of 11 stops</span><span>7 packs · 6 milk deliveries</span></div><div style="height:6px;border-radius:6px;background:rgba(255,255,255,.3);margin-top:6px"><i style="display:block;width:18%;height:100%;border-radius:6px;background:#fff"></i></div></div></div>
-<div style="flex:1;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px">${stop2(1, 'Lakshmi P.', 'Kavuri Hills, Phase 2', pk('3-day', 5), true)}${stop2(2, 'Arun M.', 'Road 36, Madhapur', pk('1-week', 11), true)}${stop2(3, 'Priya R.', 'Green Residency, Madhapur', mk('Milk · 1 × 1 L'), false, true)}${stop2(4, 'Sowmya K.', 'Indira Nagar, Gachibowli', pk('3-day', 4) + pk('1-week', 9) + mk('Milk · 1 × 1 L'))}${stop2(5, 'Naveen R.', 'DLF Road, Gachibowli', mk('Milk · 2 × 1 L'))}</div></div>`;
+<div style="flex:1;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px">${stop2(1, 'Lakshmi P.', 'Kavuri Hills, Phase 2', pk('3-day', 5), true)}${stop2(2, 'Arun M.', 'Road 36, Madhapur', pk('1-week', 11), true)}${stop2(3, 'Priya R.', 'Green Residency, Madhapur', mk('Milk · 1 × 1 L'), false, true)}${stop2(4, 'Sowmya K.', 'Indira Nagar, Gachibowli', pk('3-day', 4) + pk('1-week', 9) + mk('Milk · 1 × 1 L'), false, false, 'One delivery code for both orders')}${stop2(5, 'Naveen R.', 'DLF Road, Gachibowli', mk('Milk · 2 × 1 L'))}</div></div>`;
 
   FLOWS.push([
     'M2-B · Orders with packs',
-    'Orders show their packs; staff pack and label each pack separately and the customer gets one delivery. Dispatch and the rider route carry milk deliveries too, each with its own 4-digit code. Open question: should a pack order and a milk delivery for the same address and slot share one code?',
+    'Orders show their packs; staff pack and label each pack separately and the customer gets one delivery. Dispatch and the rider route carry milk deliveries too. A customer’s pack order and milk delivery in the same delivery share one 4-digit code; different customers get their own (decision 79). A failed milk delivery is redelivered after a call, or credited to the wallet (decision 80).',
     [
       ['Orders', orders2],
       ['Order detail with packs', orderDetail],
@@ -900,7 +904,7 @@ ${note('Milk types, bottle sizes, prices and the dairy supplier are open decisio
         'Vegetables',
         'Tomato, ripe',
         20,
-        hl('Vitamin C'),
+        hl('Vitamin C') + hl('Fat', 'down'),
         '500 g · 1 kg',
         'ok',
       ),
@@ -997,7 +1001,7 @@ ${note('Production stays blocked until NIN’s written permission is recorded (d
       ],
     )}</div><div class="help">Energy is converted from kJ (kJ ÷ 4.184). 5 more values below: folate, β-carotene, magnesium, potassium, vitamin B12.</div></div>
   ${input('Weight of “1 bunch”', '250 g', { req: true, help: 'Used to scale values for sizes sold by piece or bunch. Weigh a few and enter the average.' })}
-  <div><div class="flabel">Highlights in the app (DEV rule until M2-4)</div><div>${hl('High in iron')}${hl('High in folate')}${hl('Source of vitamin A')}</div></div>
+  <div><div class="flabel">Highlights in the app (DEV rule until M2-4) · ↑ high in, ↓ low in</div><div>${hl('High in iron')}${hl('High in folate')}${hl('High in vitamin A')}${hl('Low in fat', 'down')}</div></div>
   ${input('Reason', '', { req: true, ph: 'For example: checked against the IFCT 2017 PDF' })}
 </div><div class="df">${btn('Save draft', 'sec')}${btn('Approve values', '', 'check')}</div></div>`;
   const nutritionEdit = S(
