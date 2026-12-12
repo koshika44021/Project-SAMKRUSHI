@@ -1233,7 +1233,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
 
   FLOWS.push([
     'M2-G · Admin',
-    'System health gains the m2 jobs. Settings gains Packs and Nutrition targets, and Fees & limits gains pack and milk rules. Only the adult amounts from NIN My Plate are known so far.',
+    'System health gains the m2 jobs. Settings gains Packs and Nutrition targets, and Fees & limits gains pack and milk rules. The NIN daily amounts you shared are shown as "To verify".',
     [
       ['System health', health],
       ['Settings · fees & limits', feesSettings],

@@ -2,13 +2,13 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task: tick the box, add a dated changelog line, refresh "Next actions". If you stop for any reason (for example, credits running out), first record the exact state under "In progress". The next agent must be able to continue from this file alone.
 
-**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-11 · **Current phase:** M2-1, mockups for the user's review (UI checkpoint)
+**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-12 · **Current phase:** M2-1, rev 2 mockups waiting for the user's review 2 (UI checkpoint)
 
 Release m1 (master phases 0–9) is complete. Its log is archived in [`docs/release/m1-progress.md`](docs/release/m1-progress.md). Production launch is still gated by [`docs/release/launch-checklist.md`](docs/release/launch-checklist.md).
 
 ## What m2 delivers
 
-Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Decisions 60–76 in [`docs/business-decisions.md`](docs/business-decisions.md).
+Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Decisions 60–86 in [`docs/business-decisions.md`](docs/business-decisions.md).
 
 1. **Admin web restyle.** Every admin page matches the admin designs (colours, Poppins, components). The design features that have no backend yet are built for real: global search, staff notifications, Customers, the Overview supply chart and activity feed, and the delivery-slot editor.
 2. **Family tab** (Home · Categories · Orders · Family · Account): household members by age group.
@@ -45,20 +45,27 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 - [x] 1.1 Figma files created in the Cigna organisation (2026-12-11), both empty until the import (1.4):
   - app: "SAMKRUSHI — M2 Android App (review)", key `vzPtI2tXal18wmnNhYXRap`, https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap
   - admin: "SAMKRUSHI — M2 Admin Web Portal (review)", key `kgDm2qR2L2MErq1sGxeIvc`, https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc
-- [x] 1.2 App mockups in `docs/ui/m2-app/` (26 screens in 5 flows; `index.html` loads the m1 `mockups/style.css` and `screens.js`, then `m2.css` and `screens.js` from `m2-app`):
+- [x] 1.2 App mockups, rev 1, in `docs/ui/m2-app/` (26 screens in 5 flows; `index.html` loads the m1 `mockups/style.css` and `screens.js`, then `m2.css` and `screens.js` from `m2-app`):
   - [x] A · Family: tab with only the account holder, tab with members, add/edit member sheet, signed-out state
   - [x] B · Packs: Home with the pack selector, category listing inside a pack, product detail with nutrient values, My packs (cart) with pack checkboxes and suggestions, "Fill my pack" sheet, payment for packs, order with packs, My orders, "pack running out" notification
   - [x] C · Nutrient values: all nutrients open, "About these values" sheet
   - [x] D · Milk: Home option 1 (Milk card), Home option 2 (Packs | Milk switch), Milk home, booking calendar, day editor sheet, milk payment, my milk schedule, cancel a day, wallet, milk delivery code
   - [x] E · Account with Wallet, Milk and Family rows
-- [x] 1.3 Admin mockups in `docs/ui/m2-admin/` (34 screens in 8 flows; `screens.js` has the helpers and flows A–D, `screens-2.js` flows E–H and the board):
+- [x] 1.3 Admin mockups, rev 1, in `docs/ui/m2-admin/` (34 screens in 8 flows; `screens.js` has the helpers and flows A–D, `screens-2.js` flows E–H and the board):
   - [x] Pages with no m1 mockup: cancellation requests, picking & packing, COD cash, account deletions, exceptions, receiving list, new purchase order, purchase order detail, batch detail, reports, expenses, system health, checkout settings (Settings › Fees & limits), policies, hosted payment page, public legal page, public delete-account, forbidden, change password
   - [x] Design features to build: global search, notifications panel, customers list, customer detail
   - [x] Packs: pack types settings, orders with packs, order detail with packs, picking by pack, dispatch and rider stops
   - [x] Nutrient values: product nutrition list and editor (IFCT match), nutrition targets by age group
   - [x] Milk and wallet: milk bookings by date, products and daily limits (edit), milk in dispatch and on the rider route, customer wallets
-- [x] 1.4 Rendered to `out/` without page errors and imported into Figma (app 5 pages, admin 8 pages); page links in `docs/ui/design-system.md` › "Release m2 designs" (2026-12-12)
-- [ ] 1.5 User review: changes applied and approval recorded here
+- [x] 1.4 Rev 1 rendered to `out/` without page errors and imported into Figma (app 5 frames, admin 8 frames, one per flow on each file's only page) (2026-12-12)
+- [x] 1.5 Review 1 (2026-12-12) applied as "rev 2" of the mockups:
+  - [x] Decisions 77–86 in `docs/business-decisions.md` (matching open rows resolved; new open rows: Child group split, "low" arrow colour) and `docs/specs/SAMKRUSHI_M2_SPEC.md` updated: milk = Packs | Milk switch (option 2); several ticked packs = one order, payment, slot and fee; one delivery code per customer per delivery (pack + milk share it, different customers get separate codes); failed milk delivery = call and redeliver, staff can credit the day to the wallet from the dashboard; wallet pays for packs and milk, never expires, can't be withdrawn, SAMKRUSHI pays balances out itself (staff record a payout), staff still see the balance and ledger; account deletion blocked until the wallet is ₹0 with an alert to the customer; pack reminder 8:30 AM on the last day; ages Child 0–12, Teen 13–18, Adult above 18; booking window ends on the last day of a shorter next month; NIN child/teen amounts supplied by the user (record as "to verify against DGI 2024").
+  - [x] App (`docs/ui/m2-app`, rev 2 done 2026-12-12: 28 screens; `screens.js` = helpers and flows A–B, `screens-2.js` = flows C–E and the board; density rules at the end of `m2.css`): product detail shows key nutrient values as small tags right under the product name; size boxes replaced by a small size dropdown (sizes up to 5 kg) plus an open-dropdown state; highlights get a green up arrow (high) and a red down arrow (low); "All nutrients" becomes a compact grid with no long scrolling; every product card everywhere (home rails, listing, search, "you may also like", pack lines, order lines, fill-my-pack) shows compact nutrient values (kcal, protein, carbs, fibre + arrows) in small type; compact spacing on all screens; remove the option 1 milk screens and add the switch to Home; add compact Categories and Search screens; wallet usable for packs on the payment screen; wallet text (no expiry, no withdrawal); shared delivery code note; new "Delete account — wallet balance" screen.
+  - [x] Admin (`docs/ui/m2-admin`, rev 2 done 2026-12-12: 35 screens, new "Wallets · adjust balance (drawer)"; settings pages now size to their content): high/low arrows on nutrition highlights; dispatch failed milk card with Redeliver / Credit wallet; one code per customer at shared stops; Wallets "Adjust wallet" drawer (add credit, record payout); account deletion and public delete-account notes (wallet must be ₹0); settings rows for the decided rules; nutrition targets table with the user's NIN values marked "to verify" and the Child-group question.
+  - [x] `docs/ui/design-system.md` › "Release m2 designs" rewritten for rev 2: display rules (compact density, nutrient values on cards, rows and product detail, arrow colours, size dropdown), rev 2 frame links, open points.
+  - [x] Rendered without page errors (app 28, admin 35 screens), PNGs checked, and the changed flows imported into Figma as new frames "… · rev 2": app A–E (`12-2` to `16-2`), admin B, D, F, G, H (`14-2` to `18-2`). The rev 1 frames they replace are renamed "… · rev 1 (superseded)" and kept until the user agrees to delete them; admin A, C and E are renamed "… · unchanged in rev 2". The admin G caption still said only the adult NIN amounts were known; it now says the user's amounts are shown as "To verify" (fixed in `m2-admin/screens-2.js` and in the Figma frame).
+  - [x] New open decision: whether milk suggestions use the NIN milk amounts (`docs/business-decisions.md`).
+- [ ] 1.6 Review 2: the user reviews the rev 2 frames (links in `docs/ui/design-system.md` › "Release m2 designs"). Apply any changes as rev 3 the same way, then record the approval here.
 
 ## M2-2 to M2-7 (outline; each phase adds its detailed checklist when it starts)
 
@@ -74,39 +81,32 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 
 ## In progress / partially done
 
-- **M2-1** (started 2026-12-11): all mockups are built, committed and imported into Figma. No app or admin code has changed for m2.
-- **Review 1 received (2026-12-12), changes in progress.** Answers and requests, to apply as "rev 2" of the mockups:
-  - [x] Decisions 77–86 in `docs/business-decisions.md` (matching open rows resolved; new open rows: Child group split, "low" arrow colour) and `docs/specs/SAMKRUSHI_M2_SPEC.md` updated: milk = Packs | Milk switch (option 2); several ticked packs = one order, payment, slot and fee; one delivery code per customer per delivery (pack + milk share it, different customers get separate codes); failed milk delivery = call and redeliver, staff can credit the day to the wallet from the dashboard; wallet pays for packs and milk, never expires, can't be withdrawn, SAMKRUSHI pays balances out itself (staff record a payout), staff still see the balance and ledger; account deletion blocked until the wallet is ₹0 with an alert to the customer; pack reminder 8:30 AM on the last day; ages Child 0–12, Teen 13–18, Adult above 18; booking window ends on the last day of a shorter next month; NIN child/teen amounts supplied by the user (record as "to verify against DGI 2024").
-  - [x] App (`docs/ui/m2-app`, rev 2 done 2026-12-12: 28 screens; `screens.js` = helpers and flows A–B, `screens-2.js` = flows C–E and the board; density rules at the end of `m2.css`): product detail shows key nutrient values as small tags right under the product name; size boxes replaced by a small size dropdown (sizes up to 5 kg) plus an open-dropdown state; highlights get a green up arrow (high) and a red down arrow (low); "All nutrients" becomes a compact grid with no long scrolling; every product card everywhere (home rails, listing, search, "you may also like", pack lines, order lines, fill-my-pack) shows compact nutrient values (kcal, protein, carbs, fibre + arrows) in small type; compact spacing on all screens; remove the option 1 milk screens and add the switch to Home; add compact Categories and Search screens; wallet usable for packs on the payment screen; wallet text (no expiry, no withdrawal); shared delivery code note; new "Delete account — wallet balance" screen.
-  - [x] Admin (`docs/ui/m2-admin`, rev 2 done 2026-12-12: 35 screens, new "Wallets · adjust balance (drawer)"; settings pages now size to their content): high/low arrows on nutrition highlights; dispatch failed milk card with Redeliver / Credit wallet; one code per customer at shared stops; Wallets "Adjust wallet" drawer (add credit, record payout); account deletion and public delete-account notes (wallet must be ₹0); settings rows for the decided rules; nutrition targets table with the user's NIN values marked "to verify" and the Child-group question.
-  - [ ] Update `docs/specs/SAMKRUSHI_M2_SPEC.md`, `docs/ui/design-system.md` (density and nutrient display rules, rev 2 page links).
-  - [ ] Render, check PNGs, re-import changed flows into Figma as new pages titled "… · rev 2" (app 1–5; admin 2, 4, 6, 7, 8), commit.
-- **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow and delete its old Figma page.
+- **M2-1** (started 2026-12-11): rev 2 of the mockups is built, committed and imported into Figma (checklist 1.5). Waiting for the user's review 2 (1.6). No app or admin code has changed for m2.
+- **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
-- **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id, so each flow becomes a new page), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId>` and poll the capture id until it completes. Write tools don't use the View-seat read quota (20 reads a month; 2 used).
+- **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId>` and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev 2`); bump the revision label first (`REV` in `m2-app/screens-2.js`, the "rev 2" strings in `m2-admin/screens-2.js`). Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
 
 ## Next actions
 
-1. Get the user's review of the two Figma files (links in `docs/ui/design-system.md`). Apply the changes, record the answers to the open questions below as decisions, and record the approval in checklist 1.5. Also ask which Home option the user picks for milk.
-2. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features).
+1. Review 2: the user reviews the rev 2 frames (links in `docs/ui/design-system.md` › "Release m2 designs") and answers the open questions below. Apply any changes as rev 3, the same way as checklist 1.5. Record the answers as decisions and the approval in checklist 1.6.
+2. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features). Read `apps/admin-web/AGENTS.md` before writing any admin code.
 
 ## Open questions for the user
 
 Raise these during the mockup review if they're still open; record the answers as decisions.
 
-- **Age groups:** the user gave Children 0–12, Teens 13–18 ("-teen", thirteen to nineteen) and Adults 18+, which overlap at 18–19. The mockups use Child 0–12 · Teen 13–18 · Adult above 18.
-- **NIN reference amounts:** NIN's age-wise grams of vegetables and fruit per day were not found in a searchable form; only the adult "My Plate for the Day" values (400 g vegetables, 100 g fruit at about 2,000 kcal). The user offered to provide the approved values.
-- **Several packs at one checkout:** the mockups assume one payment and one delivery slot for all the checked packs.
-- **Wallet:** can the balance also pay for packs? Can it be withdrawn to a bank account? Does it expire?
-- **Milk:** bottle sizes between 500 ml and 2 L (mockups: 500 ml, 1 L, 2 L); milk types; whether milk and a pack on the same date travel as one delivery.
-- **Booking window** when next month is shorter (booking on 31 January): the mockups assume the last day of next month.
-- **Pack reminder timing:** the mockups send it at 8:30 AM on the pack's last day.
-- **Milk placement:** Milk card on Home (option 1) or a Packs | Milk switch (option 2).
-- **Same stop:** a pack order and a milk delivery for the same address and slot are one stop in the mockups, with two delivery codes. One code instead?
-- **Failed milk delivery** (customer not reachable): credit the day to the wallet, redeliver, or neither?
-- **Wallet at account deletion:** the mockups block deletion while there is a balance. Refund or forfeit instead?
-- **New reports:** the mockups propose "Packs" and "Milk and wallet" reports.
-- **Delivery fee in the mockups:** the m2 mockups use the prototype ₹50 (decision 31); the m1 app mockups showed ₹20.
+Review 1 answered the earlier questions (decisions 77–86). Still open:
+
+- **NIN reference amounts:** the user supplied ICMR–NIN daily amounts for children and teens (2026-12-12). They show as "To verify" until each value is checked against the Dietary Guidelines for Indians 2024. Who checks them?
+- **Child group (0–12):** one daily amount for all children, or a split into 1–6 and 7–12 as NIN does (vegetables range from 150 g to 300 g a day across those ages)?
+- **"Low" arrow colour:** red as requested, or a neutral colour for good news such as "low in fat"?
+- **Milk suggestions:** the NIN amounts include milk (500 ml a day for ages 1–17, 300 ml for adults). Suggest milk quantities from them, or keep them for reference only, as the mockups do? Decision 71 covers vegetables and fruit only.
+- **Milk products:** milk types, exact bottle sizes between 500 ml and 2 L (mockups: 500 ml, 1 L, 2 L), prices and the dairy supplier.
+- **Pack pricing:** any rule beyond the sum of item prices (decision 67), such as discounts or a minimum value.
+- **Highlight rule:** the "High in …" thresholds and the disclaimer text (DEV in the mockups).
+- **Wallet terms text** for the policy page (no expiry, no withdrawal, how SAMKRUSHI pays out a balance).
+- **New reports:** the mockups propose "Packs" and "Milk and wallet" reports; their columns and definitions are open.
+- **Figma clean-up:** may the superseded rev 1 frames be deleted?
 
 ## Environment notes (Windows dev machine)
 
@@ -177,3 +177,7 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
   - Repo-local git identity set to the owner; local `commit-msg` guard added.
 - **2026-12-12:** M2-1 app mockups: `docs/ui/m2-app/` (26 screens: family, packs, nutrient values, milk and wallet, account), DEV milk photo with `img/CREDITS.md`; `render.mjs` picks 2× for phone boards and 1.5× for admin boards (`MOCKUP_SCALE` overrides). Rendered without page errors; layouts checked on the PNGs. Figma files created (keys in the M2-1 checklist).
 - **2026-12-12:** M2-1 admin mockups: `docs/ui/m2-admin/` (34 screens in 8 flows). Both boards rendered without page errors and imported into Figma (app 5 pages, admin 8 pages). `docs/ui/design-system.md` › "Release m2 designs" written; four more open decisions in `docs/business-decisions.md`. Waiting for the user's review.
+- **2026-12-12:** Review 1 applied as rev 2 (M2-1 checklist 1.5).
+  - Decisions 77–86 and the spec (`c7810b2`); app mockups rev 2 with 28 screens (`1e0b459`); admin mockups rev 2 with 35 screens (`f85283c`).
+  - Changed flows imported into Figma as "… · rev 2" frames (app `12-2` to `16-2`, admin `14-2` to `18-2`). Old frames renamed, none deleted.
+  - `docs/ui/design-system.md` › "Release m2 designs" rewritten (rev 2 display rules, frame links, open points). Admin G caption corrected. `docs/business-decisions.md`: open decision on milk suggestions added, and a garbled "§" fixed. Waiting for review 2.
