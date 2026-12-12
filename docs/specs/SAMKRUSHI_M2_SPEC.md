@@ -36,10 +36,10 @@ No screen is built before its mockup is approved (decision 62).
 
 1. **Tab:** the bottom bar becomes Home · Categories · Orders · Family · Account.
 2. **Member:** optional name and an age group. A member without a name shows as "Member N", where N is its position.
-3. **Age groups:** Child 0–12 · Teen 13–18 · Adult above 18 (decision 83). Open: keep one Child group or split it into 1–6 and 7–12, as NIN's tables do.
+3. **Age groups:** Child 0–12 · Teen 13–18 · Adult above 18 (decision 83). All children share one daily amount; the group is not split (decision 87).
 4. **Account holder:** created automatically as Member 1, with no age group until the customer picks one. Member 1 can't be removed.
 5. **Limits and privacy:** up to 10 members (setting `family.max_members`). Family needs sign-in. Data is stored on the server, readable and writable only by its owner; staff can't see it. It is deleted with the account. Children's details are personal data under the DPDP Act, so family data joins the privacy review in the launch checklist.
-6. **Use:** pack suggestions (§5.6).
+6. **Use:** pack suggestions (§5.6) and milk suggestions (§6.10).
 
 ## 4. Nutrient values (M2-4)
 
@@ -48,8 +48,8 @@ No screen is built before its mockup is approved (decision 62).
 3. **Not in IFCT** (for example toned milk, curd): values from the supplier's FSSAI label, with the source shown as "Supplier label".
 4. **Storage:** per product, per 100 g of edible portion, with the IFCT food code, source, data version and a status (draft → approved by staff with a reason, audited).
 5. **Nutrients:** energy (kcal), protein, fat, carbohydrate, dietary fibre, calcium, iron, magnesium, potassium, vitamin C, folate, vitamin A (β-carotene) and vitamin B12. IFCT stores energy in kJ (`enerc`): kcal = kJ ÷ 4.184. Check the unit of every column (g, mg, µg).
-6. **Display in the app** (decisions 70, 84–85):
-   - **Product detail:** the key values (energy, protein, carbs, fibre) appear as small tags right under the product name. Highlights follow, each with a green up arrow (high in) or a red down arrow (low in). "All nutrients" opens a compact grid of all 13 values without long scrolling.
+6. **Display in the app** (decisions 70, 84–85, 88):
+   - **Product detail:** the key values (energy, protein, carbs, fibre) appear as small tags right under the product name. Highlights follow, each with a green double arrow up (high in) or a neutral grey double arrow down (low in). The arrows are Lucide `chevrons-up` and `chevrons-down` (decision 88). "All nutrients" opens a compact grid of all 13 values without long scrolling.
    - **Everywhere else:** every product card and product row (home, categories, search, listings, packs, orders, suggestions) shows the key values and arrows in small type.
    - **Size:** a small dropdown replaces the size boxes; sizes go up to 5 kg.
    - Values are shown **for the selected size**: value per 100 g × net grams ÷ 100 (if 1 kg of carrot shows 200 kcal, 500 g shows 100 kcal). The app computes this from server data, instantly when the size changes. Pack and order rows show values for the quantity in the pack.
@@ -65,7 +65,7 @@ No screen is built before its mockup is approved (decision 62).
 3. **Choosing a pack:** a selector under the search bar on Home (3 days · 5 days · 1 week). 3 days is selected by default. Items added anywhere in the app (Home, categories, search, product detail) go into the selected pack.
 4. **Several packs at once:** each pack type keeps its own list, and a customer can fill more than one. In the cart ("My packs") each pack shows its items, with quantities and removal, and a **checkbox** that chooses whether to order it now (decision 66). The checked packs go into one order with one payment, one delivery slot and one delivery fee (decision 78). Unchecked packs stay in the cart.
 5. **Price:** the sum of the items' prices. Delivery fee and tax work as today. Pack-level pricing rules are an open decision (decision 67).
-6. **Suggestions:** the family's members by age group × the pack's days × NIN reference grams per person per day for vegetables and fruit (decision 71; values to be supplied and approved). Shown as a coverage meter per pack and a "Fill my pack" action that adds suggested items and quantities, which the customer can edit. Without family data, the pack shows a prompt to add the family.
+6. **Suggestions:** the family's members by age group × the pack's days × NIN reference grams per person per day for vegetables and fruit (decision 71). The amounts are set in Settings › Nutrition targets from the founder's ICMR–NIN summary: Teen and Adult 400 g vegetables and 100 g fruit, and one amount for every child (decision 87; the value is open, proposed 250 g and 100 g). The founders get NIN's permission and all clearances before launch (decision 90). Shown as a coverage meter per pack and a "Fill my pack" action that adds suggested items and quantities, which the customer can edit. Without family data, the pack shows a prompt to add the family.
 7. **Signed-out customers** can build packs and sign in at checkout, as today. The packs survive sign-in; the m1 cart revalidation applies.
 8. **Reminder:** one push notification when a delivered pack's days are over, suggesting the next pack. It is a notification only; the app shows no reorder prompts (decision 68). It goes out at 8:30 AM on the pack's last day (decision 83).
 9. **Staff:** orders, order detail, picking and dispatch show each order's packs and their items. Each pack is packed separately and labelled.
@@ -82,6 +82,7 @@ No screen is built before its mockup is approved (decision 62).
 7. **Delivery:** same zones, riders and delivery slots as packs, and every milk delivery has the 4-digit delivery code (decision 76). A customer's pack order and milk delivery in the same delivery share one code; different customers always get their own (decision 79). If a milk delivery fails, staff call the customer and redeliver (decision 80).
 8. **Staff:** milk products and daily limits, bookings by date (demand per bottle size and zone), milk deliveries in the dispatch flow, and each customer's wallet ledger (Finance). Staff with the finance or super admin role can add a wallet credit (for example for a failed delivery) or record a payout, each with a reason and audited (decisions 80–81). Balances and the ledger stay visible to staff after an account is deleted.
 9. **Nutrient values:** IFCT has whole cow and whole buffalo milk; other milk uses the dairy's label values (§4.3).
+10. **Milk suggestions** (decision 89): the family's members × the NIN milk amount per person per day (Child and Teen 500 ml, Adult 300 ml). Home › Milk and Book milk show the suggested litres a day and a meter against the booking. Book milk also offers the closest bookings with one bottle size (for 1.6 L: 3 × 500 ml or 1 × 2 L). The customer chooses; nothing is booked automatically. Without family data, the app shows a prompt to add the family.
 
 ## 7. Cross-cutting rules
 
