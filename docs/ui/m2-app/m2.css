@@ -405,3 +405,665 @@
   color: var(--ink);
   padding: 14px 16px;
 }
+
+/* =====================================================================
+   Rev 2 (review 1, 2026-12-12): compact density and nutrients everywhere.
+   These rules override the m1 sizes on every m2 screen (decision 86).
+   ===================================================================== */
+:root {
+  --up: #15803d;
+  --down: #dc2626;
+}
+
+/* ---------- density: headers, sections, rows ---------- */
+.hhead {
+  padding: 0 14px 20px;
+}
+.hhead .top {
+  padding-top: 2px;
+}
+.eta-k {
+  font-size: 11px;
+}
+.eta {
+  font-size: 20px;
+  line-height: 26px;
+}
+.addr {
+  font-size: 12px;
+  margin-top: 0;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+}
+.sheet {
+  margin-top: -12px;
+  padding-top: 10px;
+  border-radius: 20px 20px 0 0;
+}
+.searchrow {
+  padding: 0 12px;
+}
+.search {
+  height: 40px;
+  border-radius: 12px;
+  font-size: 13px;
+  padding: 0 12px;
+  gap: 8px;
+}
+.tabs {
+  padding: 8px 8px 0;
+}
+.tab {
+  width: 60px;
+  flex: 0 0 60px;
+  font-size: 11px;
+  padding: 4px 0 6px;
+  gap: 2px;
+}
+.tab img {
+  width: 30px;
+  height: 30px;
+}
+.sec {
+  padding: 12px 12px 0;
+}
+.sec-h {
+  margin-bottom: 8px;
+}
+.sec-h h3 {
+  font-size: 15px;
+}
+.sec-h .sub {
+  font-size: 11px;
+}
+.circle-btn {
+  width: 28px;
+  height: 28px;
+}
+.banner {
+  margin-top: 10px;
+  padding: 0 12px;
+  gap: 8px;
+}
+.bn {
+  flex: 0 0 286px;
+  height: 116px;
+  border-radius: 16px;
+}
+.bn .txt {
+  left: 14px;
+  top: 12px;
+  width: 190px;
+}
+.bn h4 {
+  font-size: 15px;
+  line-height: 19px;
+  margin: 2px 0 8px;
+}
+.pill-btn {
+  font-size: 11.5px;
+  padding: 6px 12px;
+}
+.dots {
+  margin-top: 6px;
+}
+.cats {
+  gap: 8px;
+}
+.cat {
+  gap: 3px;
+}
+.cat .tile {
+  border-radius: 14px;
+}
+.cat span {
+  font-size: 10.5px;
+  line-height: 13px;
+}
+.hlist {
+  gap: 8px;
+  margin-right: -12px;
+}
+.grid2 {
+  gap: 12px 8px;
+}
+.abar {
+  height: 50px;
+  flex: 0 0 50px;
+  gap: 10px;
+  padding: 0 10px 0 8px;
+}
+.abar .ttl b {
+  font-size: 15.5px;
+}
+.abar .ttl small {
+  font-size: 11px;
+}
+.rbtn {
+  width: 34px;
+  height: 34px;
+}
+.list-row {
+  padding: 10px 14px;
+  font-size: 13.5px;
+  gap: 12px;
+}
+.ibox {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.card {
+  border-radius: 16px;
+}
+.btn {
+  height: 44px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+.foot {
+  padding: 10px 14px 8px;
+}
+.nav {
+  height: 56px;
+  flex: 0 0 56px;
+  padding: 4px 6px 0;
+}
+.nav .it {
+  font-size: 10.5px;
+}
+.nav .it .bub {
+  width: 48px;
+  height: 28px;
+}
+.cartbar {
+  height: 50px;
+  left: 10px;
+  right: 10px;
+  border-radius: 14px;
+  gap: 8px;
+}
+.cartbar .thumbs span {
+  width: 32px;
+  height: 32px;
+}
+.cartbar .thumbs img {
+  width: 26px;
+  height: 26px;
+}
+.cartbar .t b {
+  font-size: 13px;
+}
+.cartbar .go {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.chip {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.strip {
+  height: 30px;
+  font-size: 12px;
+}
+.tagk {
+  height: 20px;
+  font-size: 10.5px;
+  padding: 0 7px;
+}
+.field {
+  height: 46px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.packsel {
+  padding: 8px 12px 0;
+  gap: 6px;
+}
+.packsel .po {
+  height: 40px;
+  border-radius: 12px;
+  line-height: 14px;
+}
+.packsel .po b {
+  font-size: 13px;
+}
+.packsel .po small {
+  font-size: 10px;
+}
+.mem {
+  padding: 10px 14px;
+}
+.mav {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+.agebtn {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.seg {
+  margin-top: 8px;
+}
+.seg span {
+  height: 32px;
+  font-size: 13px;
+}
+.cal-m {
+  margin: 10px 2px 6px;
+  font-size: 14px;
+}
+.cal-g {
+  gap: 4px;
+}
+.cal-g .d {
+  height: 32px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.srow {
+  padding: 9px 14px;
+}
+.dbox {
+  width: 42px;
+  height: 44px;
+}
+
+/* ---------- arrows for high / low ---------- */
+.up {
+  color: var(--up);
+}
+.down {
+  color: var(--down);
+}
+
+/* ---------- compact product card with nutrients (every list) ---------- */
+.pcn {
+  width: 150px;
+  flex: 0 0 150px;
+}
+.grid2 .pcn {
+  width: auto;
+}
+.pcn .img {
+  height: 100px;
+  border-radius: 12px;
+  background: var(--tint);
+  position: relative;
+}
+.pcn .img .ph {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pcn .img .ph img {
+  width: 78%;
+  height: 86%;
+  object-fit: contain;
+}
+.pcn .img .ph img.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pcn .badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 12px 0 9px 0;
+  background: var(--deep);
+  color: #fff;
+}
+.pcn .add {
+  height: 28px;
+  min-width: 56px;
+  right: 5px;
+  bottom: -12px;
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 0 10px;
+}
+.pcn .step {
+  height: 28px;
+  width: 72px;
+  right: 5px;
+  bottom: -12px;
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.pcn .meta {
+  padding: 15px 1px 0;
+}
+.pcn .row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.szp {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 20px;
+  padding: 0 3px 0 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pcn .pr {
+  font-size: 14px;
+  font-weight: 700;
+}
+.pcn .nm {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nut {
+  margin-top: 4px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.nut b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.nhl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.nhl span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+/* ---------- one-line nutrients for rows (packs, orders, suggestions) ---------- */
+.nmini {
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nmini b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.nmini .ico,
+.nut .ico,
+.ntag .ico {
+  vertical-align: -1px;
+}
+.cl {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+}
+.cl + .cl {
+  border-top: 1px solid var(--line);
+}
+.cl-n {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cl-s {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stp {
+  height: 28px;
+  width: 78px;
+  border-radius: 8px;
+  background: var(--orange);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* ---------- product detail: tags under the name, size dropdown, compact grid ---------- */
+.ntags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ntag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 10.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.ntag b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.hlrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hlrow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.szrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  position: relative;
+}
+.szdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--orange);
+  background: var(--tint);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ddm {
+  position: absolute;
+  top: 40px;
+  left: 32px;
+  width: 248px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--line);
+  z-index: 30;
+  overflow: hidden;
+}
+.ddo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ddo + .ddo {
+  border-top: 1px solid var(--line);
+}
+.ddo.on {
+  background: var(--tint);
+  font-weight: 700;
+}
+.ddo small {
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.ddf {
+  padding: 7px 12px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+  background: var(--surface);
+}
+.allnut {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.allnut .ah {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ngrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.ngrid .nc {
+  padding: 5px 8px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  line-height: 14px;
+}
+.ngrid .nc:nth-child(3n) {
+  border-right: 0;
+}
+.ngrid .nc small {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 9.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.ngrid .nc b {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- compact family strip on Home ---------- */
+.famstrip {
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--tint);
+  border: 1px solid rgba(249, 128, 41, 0.25);
+}
+.famstrip .fs-t {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.fs-m {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.famstrip .fs-m {
+  margin-top: 6px;
+}
+.fs-m .mt-h {
+  font-size: 10.5px;
+  margin-bottom: 3px;
+}
+.fs-m .bar {
+  height: 5px;
+}
+.fillbtn.sm {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  gap: 4px;
+}
+
+/* ---------- compact milk bottle sizes ---------- */
+.msz {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.msz b {
+  font-weight: 700;
+}
+.msz small {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.msz.on {
+  border: 2px solid var(--orange);
+  background: var(--tint);
+}
