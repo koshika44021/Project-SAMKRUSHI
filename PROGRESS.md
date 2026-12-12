@@ -51,13 +51,13 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
   - [x] C · Nutrient values: all nutrients open, "About these values" sheet
   - [x] D · Milk: Home option 1 (Milk card), Home option 2 (Packs | Milk switch), Milk home, booking calendar, day editor sheet, milk payment, my milk schedule, cancel a day, wallet, milk delivery code
   - [x] E · Account with Wallet, Milk and Family rows
-- [ ] 1.3 Admin mockups in `docs/ui/m2-admin/`:
-  - [ ] Pages with no m1 mockup: cancellation requests, picking & packing, COD cash, account deletions, exceptions, receiving list, new purchase order, purchase order detail, batch detail, reports, expenses, system health, checkout settings, policies, hosted payment page, public legal page, public delete-account, forbidden, change password
-  - [ ] Design features to build: global search, notifications panel, customers list, customer detail
-  - [ ] Packs: pack types settings, orders with packs, order detail with packs, picking by pack
-  - [ ] Nutrient values: product nutrition editor (IFCT match), nutrition targets by age group
-  - [ ] Milk and wallet: milk products and daily limits, milk bookings by date, milk deliveries, customer wallet
-- [ ] 1.4 Rendered to `out/`, imported into Figma; `docs/ui/design-system.md` m2 section written
+- [x] 1.3 Admin mockups in `docs/ui/m2-admin/` (34 screens in 8 flows; `screens.js` has the helpers and flows A–D, `screens-2.js` flows E–H and the board):
+  - [x] Pages with no m1 mockup: cancellation requests, picking & packing, COD cash, account deletions, exceptions, receiving list, new purchase order, purchase order detail, batch detail, reports, expenses, system health, checkout settings (Settings › Fees & limits), policies, hosted payment page, public legal page, public delete-account, forbidden, change password
+  - [x] Design features to build: global search, notifications panel, customers list, customer detail
+  - [x] Packs: pack types settings, orders with packs, order detail with packs, picking by pack, dispatch and rider stops
+  - [x] Nutrient values: product nutrition list and editor (IFCT match), nutrition targets by age group
+  - [x] Milk and wallet: milk bookings by date, products and daily limits (edit), milk in dispatch and on the rider route, customer wallets
+- [x] 1.4 Rendered to `out/` without page errors and imported into Figma (app 5 pages, admin 8 pages); page links in `docs/ui/design-system.md` › "Release m2 designs" (2026-12-12)
 - [ ] 1.5 User review: changes applied and approval recorded here
 
 ## M2-2 to M2-7 (outline; each phase adds its detailed checklist when it starts)
@@ -74,15 +74,15 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 
 ## In progress / partially done
 
-- **M2-1** (started 2026-12-11). App mockups done and committed (1.2). **Admin mockups in progress (1.3):** `docs/ui/m2-admin/index.html` and `m2.css` are written; `docs/ui/m2-admin/screens.js` is not written yet. It must reuse the m1 admin helpers from `docs/ui/admin-mockups/screens.js` (`shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `pager`, `table`, `who`, `prod`, `input`, `sw`, `th`, `I`) and override `NAV` with the m2 menu.
+- **M2-1** (started 2026-12-11): all mockups are built, committed and imported into Figma. **Waiting for the user's review (1.5).** No app or admin code has changed for m2.
+- **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow and delete its old Figma page.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
 - **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id, so each flow becomes a new page), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId>` and poll the capture id until it completes. Write tools don't use the View-seat read quota (20 reads a month; 2 used).
 
 ## Next actions
 
-1. Finish M2-1: write `docs/ui/m2-admin/screens.js` (checklist 1.3), render both boards and check every PNG, import both into the two Figma files, write the m2 section of `docs/ui/design-system.md`, commit.
-2. Send the user the Figma links and wait for the review. Record the changes and the approval in the M2-1 checklist.
-3. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features).
+1. Get the user's review of the two Figma files (links in `docs/ui/design-system.md`). Apply the changes, record the answers to the open questions below as decisions, and record the approval in checklist 1.5. Also ask which Home option the user picks for milk.
+2. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features).
 
 ## Open questions for the user
 
@@ -94,7 +94,13 @@ Raise these during the mockup review if they're still open; record the answers a
 - **Wallet:** can the balance also pay for packs? Can it be withdrawn to a bank account? Does it expire?
 - **Milk:** bottle sizes between 500 ml and 2 L (mockups: 500 ml, 1 L, 2 L); milk types; whether milk and a pack on the same date travel as one delivery.
 - **Booking window** when next month is shorter (booking on 31 January): the mockups assume the last day of next month.
-- **Pack reminder timing:** the mockups send it on the morning of the pack's last day.
+- **Pack reminder timing:** the mockups send it at 8:30 AM on the pack's last day.
+- **Milk placement:** Milk card on Home (option 1) or a Packs | Milk switch (option 2).
+- **Same stop:** a pack order and a milk delivery for the same address and slot are one stop in the mockups, with two delivery codes. One code instead?
+- **Failed milk delivery** (customer not reachable): credit the day to the wallet, redeliver, or neither?
+- **Wallet at account deletion:** the mockups block deletion while there is a balance. Refund or forfeit instead?
+- **New reports:** the mockups propose "Packs" and "Milk and wallet" reports.
+- **Delivery fee in the mockups:** the m2 mockups use the prototype ₹50 (decision 31); the m1 app mockups showed ₹20.
 
 ## Environment notes (Windows dev machine)
 
@@ -164,3 +170,4 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
   - m2 plan: `docs/specs/SAMKRUSHI_M2_SPEC.md`, decisions 60–76 and the m2 open decisions in `docs/business-decisions.md`, this file, `AGENTS.md` for m2. The m1 log moved to `docs/release/m1-progress.md`.
   - Repo-local git identity set to the owner; local `commit-msg` guard added.
 - **2026-12-12:** M2-1 app mockups: `docs/ui/m2-app/` (26 screens: family, packs, nutrient values, milk and wallet, account), DEV milk photo with `img/CREDITS.md`; `render.mjs` picks 2× for phone boards and 1.5× for admin boards (`MOCKUP_SCALE` overrides). Rendered without page errors; layouts checked on the PNGs. Figma files created (keys in the M2-1 checklist).
+- **2026-12-12:** M2-1 admin mockups: `docs/ui/m2-admin/` (34 screens in 8 flows). Both boards rendered without page errors and imported into Figma (app 5 pages, admin 8 pages). `docs/ui/design-system.md` › "Release m2 designs" written; four more open decisions in `docs/business-decisions.md`. Waiting for the user's review.

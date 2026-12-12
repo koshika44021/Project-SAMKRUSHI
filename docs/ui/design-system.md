@@ -151,3 +151,45 @@ Every name, phone number, code, quantity, amount, slot and timestamp is illustra
 ## Rules shown in the designs
 
 The backend stays authoritative, so the screens only display what it decides. For example: a purchase order doesn't change stock; only accepted quantity becomes sellable; accepted + rejected + damaged must equal received before posting; refunds show "being processed" until the provider confirms; and phone numbers are masked for viewers.
+
+# Release m2 designs (in review, 2026-12-12)
+
+Mockups for the m2 features (decision 62). They reuse the m1 styles, fonts, colours and components: each m2 board loads the m1 stylesheet and screen helpers, then adds its own screens. Nothing is built until the founder approves the designs.
+
+**Figma** (Cigna organisation; the m1 files are untouched), one page per flow:
+
+| File                                                                                            | Flows (page links)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SAMKRUSHI — M2 Android App (review)](https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap)      | [A Family](https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap?node-id=1-2) · [B Packs](https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap?node-id=2-2) · [C Nutrient values](https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap?node-id=3-2) · [D Milk and wallet](https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap?node-id=4-2) · [E Account](https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap?node-id=5-2)                                                                                                                                                                                                                                                                                                                   |
+| [SAMKRUSHI — M2 Admin Web Portal (review)](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc) | [A Search, notifications, customers](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=3-2) · [B Orders with packs](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=4-2) · [C Milk](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=5-2) · [D Nutrient values](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=6-2) · [E Procurement & inventory](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=7-2) · [F Customers & finance](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=8-2) · [G Admin](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=9-2) · [H Public pages & account](https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc?node-id=10-2) |
+
+**Source of truth:** `docs/ui/m2-app/` (26 screens) and `docs/ui/m2-admin/` (34 screens): `index.html`, `m2.css`, `screens.js` (and `screens-2.js` for the admin). Renders go to `out/`, which is git-ignored.
+
+- Preview: `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`, then open `http://127.0.0.1:5178/m2-app/` or `/m2-admin/` (`?flow=N` shows one flow).
+- Render: `MOCKUP_DIR=m2-app node docs/ui/mockups/tools/render.mjs` (phone boards at 2×, admin boards at 1.5×; `MOCKUP_SCALE` overrides).
+- Figma import, per flow: ask the Figma MCP tool `generate_figma_design` for a capture ID on the file key (no node id, so the flow becomes a new page), run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …` with the static server running, then poll each ID until it completes. Re-importing a changed flow adds a new page; delete the old one.
+
+## What the m2 designs add
+
+**App**
+
+- Bottom bar Home · Categories · Orders · Family · Account.
+- Family: members with an optional name ("Member N" by default) and an age group; the account holder is Member 1.
+- Packs: a selector under the search bar (3 days by default), "Items you add go into your 3-day pack", a family coverage meter with "Fill my pack", and a floating pack bar. My packs shows one card per pack with a tick, one delivery for the ticked packs, and the bill split by pack.
+- Nutrient values on product detail: highlights banner, key values for the selected size, "All nutrients" dropdown, IFCT citation and disclaimer.
+- Milk: two Home options to choose from (Milk card, or a Packs | Milk switch), calendar booking up to the same date next month, a day editor, upfront payment with the wallet, My milk with cancel before midnight, the wallet ledger and the milk delivery code.
+
+**Admin**
+
+- Sidebar: Milk (under Orders) and System health (under Admin) are new. Cancellation requests, payment exceptions, COD cash, wallets, account deletions, expenses, packs and nutrition targets are tabs of existing pages.
+- Global search overlay (Ctrl K), notifications popover, Customers list and detail.
+- Packs wherever orders appear: order list chips, order detail by pack, the pick list plus per-pack packing and labels, and dispatch and rider stops that include milk.
+- Milk bookings by date (demand against the daily limits) and products & limits with an edit drawer.
+- Products & availability gains a Nutrition view with the IFCT match editor.
+- Pages that had no m1 mockup: receiving list, new purchase order, purchase order detail, batch detail, exceptions, account deletions, COD cash, reports and expenses, system health, settings (fees & limits, packs, nutrition targets, policies), the public payment, privacy and delete-account pages, no access, and change password.
+
+## Sample content and assumptions to review
+
+- Every name, number, price, nutrient value and code is sample content. Prices follow the prototype decisions (delivery fee ₹50, decision 31); the m1 mockups showed ₹20.
+- Assumed in the mockups, not decided: ticked packs share one order, one payment, one slot and one delivery fee; the pack reminder goes out at 8:30 AM on the pack's last day; a milk delivery and a pack order at the same address are the same stop but keep separate delivery codes; "High in …" wording uses a DEV rule; wallet credits come only from cancelled milk days.
+- Only the adult daily amounts are filled in (NIN "My Plate for the Day": 400 g vegetables and 100 g fruit at about 2,000 kcal). Child and teen amounts wait for NIN-approved values.
