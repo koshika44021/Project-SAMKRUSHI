@@ -19,9 +19,12 @@ const flow = process.argv[2];
 const url = pathToFileURL(path.join(dir, 'index.html')).href + (flow ? `?flow=${flow}` : '');
 
 const browser = await chromium.launch();
+// Phone boards render at 2x and desktop (admin) boards at 1.5x; MOCKUP_SCALE overrides.
 const page = await browser.newPage({
   viewport: { width: 3200, height: 1200 },
-  deviceScaleFactor: process.env.MOCKUP_DIR ? 1.5 : 2,
+  deviceScaleFactor: Number(
+    process.env.MOCKUP_SCALE ?? (/admin/.test(path.basename(dir)) ? 1.5 : 2),
+  ),
 });
 page.on('pageerror', (e) => console.error(`page error: ${e.message}`));
 await page.goto(url, { waitUntil: 'networkidle' });

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SAMKRUSHI — release m2 Android app mockups</title>
+    <!-- Relative URLs resolve against the m1 mockups, so images, styles and helpers are shared. -->
+    <base href="../mockups/" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="../m2-app/m2.css" />
+  </head>
+  <body>
+    <!-- The m1 script renders its own board here; the m2 script removes it before rendering. -->
+    <div id="board" hidden></div>
+    <main class="board" id="m2board"></main>
+    <script src="screens.js"></script>
+    <script src="../m2-app/screens.js"></script>
+    <script>
+      if (location.hash.includes('figmacapture')) {
+        const s = document.createElement('script');
+        s.src = 'https://mcp.figma.com/mcp/html-to-design/capture.js';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+    </script>
+  </body>
+</html>

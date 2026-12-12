@@ -42,13 +42,15 @@ The user agreed this order on 2026-12-11. Each phase starts with an ADR for its 
 
 The mockups are HTML in the repo, built with the m1 components and styles, rendered to PNG, then imported into **new** Figma files in the Cigna organisation. The m1 Figma files are not touched. Paths and commands: `docs/ui/design-system.md` › "Release m2 designs".
 
-- [ ] 1.1 Figma files created in the Cigna organisation (app and admin); keys recorded in `docs/ui/design-system.md`
-- [ ] 1.2 App mockups in `docs/ui/m2-app/`:
-  - [ ] A · Family: tab with only the account holder, tab with members, add/edit member sheet, signed-out state
-  - [ ] B · Packs: Home with the pack selector, category listing inside a pack, product detail with nutrient values, My packs (cart) with pack checkboxes and suggestions, "Fill my pack" sheet, payment for packs, order with packs, "pack running out" notification
-  - [ ] C · Nutrient values: all nutrients open, "About these values" sheet
-  - [ ] D · Milk: Home option 1 (Milk card), Home option 2 (Packs | Milk switch), Milk home, booking calendar, day editor sheet, milk payment, my milk schedule with cancel, wallet, milk delivery code on the order screen
-  - [ ] E · Account with Wallet and Milk rows
+- [x] 1.1 Figma files created in the Cigna organisation (2026-12-11), both empty until the import (1.4):
+  - app: "SAMKRUSHI — M2 Android App (review)", key `vzPtI2tXal18wmnNhYXRap`, https://www.figma.com/design/vzPtI2tXal18wmnNhYXRap
+  - admin: "SAMKRUSHI — M2 Admin Web Portal (review)", key `kgDm2qR2L2MErq1sGxeIvc`, https://www.figma.com/design/kgDm2qR2L2MErq1sGxeIvc
+- [x] 1.2 App mockups in `docs/ui/m2-app/` (26 screens in 5 flows; `index.html` loads the m1 `mockups/style.css` and `screens.js`, then `m2.css` and `screens.js` from `m2-app`):
+  - [x] A · Family: tab with only the account holder, tab with members, add/edit member sheet, signed-out state
+  - [x] B · Packs: Home with the pack selector, category listing inside a pack, product detail with nutrient values, My packs (cart) with pack checkboxes and suggestions, "Fill my pack" sheet, payment for packs, order with packs, My orders, "pack running out" notification
+  - [x] C · Nutrient values: all nutrients open, "About these values" sheet
+  - [x] D · Milk: Home option 1 (Milk card), Home option 2 (Packs | Milk switch), Milk home, booking calendar, day editor sheet, milk payment, my milk schedule, cancel a day, wallet, milk delivery code
+  - [x] E · Account with Wallet, Milk and Family rows
 - [ ] 1.3 Admin mockups in `docs/ui/m2-admin/`:
   - [ ] Pages with no m1 mockup: cancellation requests, picking & packing, COD cash, account deletions, exceptions, receiving list, new purchase order, purchase order detail, batch detail, reports, expenses, system health, checkout settings, policies, hosted payment page, public legal page, public delete-account, forbidden, change password
   - [ ] Design features to build: global search, notifications panel, customers list, customer detail
@@ -72,11 +74,13 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 
 ## In progress / partially done
 
-- **M2-1** started 2026-12-11. Nothing built yet beyond this plan.
+- **M2-1** (started 2026-12-11). App mockups done and committed (1.2). **Admin mockups in progress (1.3):** `docs/ui/m2-admin/index.html` and `m2.css` are written; `docs/ui/m2-admin/screens.js` is not written yet. It must reuse the m1 admin helpers from `docs/ui/admin-mockups/screens.js` (`shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `pager`, `table`, `who`, `prod`, `input`, `sw`, `th`, `I`) and override `NAV` with the m2 menu.
+- **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
+- **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id, so each flow becomes a new page), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId>` and poll the capture id until it completes. Write tools don't use the View-seat read quota (20 reads a month; 2 used).
 
 ## Next actions
 
-1. Finish M2-1: create the two Figma files, build the app and admin mockups, render them, import them, write the m2 section of `docs/ui/design-system.md`, commit.
+1. Finish M2-1: write `docs/ui/m2-admin/screens.js` (checklist 1.3), render both boards and check every PNG, import both into the two Figma files, write the m2 section of `docs/ui/design-system.md`, commit.
 2. Send the user the Figma links and wait for the review. Record the changes and the approval in the M2-1 checklist.
 3. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features).
 
@@ -159,3 +163,4 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
   - Local setup restored from the m1 backup (env files, builds and caches; `pnpm install`; `pnpm check` and `pnpm build` pass).
   - m2 plan: `docs/specs/SAMKRUSHI_M2_SPEC.md`, decisions 60–76 and the m2 open decisions in `docs/business-decisions.md`, this file, `AGENTS.md` for m2. The m1 log moved to `docs/release/m1-progress.md`.
   - Repo-local git identity set to the owner; local `commit-msg` guard added.
+- **2026-12-12:** M2-1 app mockups: `docs/ui/m2-app/` (26 screens: family, packs, nutrient values, milk and wallet, account), DEV milk photo with `img/CREDITS.md`; `render.mjs` picks 2× for phone boards and 1.5× for admin boards (`MOCKUP_SCALE` overrides). Rendered without page errors; layouts checked on the PNGs. Figma files created (keys in the M2-1 checklist).
