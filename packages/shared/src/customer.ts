@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reasonSchema } from './farmer.ts';
 import { indianMobileSchema, normalizeIndianMobile } from './phone.ts';
 import { businessDateSchema } from './time.ts';
 
@@ -183,6 +184,39 @@ export const deliverySlotsDataSchema = z.object({
   ),
 });
 export type DeliverySlotsData = z.infer<typeof deliverySlotsDataSchema>;
+
+/**
+ * Staff slot editor (ADR-0018 §8). Times are Asia/Kolkata wall-clock "HH:MM"; the cutoff is
+ * an IST date and time. The database re-checks every rule (admin_save_delivery_slot).
+ */
+const wallClock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM');
+export const deliverySlotSaveSchema = z
+  .object({
+    slotId: z.uuid().nullable(),
+    zoneId: z.uuid(),
+    slotDate: businessDateSchema,
+    startsAt: wallClock,
+    endsAt: wallClock,
+    cutoffDate: businessDateSchema,
+    cutoffTime: wallClock,
+    capacity: z.coerce
+      .number('Enter a number')
+      .int('Use a whole number')
+      .min(0, 'Capacity can’t be negative')
+      .max(100_000, 'Use at most 100,000'),
+    status: z.enum(['open', 'closed']),
+    expectedVersion: z.coerce.number().int().min(1).nullable(),
+    reason: reasonSchema,
+  })
+  .refine((v) => v.endsAt > v.startsAt, {
+    path: ['endsAt'],
+    message: 'The window must end after it starts',
+  })
+  .refine((v) => `${v.cutoffDate}T${v.cutoffTime}` < `${v.slotDate}T${v.startsAt}`, {
+    path: ['cutoffTime'],
+    message: 'The order cutoff must be before the window starts',
+  });
+export type DeliverySlotSave = z.output<typeof deliverySlotSaveSchema>;
 
 // ------------------------------------------------------------ sign-in (OTP)
 export const phoneSignInSchema = z.object({ phone: indianMobileSchema });

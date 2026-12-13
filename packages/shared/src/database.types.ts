@@ -3246,6 +3246,10 @@ export type Database = {
         Returns: Json;
       };
       admin_list_deletion_requests: { Args: { p_status?: string }; Returns: Json };
+      admin_list_delivery_slots: {
+        Args: { p_from: string; p_to: string; p_zone_id: string };
+        Returns: Json;
+      };
       admin_list_exceptions: {
         Args: {
           p_page?: number;
@@ -3401,6 +3405,22 @@ export type Database = {
       };
       admin_return_order: {
         Args: { p_order_id: string; p_reason: string; p_request_id?: string };
+        Returns: Json;
+      };
+      admin_save_delivery_slot: {
+        Args: {
+          p_capacity: number;
+          p_cutoff_at: string;
+          p_ends_at: string;
+          p_expected_version: number;
+          p_reason: string;
+          p_request_id?: string;
+          p_slot_date: string;
+          p_slot_id: string;
+          p_starts_at: string;
+          p_status: string;
+          p_zone_id: string;
+        };
         Returns: Json;
       };
       admin_search: { Args: { p_query: string }; Returns: Json };

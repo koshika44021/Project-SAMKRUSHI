@@ -18,6 +18,12 @@ export default async function SettingsLayout({ children }: { children: ReactNode
       visible: capabilities.manageCheckoutSettings(roles),
     },
     {
+      href: '/settings/slots',
+      label: 'Delivery slots',
+      icon: 'clock',
+      visible: capabilities.manageDeliverySettings(roles),
+    },
+    {
       href: '/settings/checkout',
       label: 'Fees & limits',
       icon: 'wallet',

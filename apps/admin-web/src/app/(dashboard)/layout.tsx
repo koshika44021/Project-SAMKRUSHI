@@ -181,11 +181,16 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           // The first settings section the caller's roles may open (settings/layout.tsx).
           href: capabilities.manageCheckoutSettings(roles)
             ? '/settings/store'
-            : '/settings/policies',
+            : capabilities.manageDeliverySettings(roles)
+              ? '/settings/slots'
+              : '/settings/policies',
           label: 'Settings',
           icon: 'settings',
           match: ['/settings'],
-          visible: capabilities.manageCheckoutSettings(roles) || capabilities.managePolicies(roles),
+          visible:
+            capabilities.manageCheckoutSettings(roles) ||
+            capabilities.manageDeliverySettings(roles) ||
+            capabilities.managePolicies(roles),
         },
       ],
     },

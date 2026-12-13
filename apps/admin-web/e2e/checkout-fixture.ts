@@ -467,6 +467,26 @@ export async function clearJobRun(id: string): Promise<void> {
   ok(await admin.from('scheduled_job_runs').update({ status: 'succeeded' }).eq('id', id));
 }
 
+/** An active DEV test zone for the Settings tests. */
+export async function devZone(): Promise<{ id: string; name: string }> {
+  const { data } = ok(
+    await admin
+      .from('service_zones')
+      .select('id, name')
+      .eq('is_test', true)
+      .eq('status', 'active')
+      .order('code')
+      .limit(1)
+      .single(),
+  );
+  return { id: data?.id ?? '', name: data?.name ?? '' };
+}
+
+/** Removes the slots a Settings test added on its own far-future date (best effort). */
+export async function removeSlots(zoneId: string, date: string): Promise<void> {
+  await admin.from('delivery_slots').delete().eq('zone_id', zoneId).eq('slot_date', date);
+}
+
 /** A setting's current value (Settings tests restore what they change). */
 export async function settingValue(key: string): Promise<unknown> {
   const { data } = ok(await admin.from('app_settings').select('value').eq('key', key).single());

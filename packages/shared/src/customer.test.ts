@@ -5,11 +5,41 @@ import {
   otpVerifySchema,
   phoneSignInSchema,
   profileUpdateSchema,
+  deliverySlotSaveSchema,
   readAppConfig,
   saveAddressRequestSchema,
   storeDisplayNameSchema,
   supportContactsSchema,
 } from './customer.ts';
+
+describe('delivery slot editor (ADR-0018 §8)', () => {
+  const slot = {
+    slotId: null,
+    zoneId: '00000000-0000-4000-8000-000000000001',
+    slotDate: '2026-12-15',
+    startsAt: '06:00',
+    endsAt: '08:00',
+    cutoffDate: '2026-12-14',
+    cutoffTime: '22:00',
+    capacity: '40',
+    status: 'open',
+    expectedVersion: null,
+    reason: 'DEV new slot',
+  };
+
+  it('accepts a window with a cutoff before it starts', () => {
+    expect(deliverySlotSaveSchema.parse(slot).capacity).toBe(40);
+  });
+
+  it('refuses a window that ends first, a late cutoff and negative capacity', () => {
+    const issues = (input: object) =>
+      deliverySlotSaveSchema.safeParse({ ...slot, ...input }).error?.issues.map((i) => i.path[0]);
+    expect(issues({ endsAt: '05:00' })).toEqual(['endsAt']);
+    expect(issues({ cutoffDate: '2026-12-15', cutoffTime: '06:30' })).toEqual(['cutoffTime']);
+    expect(issues({ capacity: '-1' })).toEqual(['capacity']);
+    expect(issues({ reason: '' })).toEqual(['reason']);
+  });
+});
 
 describe('store settings (ADR-0018 §8)', () => {
   it('trims the store name and bounds its length', () => {

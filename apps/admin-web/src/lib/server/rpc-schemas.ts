@@ -255,6 +255,39 @@ export const recentUpdatesSchema = z.array(
 );
 export type RecentUpdate = z.infer<typeof recentUpdatesSchema>[number];
 
+/** admin_list_delivery_slots (ADR-0018 §8): zones for the picker and one zone's slots. */
+export const deliverySlotListSchema = z.object({
+  zones: z.array(
+    z.object({
+      id: z.uuid(),
+      code: z.string(),
+      name: z.string(),
+      status: z.enum(['active', 'suspended']),
+      isTest: z.boolean(),
+    }),
+  ),
+  zoneId: z.uuid().nullable(),
+  from: z.string(),
+  to: z.string(),
+  slots: z.array(
+    z.object({
+      id: z.uuid(),
+      slotDate: z.string(),
+      startsAt: z.string(),
+      endsAt: z.string(),
+      cutoffAt: z.string(),
+      capacity: z.number().int(),
+      bookedCount: z.number().int(),
+      status: z.enum(['open', 'closed']),
+      state: z.enum(['available', 'full', 'closed']),
+      hasOrders: z.boolean(),
+      version: z.number().int(),
+    }),
+  ),
+});
+export type DeliverySlotList = z.infer<typeof deliverySlotListSchema>;
+export type DeliverySlotRow = DeliverySlotList['slots'][number];
+
 /** Customer state for staff (ADR-0018 §5). */
 export const CUSTOMER_STATUSES = ['active', 'deletion_requested', 'deleted'] as const;
 const customerStatusSchema = z.enum(CUSTOMER_STATUSES);
