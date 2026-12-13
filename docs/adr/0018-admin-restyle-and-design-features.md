@@ -1,0 +1,116 @@
+# ADR-0018: Admin web restyle and the design features (release m2, phase M2-2)
+
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Deciders:** Founders (decisions 62–63; m2 designs approved on 2026-12-12); engineering (design)
+
+## Context
+
+Decision 63 and M2 spec §2 require every admin page to match the designs: the m1 admin designs in `docs/ui/admin-mockups/` and the approved m2 admin mockups in `docs/ui/m2-admin/`. The design features that have no backend yet must also be built: global search, staff notifications, Customers, the Overview supply chart and activity feed, and the delivery-slot editor. Behaviour, roles, routes and test ids stay the same.
+
+The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their UI from `src/components/ui/primitives.tsx` and `client.tsx`. Today's styling is a placeholder: green `brand-600`/`brand-700` tokens and the system font.
+
+## Decision
+
+### 1. Design tokens and font
+
+- `src/app/globals.css` declares the design tokens in Tailwind's `@theme`:
+  - orange `#F98029`, deep `#CF490C`, white `#FDFDFD`, ink `#000000`;
+  - ink-2 `rgba(0,0,0,.62)`, ink-3 `rgba(0,0,0,.42)`, line `rgba(0,0,0,.08)`, line-2 `rgba(0,0,0,.14)`;
+  - tint `#FFF4EC`, tint-2 `#FFE9D9`, surface `#F7F5F3`;
+  - the "high in" green `#15803D` (decision 88).
+- The old `brand-600` and `brand-700` names map to orange and deep, so pages that use them change colour without edits.
+- Poppins 400, 500, 600 and 700 is self-hosted with `next/font/local`. The files live in `src/app/fonts/` with their SIL Open Font License, copied from `@expo-google-fonts/poppins`, which the Android app already uses. Builds never fetch fonts from the network.
+- Sizes follow the designs:
+  - body text 13 px; page title 24 px bold; card title 15 px semibold; table headings 11 px uppercase;
+  - controls 38–42 px high with a 10–11 px radius; cards with a 16 px radius.
+
+### 2. Primitives and icons
+
+- `primitives.tsx` keeps its exports and props, so pages compile unchanged: `Button`, `buttonClass`, `Badge`, `Alert`, `Card`, `PageHeader`, `EmptyState`, `Table`, `Th`, `Td`, `Pagination`, `Field`, `inputClass`, `cx` and `formatDateTimeIst`. Each one takes the matching design style: `.btn`, `.pill`, `.card`, `.ph`, `.crumb`, the table, `.pager`, `.input` and `.note`.
+- Badge tones map to the design pills: success → `ok`, warning → `warn`, danger → `dk`, neutral → `mute`, info → `out`. A new `active` tone is the orange `go` pill.
+- New primitives replace layouts that pages build by hand today: `Tabs` (links with counts), `Segmented`, `Kpi`, `Toolbar`, `Who` (avatar, name and a second line), `Thumb`, `Avatar`, `Note` and `ProgressBar`. `client.tsx` gains a `Drawer` built on the native `<dialog>`, like `ConfirmDialog`.
+- Icons are inline SVG paths from Lucide (ISC licence) in `src/components/ui/icons.tsx`, the same set the mockups use. No icon package is added.
+
+### 3. Shell
+
+- **Sidebar (248 px):** the logo with the "ADMIN" tag, then the design's groups: Overview · Catalog & supply · Operations · Orders · Customers · Finance · Admin. Items have icons, the active bar and, where the design shows them, count badges (§6).
+  - Items stay role-filtered with the existing `capabilities`. The database still re-checks every query.
+  - Labels follow the designs, for example "Staff & roles", "Audit history" and "Receiving & quality". E2E tests that find links by the old labels are updated; nothing else in them changes.
+- **Tabs instead of sidebar items.** Pages the design shows as tabs keep their routes. The sidebar marks the parent item as active, and the page shows the tabs:
+  - Orders: Orders · Cancellation requests (`/orders`, `/orders/cancellations`).
+  - Customers: Customers · Account deletions (`/customers`, `/account-deletions`).
+  - Payments & refunds: Payments · Refunds · Payment exceptions · COD cash (`/payments`, `/payments/refunds`, `/payment-exceptions`, `/cod`). Wallets joins in M2-6.
+  - Reports: Reports · Expenses.
+  - Settings: Store & contacts · Service zones & PINs · Delivery slots · Fees & limits · Policies · Pause deliveries, under `/settings/...`. Fees & limits is today's `/settings/checkout`. Packs and Nutrition targets join in M2-5 and M2-4.
+  - Milk (M2-6) and System health keep their own sidebar items.
+- **Header (68 px):** the global search field with Ctrl K (§4), the business-date chip (keeps `data-testid="header-business-date"`), the notifications bell (§6) and help.
+- **Staff card:** the avatar, the name (keeps `data-testid="staff-name"`), the role and a sign-out button with the accessible name "Sign out" sit at the bottom of the sidebar, as designed.
+- **Narrow screens:** the designs are desktop-only. Below 1024 px the sidebar collapses behind a menu button, so tablets and phones stay usable.
+
+### 4. Global search (Ctrl K)
+
+- RPC `admin_search(p_query text)` (SECURITY DEFINER, pinned `search_path`) returns up to 5 results per group: farmers, products, orders and customers.
+  - A group appears only if the caller's roles may view it, using the same rules as the pages (`viewFarmers`, `viewCatalog`, `viewOrders`, `viewCustomers`).
+  - It matches names, codes, order numbers and the last 4 or more digits of a phone number. Queries shorter than 2 characters return nothing.
+  - Viewers get masked phone numbers, as on the Farmers page. Other roles see what their pages already show.
+- The overlay is a client component. It calls a server action, debounced by 250 ms, which calls the RPC. Results link to the existing detail pages.
+
+### 5. Customers
+
+- A new capability `viewCustomers` covers super_admin, operations_admin, finance_admin and support_agent. Customer data is personal data, so viewers and riders don't get it, and dispatch keeps its board.
+- `admin_list_customers(p_search, p_page, p_page_size)` lists customers with their order count, last order and delivered value.
+- `admin_get_customer(p_customer_id)` returns the profile, addresses, recent orders, support tickets and deletion status. Family members are never returned (M2 spec §3.5). The wallet section joins in M2-6.
+
+### 6. Staff notifications
+
+- There is no new event table. `admin_attention_items()` returns the open items the caller's roles act on, newest first, read from existing tables:
+  - support tickets waiting for staff (super_admin, support_agent);
+  - pending cancellation requests (super_admin, operations_admin);
+  - pending account deletion requests (super_admin, support_agent);
+  - open payment exceptions (super_admin, finance_admin);
+  - open operations exceptions (super_admin, operations_admin, finance_admin);
+  - System health problems from the existing `admin_system_health` checks (super_admin, operations_admin, finance_admin).
+- An item is unread when it is newer than the new `staff_profiles.notifications_seen_at` column. Opening the panel calls `admin_mark_notifications_seen()`.
+- The sidebar count badges use the same counts. The panel refreshes every 60 s while the browser tab is visible.
+
+### 7. Overview
+
+- The greeting uses the staff member's first name and the IST time of day. The date chips set the business date the page shows.
+- **Supply chart:** `dashboard_supply_series(p_end_date, p_days)` (8 or 30 days) adds up farmer-confirmed supply per business date for products sold by weight, in kilograms, shown as tonnes from 1,000 kg. Weights can't be added across units, so products sold by piece or bunch are counted separately in the tooltip.
+- **Recent updates:** `dashboard_recent_updates(p_limit)` returns a safe view of recent audit events: time, actor name, entity type, action and a label. It covers only the entity types the caller can view and never includes old or new values. This is the explicit, scoped delegation that ADR-0005 rule 6 requires; the full Audit history stays super_admin-only.
+
+### 8. Settings editors
+
+- **Delivery slots:** `admin_list_delivery_slots(p_zone_id, p_from, p_to)` lists slots with booked counts. `admin_save_delivery_slot(...)` creates or changes a slot's window, cutoff, capacity and status, with `p_reason`, `p_request_id` and the row `version` (optimistic concurrency).
+  - Rules: the window ends after it starts; the cutoff is before the window starts; capacity can't go below the orders already booked; slots with orders are closed, never deleted.
+  - Roles: super_admin and operations_admin. This replaces seed-only slots (ADR-0013).
+- **Store & contacts:** `store.display_name` and `support.contacts` become editable through the existing settings RPC; a migration extends its allowlist. super_admin only. The deploy step that sets them by SQL is then no longer needed.
+- **Service zones & PINs:** lists zones with their PIN codes. super_admin and operations_admin can rename a zone and add or remove a PIN, each with a reason.
+- **Pause deliveries:** uses the existing zone suspension (`service_zones.status = 'suspended'` with `suspension_message`), which serviceability already reports to the app. Staff pause and resume all zones or one zone, with a reason. super_admin and operations_admin. Step 4 confirms that quotes and checkout reject suspended zones and adds tests.
+- Every editor writes through a SECURITY DEFINER RPC that checks roles and records `request_id` and `reason`. The audit trigger covers the changed tables.
+
+### 9. Payments & refunds
+
+- Finance and super admin get read-only lists: `admin_list_payments(...)` and `admin_list_refunds(...)`, with status filters and links to the orders. Actions stay where they are today: payment exceptions, and refunds from the order.
+
+### 10. Tests and order of work
+
+- Each RPC gets pgTAP tests (roles, masking, validation), plus a role-matrix row where a table changes. New pages get E2E tests. The existing E2E suite keeps passing; only selectors for renamed links change.
+- Order of work, with a commit after each step:
+  1. tokens, font, primitives, icons and the shell;
+  2. the existing pages restyled to the m1 designs;
+  3. search, notifications, Customers and the Overview;
+  4. the settings editors and the payments hub;
+  5. the public pages and the rider route.
+
+## Consequences
+
+- Pages take the design mostly through the primitives. Page layouts (KPI rows, tabs, toolbars, the dispatch board) are adjusted page by page.
+- New RPCs and one new column. No existing table changes shape except `staff_profiles` and the settings allowlist.
+- The Overview supply total leaves out products not sold by weight.
+- Steps 3 and 4 need Docker for the local Supabase stack.
+
+## References
+
+M2 spec §2 and §7; decisions 62–63 and 77–93; `docs/specs/SAMKRUSHI_WEB_ADMIN_SPEC.md`; ADR-0005 (roles, audit visibility), ADR-0011 (security model), ADR-0013 (zones and slots), ADR-0014 (payments and refunds), ADR-0016 (support, deletion, COD), ADR-0017 (system health).

@@ -22,7 +22,7 @@ Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Deci
 | ----- | -------------------------------------------------------------- | -------------------------- |
 | M2-0  | Plan, spec, decisions, handover files, git identity            | Done                       |
 | M2-1  | Mockups (app and admin) in new Figma files — **UI checkpoint** | Done (approved 2026-12-12) |
-| M2-2  | Admin web restyle and the admin features from the designs      | Next                       |
+| M2-2  | Admin web restyle and the admin features from the designs      | In progress (ADR-0018)     |
 | M2-3  | Family                                                         | Not started                |
 | M2-4  | Nutrient values                                                | Not started                |
 | M2-5  | Packs, family-based suggestions, pack reminder notification    | Not started                |
@@ -76,12 +76,24 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
   - [x] Rev 4: app A (Child 1–12 years) and admin G (Child 1–12, all three amounts "Approved", notes) rendered without page errors and imported (`30-2`, `28-2`).
   - [x] Figma clean-up (user approved): every older frame deleted. Each file now has one frame per flow in flow order (app 5, admin 8), named with the revision in which the flow last changed. `docs/ui/design-system.md` › "Release m2 designs (approved 2026-12-12)" lists them.
 
-## M2-2 to M2-7 (outline; each phase adds its detailed checklist when it starts)
+## M2-2 checklist: admin web restyle and the design features
 
-- **M2-2 Admin web restyle.**
-  - Tokens (orange palette, Poppins, radii) in `apps/admin-web/src/app/globals.css`; `src/components/ui/primitives.tsx` and the shell (`app/(dashboard)/layout.tsx`, `nav-links.tsx`) rebuilt to the designs: grouped sidebar, header with search, business-date chip and notifications.
-  - Every page restyled to the m1 designs and the approved m2 mockups. Behaviour, roles and test ids stay; the 61 admin E2E tests keep passing.
-  - New features with their own migrations, RPCs and tests: global search, staff notifications, Customers list and detail, Overview supply chart and activity feed, delivery-slot editor.
+Design: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md). References: `docs/ui/admin-mockups/` (m1 pages; `style.css` holds the exact sizes and colours) and `docs/ui/m2-admin/` (m2 pages). Admin app: Next.js 16.4.6 with Tailwind v4; read the guide in `node_modules/next/dist/docs/` (see `apps/admin-web/AGENTS.md`) before using a Next API. Keep routes, roles and test ids. Commit after each step.
+
+- [x] 2.0 ADR-0018 and this checklist (2026-12-13).
+- [ ] 2.1 Foundation: design tokens and the `brand-*` aliases in `globals.css`; Poppins via `next/font/local` (`src/app/fonts/`, OFL licence); `primitives.tsx` restyled with the same exports plus `Tabs`, `Segmented`, `Kpi`, `Toolbar`, `Who`, `Thumb`, `Avatar`, `Note`, `ProgressBar`; `Drawer` in `client.tsx`; `icons.tsx`; the shell (grouped sidebar with icons, header with the search field, business-date chip, bell and help, staff card with "Sign out"); E2E selectors for renamed links. Checks: lint, typecheck, unit tests, build, admin E2E.
+- [ ] 2.2 Existing pages restyled to the m1 designs: Overview (layout only), Farmers (list, detail, register, edit), Products & availability (and the supply form), Procurement (list, new, detail, receive), Receiving, Inventory and batch detail, Exceptions, Orders and order detail, Cancellation requests (tab), Picking & packing, Dispatch, Support, COD cash, Payment exceptions, Reports and Expenses, System health, Settings › Fees & limits and Policies, Staff & roles, Audit history, Account deletions.
+- [ ] 2.3 Global search: `admin_search` RPC with pgTAP tests (groups by role, phone masking for viewers, 2-character minimum); overlay with Ctrl K; E2E.
+- [ ] 2.4 Staff notifications: `staff_profiles.notifications_seen_at`, `admin_attention_items`, `admin_mark_notifications_seen` with pgTAP tests; bell panel and sidebar counts; E2E.
+- [ ] 2.5 Customers: `viewCustomers` capability (shared), `admin_list_customers`, `admin_get_customer` (no family data) with pgTAP tests; list and detail pages with the Account deletions tab; E2E.
+- [ ] 2.6 Overview: greeting and date chips; `dashboard_supply_series` (kg only, 8 or 30 days) and `dashboard_recent_updates` (role-filtered, no old or new values) with pgTAP tests; chart and feed.
+- [ ] 2.7 Settings editors: Delivery slots (`admin_list_delivery_slots`, `admin_save_delivery_slot` with its rules), Store & contacts (allowlist migration), Service zones & PINs, Pause deliveries (zone suspension; confirm quotes and checkout reject suspended zones); pgTAP and E2E tests.
+- [ ] 2.8 Payments & refunds hub: `admin_list_payments`, `admin_list_refunds` (finance and super admin) with pgTAP tests; tabs with Payment exceptions and COD cash.
+- [ ] 2.9 Public pages and the rider route restyled: login, change password, no access, hosted payment page, legal pages, contact, delete account, rider list and stop.
+- [ ] 2.10 Phase checks ("Verify the repo"), docs (`docs/specs/SAMKRUSHI_WEB_ADMIN_SPEC.md` where behaviour is added, runbook notes), commit.
+
+## M2-3 to M2-7 (outline; each phase adds its detailed checklist when it starts)
+
 - **M2-3 Family.** `household_members` table (owner-only RLS, audit, role-matrix row), Member 1 created automatically, limit 10 as a setting, removal with account deletion; shared Zod contracts; Family tab and the 5-tab bottom bar; pgTAP, integration, mobile unit and Maestro tests.
 - **M2-4 Nutrient values.** IFCT 2017 import script and dev seed for the DEV catalog; nutrition per product per 100 g edible portion (IFCT code, source, status) with a staff editor and approval; net weight per SKU for scaling; app highlights banner, all-nutrients dropdown, citation and disclaimer.
 - **M2-5 Packs.** Pack types as settings; one list per pack type in the cart; pack checkboxes at checkout; price = sum of items; quote, order and reservation changes; packs shown in orders, picking and dispatch; family-based suggestions; reminder push when a pack's days are over.
@@ -90,15 +102,16 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 
 ## In progress / partially done
 
-- **M2-1** is done (approved 2026-12-12). No app or admin code has changed for m2 yet; M2-2 is next.
+- **M2-1** is done (approved 2026-12-12).
+- **M2-2** started 2026-12-13 with ADR-0018 and the checklist above. No admin code has changed yet; step 2.1 is next. Docker Desktop was not running on 2026-12-13; steps 2.3–2.8 need it.
 - **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
 - **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …` (jobs separated by spaces; a comma-joined list is read as one job with a broken id) and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev N`); bump `REV` in both `screens-2.js` files first. Keep the layout: current frames in the top row in flow order, superseded frames in a second row. Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
 
 ## Next actions
 
-1. Start M2-2 (admin web restyle and the admin features from the designs). First read `apps/admin-web/AGENTS.md` and the Next.js docs it points to, then write ADR-0018 and the detailed M2-2 checklist in this file.
-2. Build M2-2 step by step to the approved designs (`docs/ui/admin-mockups/` for m1 pages, `docs/ui/m2-admin/` for m2 pages), keeping roles, routes and test ids; run the checks in "Verify the repo" and commit at the end of the phase.
+1. M2-2 step 2.1 (foundation): tokens, Poppins, primitives, icons and the shell, then lint, typecheck, build and the admin E2E suite.
+2. Continue the M2-2 checklist in order (2.2 to 2.10). Start Docker Desktop before step 2.3.
 
 ## Open questions for the user
 
@@ -192,3 +205,4 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
 - **2026-12-12:** Review 3 applied as rev 4; **M2-1 done and approved** (checklist 1.7).
   - Decisions 91–93 (Child amount, age groups from 1 year, closest milk bookings); spec §3.3, §5.6 and §6.10.
   - App A and admin G re-rendered (no page errors) and imported (`30-2`, `28-2`); every older Figma frame deleted. `docs/ui/design-system.md` › "Release m2 designs (approved 2026-12-12)".
+- **2026-12-13:** M2-2 started: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md) (tokens, self-hosted Poppins, primitives with the same exports, grouped shell, tabs for sub-pages, and the data design for search, notifications, Customers, Overview, settings editors and the payments hub), the M2-2 checklist, and the ADR index.
