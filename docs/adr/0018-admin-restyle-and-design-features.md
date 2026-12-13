@@ -62,6 +62,11 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
 - A new capability `viewCustomers` covers super_admin, operations_admin, finance_admin and support_agent. Customer data is personal data, so viewers and riders don't get it, and dispatch keeps its board.
 - `admin_list_customers(p_search, p_page, p_page_size)` lists customers with their order count, last order and delivered value.
 - `admin_get_customer(p_customer_id)` returns the profile, addresses, recent orders, support tickets and deletion status. Family members are never returned (M2 spec §3.5). The wallet section joins in M2-6.
+- _Amended 2026-12-13 (as built in step 2.5):_
+  - The list shows the design's columns (customer, phone, area, orders, last order, status), last order first, with a summary for the KPI cards (all customers, new this week, ordered in the last 30 days). The delivered value is on the detail page ("Spent"), counted as Reports count net sales: order totals less items not packed, less processed refunds other than shortfall refunds.
+  - A customer is active, has a deletion requested (an open request) or is deleted (anonymised). Search matches the name, or 4 or more phone digits; LIKE wildcards are matched literally.
+  - Support chats are returned only to the roles that work support (super_admin, support_agent); for operations and finance they are null and the card is hidden.
+  - The sidebar item is "Customers" (Account deletions is its tab) and carries the deletion-request badge. The Milk bookings and Wallet balance tabs, and the milk and wallet columns, join in M2-6.
 
 ### 6. Staff notifications
 
@@ -79,7 +84,7 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
   - **System health.** `admin_attention_items()` returns the failing checks of `admin_system_health()` as a `health` list (null for roles without System health). A problem is unread when its count has grown since the caller last opened the panel (`seen_health` keeps the counts). The panel shows them as one "System health" row that names the worst check, and the System health sidebar item counts the failing checks.
   - **No missed items.** The list carries `asOf` (server time). Opening the panel reads the list again and calls `admin_mark_notifications_seen(p_as_of)` with that time, so an item that arrives in between stays unread. The bookmark is never later than now and never moves backwards.
   - **Transport.** The bell polls a route handler, `GET /api/notifications`, because the client sends server actions one at a time and a poll would delay staff actions. Marking seen is a server action. The layout reads the first list on the server.
-  - Sidebar badges, as in the design: Exceptions (operations exceptions), Orders (cancellation requests), Account deletions (deletion requests; moves to Customers in step 2.5), Support (chats waiting for staff) and System health. Payment exceptions have no badge; they appear in the panel.
+  - Sidebar badges, as in the design: Exceptions (operations exceptions), Orders (cancellation requests), Customers (deletion requests; on Account deletions until step 2.5), Support (chats waiting for staff) and System health. Payment exceptions have no badge; they appear in the panel.
 
 ### 7. Overview
 

@@ -227,6 +227,100 @@ export const adminSearchSchema = z.object({
 });
 export type AdminSearchResult = z.infer<typeof adminSearchSchema>;
 
+/** Customer state for staff (ADR-0018 §5). */
+export const CUSTOMER_STATUSES = ['active', 'deletion_requested', 'deleted'] as const;
+const customerStatusSchema = z.enum(CUSTOMER_STATUSES);
+export type CustomerStatus = z.infer<typeof customerStatusSchema>;
+
+/** admin_list_customers (ADR-0018 §5): last order first; the summary covers all customers. */
+export const customerListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string().nullable(),
+      phone: z.string().nullable(),
+      since: z.string(),
+      area: z.string().nullable(),
+      orderCount: z.number().int(),
+      lastOrder: z
+        .object({
+          id: z.uuid(),
+          orderNumber: z.string(),
+          placedAt: z.string(),
+          status: z.string(),
+        })
+        .nullable(),
+      status: customerStatusSchema,
+    }),
+  ),
+  pagination: paginationMetaSchema,
+  summary: z.object({
+    total: z.number().int(),
+    newThisWeek: z.number().int(),
+    orderedLast30Days: z.number().int(),
+  }),
+});
+export type CustomerList = z.infer<typeof customerListSchema>;
+
+/** admin_get_customer (ADR-0018 §5). No family data; support chats null without support roles. */
+export const customerDetailSchema = z.object({
+  id: z.uuid(),
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
+  since: z.string(),
+  anonymisedAt: z.string().nullable(),
+  lastSignInAt: z.string().nullable(),
+  status: customerStatusSchema,
+  deletion: z
+    .object({ status: z.string(), createdAt: z.string(), completedAt: z.string().nullable() })
+    .nullable(),
+  pushPlatforms: z.array(z.string()),
+  orderStats: z.object({
+    total: z.number().int(),
+    delivered: z.number().int(),
+    cancelled: z.number().int(),
+    lastPlacedAt: z.string().nullable(),
+    deliveredPaise: z.number().int(),
+  }),
+  recentOrders: z.array(
+    z.object({
+      id: z.uuid(),
+      orderNumber: z.string(),
+      status: z.string(),
+      paymentStatus: z.string(),
+      totalPaise: z.number().int(),
+      deliveryDate: z.string(),
+      slotStartsAt: z.string(),
+      slotEndsAt: z.string(),
+      placedAt: z.string(),
+    }),
+  ),
+  addresses: z.array(
+    z.object({
+      id: z.uuid(),
+      label: z.string(),
+      line: z.string(),
+      locality: z.string(),
+      city: z.string(),
+      pinCode: z.string(),
+      isDefault: z.boolean(),
+    }),
+  ),
+  supportTickets: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        ticketNumber: z.string(),
+        topic: z.string(),
+        status: z.string(),
+        orderNumber: z.string().nullable(),
+        lastMessageAt: z.string(),
+      }),
+    )
+    .nullable(),
+});
+export type CustomerDetail = z.infer<typeof customerDetailSchema>;
+
 export const ATTENTION_KINDS = [
   'support_ticket',
   'cancellation_request',

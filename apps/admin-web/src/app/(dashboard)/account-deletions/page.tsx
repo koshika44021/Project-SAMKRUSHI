@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { CustomersTabs } from '../section-tabs';
 import { DecideDeletionButtons, FinishDeletionButton } from './buttons';
 
 export const metadata: Metadata = { title: 'Account deletions' };
@@ -53,17 +54,25 @@ export default async function AccountDeletionsPage({
   const raw = await searchParams;
   const status = raw.status === 'all' ? 'all' : 'open';
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc('admin_list_deletion_requests', { p_status: status });
+  const [{ data, error }, open] = await Promise.all([
+    supabase.rpc('admin_list_deletion_requests', { p_status: status }),
+    status === 'open'
+      ? Promise.resolve(null)
+      : supabase.rpc('admin_list_deletion_requests', { p_status: 'open' }),
+  ]);
   const rows = (data ?? []) as unknown as DeletionRow[];
+  const openData = status === 'open' ? data : open?.data;
+  const openCount = !error && Array.isArray(openData) ? openData.length : undefined;
 
   return (
     <>
       <PageHeader
-        title="Account deletions"
-        breadcrumb={[{ label: 'Customers' }, { label: 'Account deletions' }]}
-        description="Customers re-verify their phone before asking. Approve only when no order or refund is still open."
+        title="Customers"
+        breadcrumb={[{ label: 'Customers', href: '/customers' }, { label: 'Account deletions' }]}
+        description="Requests from the app and the public delete-account page. Approve only when no order or refund is still open; anonymised data can’t be restored."
       />
       <Card flush>
+        <CustomersTabs active="deletions" deletions={openCount} />
         <Toolbar>
           <Segmented
             label="Request status"

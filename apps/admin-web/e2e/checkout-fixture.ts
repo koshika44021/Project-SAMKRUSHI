@@ -400,10 +400,13 @@ export async function deletionRequestForNewCustomer(
   return { userId, name };
 }
 
-/** A disposable customer with an open support chat (notifications bell, M2-2 step 2.4). */
+/**
+ * A disposable customer with an open support chat (notifications bell and Customers, M2-2
+ * steps 2.4 and 2.5).
+ */
 export async function openTicketForNewCustomer(
   label: string,
-): Promise<{ id: string; ticketNumber: string }> {
+): Promise<{ id: string; ticketNumber: string; userId: string; name: string }> {
   const created = ok(
     await admin.auth.admin.createUser({
       email: `chat-${label}-${randomUUID().slice(0, 8)}@e2e.samkrushi.invalid`,
@@ -412,8 +415,9 @@ export async function openTicketForNewCustomer(
     }),
   );
   const userId = created.data.user?.id ?? '';
+  const name = `E2E Chat ${label} ${randomUUID().slice(0, 6)}`;
   ok(await admin.from('user_roles').insert({ user_id: userId, role: 'customer' }));
-  ok(await admin.from('profiles').upsert({ id: userId, full_name: `E2E Chat ${label}` }));
+  ok(await admin.from('profiles').upsert({ id: userId, full_name: name }));
   // 9 digits: never collides with the 6-digit numbers the sequence hands out.
   const ticketNumber = `SAM-TKT-9${String(Date.now()).slice(-8)}`;
   const { data } = ok(
@@ -428,7 +432,7 @@ export async function openTicketForNewCustomer(
       .select('id')
       .single(),
   );
-  return { id: data?.id ?? '', ticketNumber };
+  return { id: data?.id ?? '', ticketNumber, userId, name };
 }
 
 /** Closes a test chat again, so open items don't pile up in the local database. */

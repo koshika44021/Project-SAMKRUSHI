@@ -85,6 +85,54 @@ export async function PaymentsTabs({ active }: { active: 'exceptions' | 'cod' })
   );
 }
 
+/**
+ * Customers card tabs (m2 design): All customers and Account deletions with the open requests.
+ * Milk bookings and Wallet balance join in M2-6. Pass counts the page already has.
+ */
+export async function CustomersTabs({
+  active,
+  customers,
+  deletions,
+}: {
+  active: 'customers' | 'deletions';
+  customers?: number | undefined;
+  deletions?: number | undefined;
+}) {
+  const { roles } = await requireStaff();
+  const supabase = await createSupabaseServerClient();
+  const items: TabItem[] = [];
+  if (capabilities.viewCustomers(roles)) {
+    let count = customers;
+    if (count === undefined) {
+      const { data } = await supabase.rpc('admin_list_customers', { p_page: 1, p_page_size: 1 });
+      const total = (data as { summary?: { total?: unknown } } | null)?.summary?.total;
+      count = typeof total === 'number' ? total : undefined;
+    }
+    items.push({
+      href: '/customers',
+      label: 'All customers',
+      count,
+      active: active === 'customers',
+      testId: 'tab-customers',
+    });
+  }
+  if (capabilities.workSupport(roles)) {
+    let count = deletions;
+    if (count === undefined) {
+      const { data } = await supabase.rpc('admin_list_deletion_requests', { p_status: 'open' });
+      count = Array.isArray(data) ? data.length : undefined;
+    }
+    items.push({
+      href: '/account-deletions',
+      label: 'Account deletions',
+      count,
+      active: active === 'deletions',
+      testId: 'tab-account-deletions',
+    });
+  }
+  return <Tabs inCard label="Customers sections" items={items} />;
+}
+
 /** Page header shared by the Payments & refunds tabs. */
 export const PAYMENTS_TITLE = 'Payments & refunds';
 export const PAYMENTS_DESCRIPTION =

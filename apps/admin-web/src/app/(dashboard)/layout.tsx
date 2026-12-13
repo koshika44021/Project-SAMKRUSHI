@@ -119,18 +119,19 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       label: 'Customers',
       items: [
         {
+          // Account deletions is a tab of Customers (ADR-0018 §3); its count shows here.
+          href: capabilities.viewCustomers(roles) ? '/customers' : '/account-deletions',
+          label: 'Customers',
+          icon: 'user',
+          match: ['/customers', '/account-deletions'],
+          countKey: 'deletion_request',
+          visible: capabilities.viewCustomers(roles) || capabilities.workSupport(roles),
+        },
+        {
           href: '/support',
           label: 'Support',
           icon: 'inbox',
           countKey: 'support_ticket',
-          visible: capabilities.workSupport(roles),
-        },
-        // Becomes a tab of Customers in M2-2 step 2.5 (ADR-0018 §3); the count moves with it.
-        {
-          href: '/account-deletions',
-          label: 'Account deletions',
-          icon: 'userX',
-          countKey: 'deletion_request',
           visible: capabilities.workSupport(roles),
         },
       ],

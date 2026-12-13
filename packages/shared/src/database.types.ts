@@ -3225,6 +3225,7 @@ export type Database = {
       admin_dispatch_board: { Args: { p_date: string }; Returns: Json };
       admin_farmer_photo_key: { Args: { p_supplier_id: string }; Returns: string };
       admin_get_batch: { Args: { p_batch_id: string }; Returns: Json };
+      admin_get_customer: { Args: { p_customer_id: string }; Returns: Json };
       admin_get_farmer: { Args: { p_supplier_id: string }; Returns: Json };
       admin_get_goods_receipt: { Args: { p_receipt_id: string }; Returns: Json };
       admin_get_purchase_order: { Args: { p_po_id: string }; Returns: Json };
@@ -3240,6 +3241,10 @@ export type Database = {
         Returns: Json;
       };
       admin_list_cancellation_requests: { Args: { p_status?: string }; Returns: Json };
+      admin_list_customers: {
+        Args: { p_page?: number; p_page_size?: number; p_search?: string };
+        Returns: Json;
+      };
       admin_list_deletion_requests: { Args: { p_status?: string }; Returns: Json };
       admin_list_exceptions: {
         Args: {

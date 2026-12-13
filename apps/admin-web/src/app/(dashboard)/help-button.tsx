@@ -3,12 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/primitives';
-
-/** "+919999999992" → "+91 99999 99992" (Indian mobile numbers); other numbers stay as given. */
-function formatPhone(e164: string): string {
-  const india = /^\+91(\d{5})(\d{5})$/.exec(e164);
-  return india ? `+91 ${india[1]} ${india[2]}` : e164;
-}
+import { formatPhone } from '@/lib/format';
 
 /**
  * Header help button (decision 94): shows the tech support contact with call and WhatsApp

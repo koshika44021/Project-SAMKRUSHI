@@ -91,6 +91,9 @@ export const capabilities = {
   manageCheckoutSettings: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin']),
   /** Support inbox and account deletion requests (ADR-0016). */
   workSupport: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'support_agent']),
+  /** Customers list and detail (ADR-0018 §5): personal data, so no viewer, dispatch or rider. */
+  viewCustomers: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin', 'support_agent']),
   /** COD reconciliation: finance/super record; dispatch reads. */
   viewCod: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'finance_admin', 'dispatch_admin']),
