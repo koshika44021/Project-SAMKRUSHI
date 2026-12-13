@@ -6,14 +6,20 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icons';
 import { Avatar } from '@/components/ui/primitives';
 import { requireStaff } from '@/lib/auth/session';
+import { techSupportPhone } from '@/lib/env';
+import { loadAttention } from '@/lib/server/attention';
 import { signOut } from '../(auth)/login/actions';
+import { AttentionProvider } from './_notifications/attention-provider';
+import { NotificationsBell } from './_notifications/notifications-bell';
 import { GlobalSearch } from './_search/global-search';
+import { HelpButton } from './help-button';
 import { type NavGroup, type NavItem, NavLinks } from './nav-links';
 import { ShellFrame } from './shell-frame';
 
 /**
- * Dashboard shell (WEB_ADMIN §2, §4; ADR-0018 §3): grouped, role-aware navigation, the current
- * Asia/Kolkata business date from SERVER time, and the staff card with sign-out.
+ * Dashboard shell (WEB_ADMIN §2, §4; ADR-0018 §3): grouped, role-aware navigation with count
+ * badges, the current Asia/Kolkata business date from SERVER time, the notifications bell,
+ * help, and the staff card with sign-out.
  * Navigation visibility is convenience only — every query/RPC re-checks roles.
  */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
@@ -22,6 +28,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (!capabilities.useDashboard(session.roles)) redirect('/rider');
   const roles = session.roles;
   const businessDate = toBusinessDate(new Date());
+  // First list for the bell and the sidebar counts; the bell polls for newer ones.
+  const attention = await loadAttention();
 
   type Entry = NavItem & { visible: boolean };
   const groups: { label: string | null; items: Entry[] }[] = [
@@ -78,6 +86,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           href: '/exceptions',
           label: 'Exceptions',
           icon: 'alert',
+          countKey: 'operations_exception',
           visible: capabilities.viewInventory(roles),
         },
       ],
@@ -85,7 +94,13 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     {
       label: 'Orders',
       items: [
-        { href: '/orders', label: 'Orders', icon: 'cart', visible: capabilities.viewOrders(roles) },
+        {
+          href: '/orders',
+          label: 'Orders',
+          icon: 'cart',
+          countKey: 'cancellation_request',
+          visible: capabilities.viewOrders(roles),
+        },
         {
           href: '/picking',
           label: 'Picking & packing',
@@ -107,13 +122,15 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           href: '/support',
           label: 'Support',
           icon: 'inbox',
+          countKey: 'support_ticket',
           visible: capabilities.workSupport(roles),
         },
-        // Becomes a tab of Customers in M2-2 step 2.5 (ADR-0018 §3).
+        // Becomes a tab of Customers in M2-2 step 2.5 (ADR-0018 §3); the count moves with it.
         {
           href: '/account-deletions',
           label: 'Account deletions',
           icon: 'userX',
+          countKey: 'deletion_request',
           visible: capabilities.workSupport(roles),
         },
       ],
@@ -156,6 +173,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           href: '/system-health',
           label: 'System health',
           icon: 'activity',
+          countKey: 'system_health',
           visible: capabilities.viewSystemHealth(roles),
         },
         {
@@ -176,7 +194,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       label: group.label,
       items: group.items
         .filter((item) => item.visible)
-        .map(({ href, label, icon, match }) => ({ href, label, icon, match })),
+        .map(({ href, label, icon, match, countKey }) => ({ href, label, icon, match, countKey })),
     }))
     .filter((group) => group.items.length > 0);
 
@@ -237,13 +255,17 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           </time>
           <span className="text-ink-3">IST</span>
         </div>
+        <NotificationsBell />
+        <HelpButton phone={techSupportPhone()} />
       </div>
     </div>
   );
 
   return (
-    <ShellFrame sidebar={sidebar} header={header}>
-      {children}
-    </ShellFrame>
+    <AttentionProvider initial={attention}>
+      <ShellFrame sidebar={sidebar} header={header}>
+        {children}
+      </ShellFrame>
+    </AttentionProvider>
   );
 }

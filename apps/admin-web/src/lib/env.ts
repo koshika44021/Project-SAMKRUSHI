@@ -11,6 +11,15 @@ const publicEnvSchema = z.object({
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
+/**
+ * Tech support number for the dashboard Help button (decision 94), E.164. Not a secret, but
+ * read on the server so it can change per deployment. Null when unset or malformed.
+ */
+export function techSupportPhone(): string | null {
+  const value = process.env.TECH_SUPPORT_PHONE?.trim();
+  return value && /^\+[1-9]\d{7,14}$/.test(value) ? value : null;
+}
+
 let cachedPublic: PublicEnv | undefined;
 
 export function publicEnv(): PublicEnv {

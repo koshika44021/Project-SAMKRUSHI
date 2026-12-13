@@ -45,6 +45,7 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
   - Settings: Store & contacts · Service zones & PINs · Delivery slots · Fees & limits · Policies · Pause deliveries, under `/settings/...`. Fees & limits is today's `/settings/checkout`. Packs and Nutrition targets join in M2-5 and M2-4.
   - Milk (M2-6) and System health keep their own sidebar items.
 - **Header (68 px):** the global search field with Ctrl K (§4), the business-date chip (keeps `data-testid="header-business-date"`), the notifications bell (§6) and help.
+  - _Amended 2026-12-13 (decision 94):_ Help opens the tech support contact with Call (`tel:`) and WhatsApp (`wa.me`) links. The number is the server-only env value `TECH_SUPPORT_PHONE` in E.164 (placeholder `+919999999992`); without it the panel says the contact isn't set yet.
 - **Staff card:** the avatar, the name (keeps `data-testid="staff-name"`), the role and a sign-out button with the accessible name "Sign out" sit at the bottom of the sidebar, as designed.
 - **Narrow screens:** the designs are desktop-only. Below 1024 px the sidebar collapses behind a menu button, so tablets and phones stay usable.
 
@@ -73,6 +74,12 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
   - System health problems from the existing `admin_system_health` checks (super_admin, operations_admin, finance_admin).
 - An item is unread when it is newer than the new `staff_profiles.notifications_seen_at` column. Opening the panel calls `admin_mark_notifications_seen()`.
 - The sidebar count badges use the same counts. The panel refreshes every 60 s while the browser tab is visible.
+- _Amended 2026-12-13 (as built in step 2.4):_
+  - **Bookmark table.** The bookmark lives in a new table `staff_notification_state` (`user_id`, `seen_at`, `seen_health`) instead of a `staff_profiles` column. `staff_profiles` is audited, and the audit trigger skips only no-op updates, so writing the column on every panel open would fill `audit_logs`. The new table holds no business data and is not audited, like `notification_outbox`. RLS is on and only the RPCs reach it (role-matrix row with no access).
+  - **System health.** `admin_attention_items()` returns the failing checks of `admin_system_health()` as a `health` list (null for roles without System health). A problem is unread when its count has grown since the caller last opened the panel (`seen_health` keeps the counts). The panel shows them as one "System health" row that names the worst check, and the System health sidebar item counts the failing checks.
+  - **No missed items.** The list carries `asOf` (server time). Opening the panel reads the list again and calls `admin_mark_notifications_seen(p_as_of)` with that time, so an item that arrives in between stays unread. The bookmark is never later than now and never moves backwards.
+  - **Transport.** The bell polls a route handler, `GET /api/notifications`, because the client sends server actions one at a time and a poll would delay staff actions. Marking seen is a server action. The layout reads the first list on the server.
+  - Sidebar badges, as in the design: Exceptions (operations exceptions), Orders (cancellation requests), Account deletions (deletion requests; moves to Customers in step 2.5), Support (chats waiting for staff) and System health. Payment exceptions have no badge; they appear in the panel.
 
 ### 7. Overview
 
@@ -107,10 +114,10 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
 ## Consequences
 
 - Pages take the design mostly through the primitives. Page layouts (KPI rows, tabs, toolbars, the dispatch board) are adjusted page by page.
-- New RPCs and one new column. No existing table changes shape except `staff_profiles` and the settings allowlist.
+- New RPCs and one new table for the notifications bookmark (§6 amendment). No existing table changes shape except the settings allowlist.
 - The Overview supply total leaves out products not sold by weight.
 - Steps 3 and 4 need Docker for the local Supabase stack.
 
 ## References
 
-M2 spec §2 and §7; decisions 62–63 and 77–93; `docs/specs/SAMKRUSHI_WEB_ADMIN_SPEC.md`; ADR-0005 (roles, audit visibility), ADR-0011 (security model), ADR-0013 (zones and slots), ADR-0014 (payments and refunds), ADR-0016 (support, deletion, COD), ADR-0017 (system health).
+M2 spec §2 and §7; decisions 62–63 and 77–94; `docs/specs/SAMKRUSHI_WEB_ADMIN_SPEC.md`; ADR-0005 (roles, audit visibility), ADR-0011 (security model), ADR-0013 (zones and slots), ADR-0014 (payments and refunds), ADR-0016 (support, deletion, COD), ADR-0017 (system health).

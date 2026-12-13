@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from '@/components/ui/icons';
 import { cx } from '@/components/ui/primitives';
+import { useAttention } from './_notifications/attention-provider';
+import { type CountKey, countFor } from './_notifications/rows';
 
 export interface NavItem {
   href: string;
@@ -12,6 +14,8 @@ export interface NavItem {
   icon: IconName;
   /** Route prefixes that belong to this item (pages shown as its tabs). Defaults to `href`. */
   match?: string[] | undefined;
+  /** Open items counted on the item's badge (design `.cnt`; ADR-0018 §6). */
+  countKey?: CountKey | undefined;
 }
 
 export interface NavGroup {
@@ -32,6 +36,7 @@ function matchLength(pathname: string, item: NavItem): number {
 /** Grouped sidebar navigation (design `.side`); only the most specific match is active. */
 export function NavLinks({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
+  const attention = useAttention();
   let activeHref: string | undefined;
   let best = 0;
   for (const item of groups.flatMap((group) => group.items)) {
@@ -54,6 +59,7 @@ export function NavLinks({ groups }: { groups: NavGroup[] }) {
           <ul>
             {group.items.map((item) => {
               const active = item.href === activeHref;
+              const count = item.countKey ? countFor(attention?.data ?? null, item.countKey) : 0;
               return (
                 <li key={item.href}>
                   <Link
@@ -68,6 +74,18 @@ export function NavLinks({ groups }: { groups: NavGroup[] }) {
                   >
                     <Icon name={item.icon} size={18} />
                     {item.label}
+                    {count > 0 ? (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          data-testid={`nav-count-${item.countKey}`}
+                          className="ml-auto rounded-[10px] bg-brand-deep px-[7px] py-px text-[11px] font-semibold text-white"
+                        >
+                          {count > 99 ? '99+' : count}
+                        </span>
+                        <span className="sr-only">, {count} open</span>
+                      </>
+                    ) : null}
                   </Link>
                 </li>
               );

@@ -72,7 +72,7 @@ Keep the real values in a password manager owned by the founders, never in Git. 
 select vault.create_secret('<value>', 'samkrushi_functions_url');
 ```
 
-**Admin website host** (when chosen): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_FUNCTIONS_URL`, `APP_ENV=production`, `RAZORPAY_KEY_ID` (public key id), optional `SENTRY_DSN`/`SENTRY_ENVIRONMENT`. **Never** `RAZORPAY_CHECKOUT_SIMULATOR` or `RAZORPAY_API_BASE_URL`.
+**Admin website host** (when chosen): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_FUNCTIONS_URL`, `APP_ENV=production`, `RAZORPAY_KEY_ID` (public key id), optional `SENTRY_DSN`/`SENTRY_ENVIRONMENT`. **Never** `RAZORPAY_CHECKOUT_SIMULATOR` or `RAZORPAY_API_BASE_URL`. Also `TECH_SUPPORT_PHONE` (E.164), the number the dashboard Help button shows (decision 94); replace the placeholder +919999999992 with the real number before launch.
 
 **EAS** (expo.dev › project › Environment variables, per environment): `ANDROID_APPLICATION_ID`, `IOS_BUNDLE_IDENTIFIER`, `APP_DISPLAY_NAME`, `APP_SCHEME`, `EAS_PROJECT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_BASE_URL`, file variable `GOOGLE_SERVICES_JSON`. The Play upload key is managed by EAS credentials.
 

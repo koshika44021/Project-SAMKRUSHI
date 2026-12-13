@@ -226,3 +226,47 @@ export const adminSearchSchema = z.object({
     .nullable(),
 });
 export type AdminSearchResult = z.infer<typeof adminSearchSchema>;
+
+export const ATTENTION_KINDS = [
+  'support_ticket',
+  'cancellation_request',
+  'deletion_request',
+  'payment_exception',
+  'operations_exception',
+] as const;
+export type AttentionKind = (typeof ATTENTION_KINDS)[number];
+
+/**
+ * admin_attention_items (ADR-0018 §6): open items for the caller's roles (newest first, up to
+ * 30), counts per kind, and the failing System health checks (null without System health).
+ */
+export const attentionSchema = z.object({
+  asOf: z.string(),
+  seenAt: z.string().nullable(),
+  counts: z.partialRecord(z.enum(ATTENTION_KINDS), z.number().int()),
+  unread: z.number().int(),
+  items: z.array(
+    z.object({
+      kind: z.enum(ATTENTION_KINDS),
+      id: z.uuid(),
+      title: z.string().nullable(),
+      detail: z.string().nullable(),
+      orderId: z.uuid().nullable(),
+      at: z.string(),
+      unread: z.boolean(),
+    }),
+  ),
+  health: z
+    .array(
+      z.object({
+        // A string, not the shared enum: a check added later must not break the bell.
+        key: z.string(),
+        severity: z.enum(['warning', 'critical']),
+        count: z.number().int(),
+        unread: z.boolean(),
+      }),
+    )
+    .nullable(),
+});
+export type Attention = z.infer<typeof attentionSchema>;
+export type AttentionItem = Attention['items'][number];

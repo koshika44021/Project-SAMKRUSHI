@@ -400,6 +400,69 @@ export async function deletionRequestForNewCustomer(
   return { userId, name };
 }
 
+/** A disposable customer with an open support chat (notifications bell, M2-2 step 2.4). */
+export async function openTicketForNewCustomer(
+  label: string,
+): Promise<{ id: string; ticketNumber: string }> {
+  const created = ok(
+    await admin.auth.admin.createUser({
+      email: `chat-${label}-${randomUUID().slice(0, 8)}@e2e.samkrushi.invalid`,
+      password: throwawayPassword(),
+      email_confirm: true,
+    }),
+  );
+  const userId = created.data.user?.id ?? '';
+  ok(await admin.from('user_roles').insert({ user_id: userId, role: 'customer' }));
+  ok(await admin.from('profiles').upsert({ id: userId, full_name: `E2E Chat ${label}` }));
+  // 9 digits: never collides with the 6-digit numbers the sequence hands out.
+  const ticketNumber = `SAM-TKT-9${String(Date.now()).slice(-8)}`;
+  const { data } = ok(
+    await admin
+      .from('support_tickets')
+      .insert({
+        ticket_number: ticketNumber,
+        user_id: userId,
+        topic: 'other',
+        last_customer_message_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single(),
+  );
+  return { id: data?.id ?? '', ticketNumber };
+}
+
+/** Closes a test chat again, so open items don't pile up in the local database. */
+export async function closeTicket(id: string): Promise<void> {
+  ok(
+    await admin
+      .from('support_tickets')
+      .update({ status: 'closed', closed_at: new Date().toISOString() })
+      .eq('id', id),
+  );
+}
+
+/** A failed scheduled job run (a System health problem); returns its id. */
+export async function failedJobRun(label: string): Promise<string> {
+  const { data } = ok(
+    await admin
+      .from('scheduled_job_runs')
+      .insert({
+        job_name: `e2e-${label}`,
+        status: 'failed',
+        finished_at: new Date().toISOString(),
+        error: 'E2E job failure',
+      })
+      .select('id')
+      .single(),
+  );
+  return data?.id ?? '';
+}
+
+/** Marks the test run as succeeded, which clears the problem again. */
+export async function clearJobRun(id: string): Promise<void> {
+  ok(await admin.from('scheduled_job_runs').update({ status: 'succeeded' }).eq('id', id));
+}
+
 export async function deletionState(userId: string) {
   const [{ data: request }, { data: profile }] = await Promise.all([
     admin

@@ -95,6 +95,8 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_URL=$SB_API_URL"
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$SB_PUBLISHABLE_KEY"
             echo "SUPABASE_SECRET_KEY=$SB_SECRET_KEY"
+            # Help button placeholder (decision 94), as in .env.example.
+            echo "TECH_SUPPORT_PHONE=+919999999992"
           } > apps/admin-web/.env.local
       - name: Integration tests (RPC authz, Edge Functions)
         run: pnpm test:integration

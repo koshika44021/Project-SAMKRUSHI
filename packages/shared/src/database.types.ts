@@ -2511,6 +2511,33 @@ export type Database = {
           },
         ];
       };
+      staff_notification_state: {
+        Row: {
+          seen_at: string;
+          seen_health: NonNullable<Json>;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          seen_at?: string;
+          seen_health?: NonNullable<Json>;
+          user_id: string;
+        };
+        Update: {
+          seen_at?: string;
+          seen_health?: NonNullable<Json>;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_notification_state_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'staff_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       staff_profiles: {
         Row: {
           created_at: string;
@@ -3073,6 +3100,7 @@ export type Database = {
         Args: { p_order_id: string; p_request_id?: string; p_rider_user_id: string };
         Returns: Json;
       };
+      admin_attention_items: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_cancel_goods_receipt: {
         Args: {
           p_expected_version: number;
@@ -3274,6 +3302,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_mark_notifications_seen: { Args: { p_as_of: string }; Returns: string };
       admin_pack_order: {
         Args: {
           p_expected_version: number;

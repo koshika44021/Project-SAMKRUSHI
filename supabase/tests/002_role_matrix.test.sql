@@ -115,6 +115,8 @@ from (values
   ('audit_logs',                  '{super_admin}'),
   ('app_settings',                '{super_admin}'),
   ('rate_limit_counters',         '{}'),
+  -- Notifications bell bookmark (ADR-0018 §6): only through the notifications RPCs.
+  ('staff_notification_state',    '{}'),
   ('scheduled_job_runs',          '{super_admin}'),
   ('policy_versions',             '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer}'),
   -- Procurement / receiving / inventory (ADR-0012): ops full, finance read.
