@@ -1,15 +1,25 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ownPasswordChangeSchema, STAFF_PASSWORD_RULES } from '@samkrushi/shared';
+import {
+  ownPasswordChangeSchema,
+  STAFF_PASSWORD_RULES,
+  staffPasswordChecks,
+} from '@samkrushi/shared';
 import { useState, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
-import { SubmitButton } from '@/components/ui/client';
-import { Alert, Field, inputClass } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/icons';
+import { Alert, buttonClass, cx, Field, IconInput } from '@/components/ui/primitives';
 import { changeOwnPassword } from './actions';
 
 type Values = z.input<typeof ownPasswordChangeSchema>;
+
+const RULES = [
+  ['length', `At least ${STAFF_PASSWORD_RULES.minLength} characters`],
+  ['cases', 'Upper and lower case letters'],
+  ['digit', 'At least one number'],
+] as const;
 
 export function PasswordForm() {
   const [pending, startTransition] = useTransition();
@@ -18,8 +28,13 @@ export function PasswordForm() {
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors },
-  } = useForm<Values>({ resolver: zodResolver(ownPasswordChangeSchema) });
+  } = useForm<Values>({
+    resolver: zodResolver(ownPasswordChangeSchema),
+    defaultValues: { newPassword: '', confirmPassword: '' },
+  });
+  const checks = staffPasswordChecks(useWatch({ control, name: 'newPassword' }) ?? '');
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
@@ -35,38 +50,62 @@ export function PasswordForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
       <Field
         label="New password"
         htmlFor="newPassword"
         error={errors.newPassword?.message}
-        hint={`At least ${STAFF_PASSWORD_RULES.minLength} characters with upper and lower case letters and a digit.`}
         required
       >
-        <input
+        <IconInput
+          icon="lock"
           id="newPassword"
           type="password"
           autoComplete="new-password"
-          className={inputClass}
+          aria-invalid={Boolean(errors.newPassword)}
+          aria-describedby="password-rules"
           {...register('newPassword')}
         />
       </Field>
+      <ul id="password-rules" className="flex flex-col gap-1.5 px-0.5 text-[12.5px]">
+        {RULES.map(([key, text]) => (
+          <li key={key} className={cx('flex items-center gap-2', !checks[key] && 'text-ink-2')}>
+            <Icon
+              name={checks[key] ? 'check' : 'circle'}
+              size={15}
+              strokeWidth={checks[key] ? 2.6 : 1.8}
+              className={checks[key] ? 'text-brand-deep' : 'text-ink-3'}
+            />
+            {text}
+            <span className="sr-only">{checks[key] ? ' (done)' : ' (not yet)'}</span>
+          </li>
+        ))}
+      </ul>
       <Field
         label="Confirm new password"
         htmlFor="confirmPassword"
         error={errors.confirmPassword?.message}
         required
       >
-        <input
+        <IconInput
+          icon="lock"
           id="confirmPassword"
           type="password"
           autoComplete="new-password"
-          className={inputClass}
+          placeholder="Type it again"
+          aria-invalid={Boolean(errors.confirmPassword)}
           {...register('confirmPassword')}
         />
       </Field>
-      <SubmitButton pending={pending}>Change password</SubmitButton>
+      <button
+        type="submit"
+        disabled={pending}
+        aria-busy={pending}
+        className={buttonClass('primary', 'w-full', 'lg')}
+      >
+        {pending ? 'Saving…' : 'Save password'}
+      </button>
     </form>
   );
 }

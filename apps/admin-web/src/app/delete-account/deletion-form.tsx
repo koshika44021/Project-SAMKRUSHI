@@ -3,10 +3,39 @@
 import { DELETION_BLOCKER_MESSAGES, normalizeIndianMobile } from '@samkrushi/shared';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useMemo, useState, useTransition } from 'react';
-import { Alert, buttonClass, Field, inputClass } from '@/components/ui/primitives';
+import { CodeInput, useCountdown } from '@/components/ui/client';
+import { Icon } from '@/components/ui/icons';
+import { Alert, buttonClass, Field, IconInput, inputClass, Note } from '@/components/ui/primitives';
+import { formatCountdown, formatPhone } from '@/lib/format';
 import { submitDeletionRequest } from './actions';
 
 type Step = 'phone' | 'code' | 'confirm' | 'done';
+
+/** Supabase Auth's default wait between two codes to one number (`sms.max_frequency`, 60 s). */
+const RESEND_AFTER_SECONDS = 60;
+
+/**
+ * What blocks a deletion today (DELETION_BLOCKER_MESSAGES). Family (M2-3), milk bookings and the
+ * wallet (M2-6) extend it, as the m2 design's note shows.
+ */
+const BLOCKERS_NOTE =
+  'We can’t delete an account while an order is in progress or a refund is still being processed.';
+
+/** "resend in 0:42", then a "Resend code" button. Remount (a new key) after each send. */
+function ResendCode({ onResend, disabled }: { onResend: () => void; disabled: boolean }) {
+  const left = useCountdown(RESEND_AFTER_SECONDS);
+  if (left > 0) return <>resend in {formatCountdown(left)}</>;
+  return (
+    <button
+      type="button"
+      onClick={onResend}
+      disabled={disabled}
+      className="font-semibold text-brand-deep hover:underline disabled:opacity-50"
+    >
+      Resend code
+    </button>
+  );
+}
 
 /**
  * Phone OTP → confirm → request (same workflow as the app). The OTP session
@@ -28,6 +57,8 @@ export function DeletionForm({
   );
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [sentAt, setSentAt] = useState(0);
   const [code, setCode] = useState('');
   const [reason, setReason] = useState('');
   const [token, setToken] = useState<string | null>(null);
@@ -53,6 +84,9 @@ export function DeletionForm({
         );
         return;
       }
+      setSentTo(e164);
+      setSentAt(Date.now());
+      setCode('');
       setStep('code');
     });
 
@@ -60,7 +94,7 @@ export function DeletionForm({
     startTransition(async () => {
       setError(null);
       const { data, error: verifyError } = await client.auth.verifyOtp({
-        phone: e164 ?? '',
+        phone: sentTo,
         token: code.trim(),
         type: 'sms',
       });
@@ -96,64 +130,74 @@ export function DeletionForm({
       await client.auth.signOut();
     });
 
+  const submitButton = buttonClass('primary', 'w-full', 'lg');
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {step === 'phone' ? (
+      {step === 'phone' || step === 'code' ? (
         <form
-          className="space-y-3"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            sendCode();
+            if (step === 'phone') sendCode();
+            else verify();
           }}
         >
-          <Field label="Mobile number" htmlFor="delete-phone" required>
-            <input
+          <Field label="Phone number" htmlFor="delete-phone" required>
+            <IconInput
+              icon="phone"
               id="delete-phone"
-              className={inputClass}
               inputMode="tel"
               autoComplete="tel-national"
+              placeholder="10-digit mobile number"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                // A changed number needs a new code.
+                if (step === 'code') {
+                  setStep('phone');
+                  setCode('');
+                }
+              }}
             />
           </Field>
-          <button type="submit" className={buttonClass('primary')} disabled={pending}>
-            Send code
-          </button>
-        </form>
-      ) : null}
-      {step === 'code' ? (
-        <form
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            verify();
-          }}
-        >
-          <Field label="6-digit code sent to your phone" htmlFor="delete-code" required>
-            <input
-              id="delete-code"
-              className={inputClass}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-            />
-          </Field>
-          <button type="submit" className={buttonClass('primary')} disabled={pending}>
-            Verify
+          {step === 'code' ? (
+            <div>
+              <label htmlFor="delete-code" className="mb-1.5 block text-xs font-medium text-ink-2">
+                6-digit code<span className="text-brand-deep"> *</span>
+              </label>
+              <CodeInput
+                id="delete-code"
+                length={6}
+                value={code}
+                onChange={setCode}
+                describedBy="delete-code-help"
+              />
+              <p id="delete-code-help" className="mt-1.5 text-[11.5px] text-ink-3">
+                Code sent to {formatPhone(sentTo)} ·{' '}
+                <ResendCode key={sentAt} onResend={sendCode} disabled={pending} />
+              </p>
+            </div>
+          ) : null}
+          <Note>{BLOCKERS_NOTE}</Note>
+          <button type="submit" className={submitButton} disabled={pending}>
+            {step === 'phone' ? 'Send code' : 'Verify'}
           </button>
         </form>
       ) : null}
       {step === 'confirm' ? (
         <form
-          className="space-y-3"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             submit();
           }}
         >
+          <p className="flex items-center gap-2 text-[13px] font-medium text-ink">
+            <Icon name="check" size={16} strokeWidth={2.6} className="text-brand-deep" />
+            Phone number verified: {formatPhone(sentTo)}
+          </p>
           <Field label="Why are you leaving? (optional)" htmlFor="delete-reason">
             <input
               id="delete-reason"
@@ -163,8 +207,9 @@ export function DeletionForm({
               onChange={(event) => setReason(event.target.value)}
             />
           </Field>
-          <button type="submit" className={buttonClass('danger')} disabled={pending}>
-            Request account deletion
+          <Note>{BLOCKERS_NOTE}</Note>
+          <button type="submit" className={submitButton} disabled={pending}>
+            Request deletion
           </button>
         </form>
       ) : null}

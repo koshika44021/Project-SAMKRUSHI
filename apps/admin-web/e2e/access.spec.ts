@@ -27,8 +27,9 @@ test.describe('viewer (read-only)', () => {
     for (const path of ['/farmers/new', '/availability/supply/new', '/staff', '/audit']) {
       await page.goto(path);
       await expect(
-        page.getByRole('heading', { name: 'You do not have access to this page' }),
+        page.getByRole('heading', { name: "You don't have access to this page" }),
       ).toBeVisible();
+      await expect(page.getByText('Your role is Viewer (read-only).')).toBeVisible();
     }
   });
 
@@ -66,7 +67,8 @@ test.describe('super admin', () => {
     await expect(fresh).toHaveURL(/\/account\/password/);
     await fresh.locator('#newPassword').fill('E2e-Changed-Passw0rd');
     await fresh.getByLabel('Confirm new password').fill('E2e-Changed-Passw0rd');
-    await fresh.getByRole('button', { name: 'Change password' }).click();
+    await expect(fresh.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+    await fresh.getByRole('button', { name: 'Save password' }).click();
     await expect(fresh).toHaveURL(/reason=password_changed/);
     await signIn(fresh, email, 'E2e-Changed-Passw0rd');
     await expect(fresh).toHaveURL(/\/overview/);

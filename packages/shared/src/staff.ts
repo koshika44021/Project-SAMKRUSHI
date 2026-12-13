@@ -11,14 +11,27 @@ import { reasonSchema } from './farmer.ts';
 /** Mirrors the local Auth policy (supabase/config.toml): ≥12 chars, lower+upper+digit. */
 export const STAFF_PASSWORD_RULES = { minLength: 12 } as const;
 
+/** The password rules one by one, for the checklist on the change-password page. */
+export function staffPasswordChecks(value: string): {
+  length: boolean;
+  cases: boolean;
+  digit: boolean;
+} {
+  return {
+    length: value.length >= STAFF_PASSWORD_RULES.minLength,
+    cases: /[a-z]/.test(value) && /[A-Z]/.test(value),
+    digit: /\d/.test(value),
+  };
+}
+
 export const staffPasswordSchema = z
   .string()
   .min(STAFF_PASSWORD_RULES.minLength, `Use at least ${STAFF_PASSWORD_RULES.minLength} characters`)
   .max(128)
-  .refine(
-    (v) => /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v),
-    'Use upper and lower case letters and a digit',
-  );
+  .refine((v) => {
+    const checks = staffPasswordChecks(v);
+    return checks.cases && checks.digit;
+  }, 'Use upper and lower case letters and a digit');
 
 export const emailSchema = z
   .string()

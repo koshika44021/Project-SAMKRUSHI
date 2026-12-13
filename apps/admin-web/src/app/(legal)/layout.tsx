@@ -1,43 +1,31 @@
-import { LEGAL_PAGES } from '@samkrushi/shared';
-import type { Metadata, Route } from 'next';
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { PublicFooter, PublicHeader } from '@/components/brand';
 
 export const metadata: Metadata = {
   title: { default: 'SAMKRUSHI', template: '%s · SAMKRUSHI' },
   robots: { index: true, follow: true },
 };
 
+/** Top bar links (m2 design M2-H; the "Milk & wallet" terms join in M2-6). */
+const LINKS = [
+  { href: '/privacy-policy', label: 'Privacy policy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/refunds-and-cancellations', label: 'Refunds & cancellations' },
+  { href: '/delivery-policy', label: 'Delivery policy' },
+  { href: '/contact', label: 'Contact' },
+];
+
 /**
  * PUBLIC legal pages (master §13.8, ARCH §14.5): no sign-in, no staff access.
  * Text is founder/legal-approved and published from Settings › Policies.
  */
 export default function LegalLayout({ children }: { children: ReactNode }) {
-  const links = [
-    ...Object.entries(LEGAL_PAGES).map(([href, page]) => ({ href, label: page.title })),
-    { href: '/contact', label: 'Contact' },
-    { href: '/delete-account', label: 'Delete your account' },
-  ];
   return (
-    <div className="min-h-screen bg-head">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto max-w-3xl px-4 py-4">
-          <p className="text-sm font-bold tracking-wide text-brand-700 uppercase">SAMKRUSHI</p>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
-      <footer className="border-t border-line bg-white">
-        <nav
-          className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-4 py-4 text-sm"
-          aria-label="Legal"
-        >
-          {links.map((l) => (
-            <Link key={l.href} href={l.href as Route} className="text-ink-2 hover:underline">
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-      </footer>
+    <div className="flex min-h-screen flex-col bg-surface">
+      <PublicHeader links={LINKS} />
+      <main className="flex flex-1 justify-center px-4 py-9 sm:px-6">{children}</main>
+      <PublicFooter />
     </div>
   );
 }

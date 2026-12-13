@@ -40,3 +40,41 @@ export function formatDateIst(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : DATE.format(date);
 }
+
+const BUSINESS_DAY = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** "2026-12-15" → "Tue, 15 Dec": a business date as it is, without a time zone shift. */
+export function formatBusinessDay(date: string): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? date : BUSINESS_DAY.format(parsed);
+}
+
+/** "06:00" → 6 AM parts; "13:30" → 1:30 PM parts. */
+function clockParts(time: string): { label: string; suffix: 'AM' | 'PM' } {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  const twelve = hour % 12 || 12;
+  return {
+    label: minute ? `${twelve}:${String(minute).padStart(2, '0')}` : String(twelve),
+    suffix: hour >= 12 ? 'PM' : 'AM',
+  };
+}
+
+/** A delivery window as the designs write it: "6–8 AM", "11 AM–1 PM", "6:30–8 AM". */
+export function formatSlotWindow(start: string, end: string): string {
+  const from = clockParts(start);
+  const to = clockParts(end);
+  return from.suffix === to.suffix
+    ? `${from.label}–${to.label} ${to.suffix}`
+    : `${from.label} ${from.suffix}–${to.label} ${to.suffix}`;
+}
+
+/** Seconds as "m:ss" for countdowns: 42 → "0:42", 872 → "14:32". */
+export function formatCountdown(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

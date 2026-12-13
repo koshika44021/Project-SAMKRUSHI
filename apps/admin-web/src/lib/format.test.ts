@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { formatBusinessDay, formatCountdown, formatPhone, formatSlotWindow } from './format';
+
+describe('formatPhone', () => {
+  it('groups Indian mobile numbers and leaves others as given', () => {
+    expect(formatPhone('+919876543210')).toBe('+91 98765 43210');
+    expect(formatPhone('+14155550100')).toBe('+14155550100');
+  });
+});
+
+describe('formatBusinessDay', () => {
+  it('formats the date itself, whatever the server time zone', () => {
+    expect(formatBusinessDay('2026-12-15')).toBe('Tue, 15 Dec');
+    expect(formatBusinessDay('2027-01-01')).toBe('Fri, 1 Jan');
+  });
+
+  it('returns anything that is not a date as given', () => {
+    expect(formatBusinessDay('soon')).toBe('soon');
+  });
+});
+
+describe('formatSlotWindow', () => {
+  it('writes the AM or PM once when both ends share it', () => {
+    expect(formatSlotWindow('06:00', '08:00')).toBe('6–8 AM');
+    expect(formatSlotWindow('12:00:00', '14:00:00')).toBe('12–2 PM');
+  });
+
+  it('writes both when the window crosses noon or midnight', () => {
+    expect(formatSlotWindow('11:00', '13:00')).toBe('11 AM–1 PM');
+    expect(formatSlotWindow('22:00', '00:00')).toBe('10 PM–12 AM');
+  });
+
+  it('shows minutes only when there are some', () => {
+    expect(formatSlotWindow('06:30', '08:00')).toBe('6:30–8 AM');
+    expect(formatSlotWindow('17:00', '18:45')).toBe('5–6:45 PM');
+  });
+});
+
+describe('formatCountdown', () => {
+  it('shows minutes and two-digit seconds', () => {
+    expect(formatCountdown(42)).toBe('0:42');
+    expect(formatCountdown(872)).toBe('14:32');
+    expect(formatCountdown(3600)).toBe('60:00');
+  });
+
+  it('never goes below zero', () => {
+    expect(formatCountdown(0)).toBe('0:00');
+    expect(formatCountdown(-5)).toBe('0:00');
+    expect(formatCountdown(9.7)).toBe('0:09');
+  });
+});

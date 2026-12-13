@@ -162,17 +162,20 @@ test.describe('public account deletion page', () => {
 
   test('works without a staff session: phone OTP, then the request', async ({ page }) => {
     await page.goto('/delete-account');
-    await expect(page.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Delete your SAMKRUSHI account' }),
+    ).toBeVisible();
     await expect(page.getByText(/Order, payment and refund records are kept/)).toBeVisible();
-    await page.getByLabel(/Mobile number/).fill('12345');
+    await page.getByLabel(/Phone number/).fill('12345');
     await page.getByRole('button', { name: 'Send code' }).click();
     await expect(page.locator('main').getByRole('alert')).toContainText('10-digit mobile number');
 
-    await page.getByLabel(/Mobile number/).fill('9999900004');
+    await page.getByLabel(/Phone number/).fill('9999900004');
     await page.getByRole('button', { name: 'Send code' }).click();
+    await expect(page.getByText('Code sent to +91 99999 00004')).toBeVisible();
     await page.getByLabel(/6-digit code/).fill('123456');
     await page.getByRole('button', { name: 'Verify' }).click();
-    await page.getByRole('button', { name: 'Request account deletion' }).click();
+    await page.getByRole('button', { name: 'Request deletion' }).click();
     await expect(
       page.getByText(
         /Request received|already have your request|order in progress|refund is still being processed/,

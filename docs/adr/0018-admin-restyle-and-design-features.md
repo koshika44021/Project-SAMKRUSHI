@@ -127,6 +127,19 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
   4. the settings editors and the payments hub;
   5. the public pages and the rider route.
 
+### 11. Public pages and the rider route
+
+_Added 2026-12-13 (as built in step 2.9)._ The designs are the m1 sign-in and rider screens and the m2 flow M2-H. Routes, roles, server rules and the payment page's Razorpay-only CSP stay as they were.
+
+- **Sign in:** the market photo panel and the form ("Work email", "Password" with a show and hide button, "Forgot password? Ask an admin", the note about blocked attempts). The photo is a Wikimedia Commons image under CC BY-SA 4.0, credited under the photo and in `src/app/(auth)/login/CREDITS.md`. Below 1024 px only the form shows.
+  - The design's "Keep me signed in" box is left out. Sessions already last until sign-out, and a shorter session when it is unticked would be new session behaviour (open question for the user).
+- **Change password:** the design's card with a live checklist of the password rules. The checks come from `staffPasswordChecks` in the shared package, which the password schema also uses.
+  - The design's "Current password" field is left out. The page opens after an admin reset, right after the staff member signed in with the temporary password, and checking it again would be a new server rule (open question for the user).
+- **No access:** the staff member's roles, "Go to Overview" ("Go to my deliveries" for riders) and "Sign out".
+- **Legal pages and Contact:** a top bar with the page links (the "Milk & wallet" terms join in M2-6) and a footer with the grievance line, pending like the Contact page. The page card shows "POLICY", the title and "Version N · effective <IST date>". The delete-account link stays on Contact.
+- **Delete account:** the design's card. The flow keeps its three steps: phone, code, then the request with an optional reason. The code shows six boxes over one input (`CodeInput`, so paste and SMS autofill work). "resend in 0:59" becomes "Resend code" after 60 s, Supabase Auth's default wait between two codes; changing the number goes back to "Send code". The note lists today's blockers only; family, milk and wallet join in M2-3 and M2-6. The design footer's "Required by Google Play" line is an annotation, so the page uses the legal footer.
+- **Progress bars** draw the fill as an SVG width. The production CSP (`style-src` with a nonce) blocks `style` attributes, so the old styled fill always showed full.
+
 ## Consequences
 
 - Pages take the design mostly through the primitives. Page layouts (KPI rows, tabs, toolbars, the dispatch board) are adjusted page by page.

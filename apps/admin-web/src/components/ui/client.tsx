@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
-import { buttonClass } from './primitives';
+import { buttonClass, cx } from './primitives';
 
 /** Confirmation dialog for destructive / high-impact actions (WEB_ADMIN §4); design `.modal`. */
 export function ConfirmDialog({
@@ -120,6 +120,94 @@ export function Drawer({
       ) : null}
     </dialog>
   );
+}
+
+/**
+ * A one-time code in separate boxes (m2 designs: delete account, rider delivery code). One real
+ * input lies over the boxes, so typing, paste, SMS autofill (`one-time-code`) and screen readers
+ * work as with a plain field. There are `length` boxes, more while a longer code is typed (up to
+ * `maxLength`). `highlight`: `next` outlines the box for the next digit while the field has focus
+ * (delete account); `empty` outlines every empty box (rider).
+ */
+export function CodeInput({
+  id,
+  value,
+  onChange,
+  length,
+  maxLength = length,
+  size = 'md',
+  highlight = 'next',
+  describedBy,
+  testId,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  length: number;
+  maxLength?: number;
+  size?: 'md' | 'lg';
+  highlight?: 'next' | 'empty';
+  describedBy?: string;
+  testId?: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  const boxes = Math.min(Math.max(length, value.length), maxLength);
+  const next = Math.min(value.length, boxes - 1);
+  return (
+    <div className="relative inline-flex max-w-full gap-2.5">
+      {Array.from({ length: boxes }, (_, index) => {
+        const digit = value[index] ?? '';
+        const outlined = highlight === 'empty' ? !digit : focused && index === next;
+        return (
+          <span
+            key={index}
+            aria-hidden="true"
+            className={cx(
+              'flex shrink-0 items-center justify-center font-bold text-ink',
+              size === 'lg'
+                ? 'h-[62px] w-14 rounded-[14px] text-[26px]'
+                : 'h-[54px] w-12 rounded-xl text-[22px]',
+              outlined ? 'border-2 border-brand' : 'border-[1.5px] border-ink/18',
+              focused && index === next && 'ring-4 ring-brand/15',
+            )}
+          >
+            {digit}
+          </span>
+        );
+      })}
+      <input
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, maxLength))}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        aria-describedby={describedBy}
+        data-testid={testId}
+        className="absolute inset-0 size-full cursor-text text-base opacity-0"
+      />
+    </div>
+  );
+}
+
+/**
+ * Seconds left of `seconds`, counted on this device from when the component mounted, so a wrong
+ * device clock doesn't matter. Remount (a new `key`) to start again.
+ */
+export function useCountdown(seconds: number): number {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, seconds - Math.floor((Date.now() - started) / 1000));
+      setLeft(remaining);
+      if (remaining === 0) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [seconds]);
+  return left;
 }
 
 /** Submit button that prevents duplicate submits while pending. */

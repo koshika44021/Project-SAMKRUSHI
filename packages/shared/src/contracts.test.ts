@@ -9,7 +9,12 @@ import {
 } from './catalog.ts';
 import { farmerCreateSchema, farmerUpdateSchema } from './farmer.ts';
 import { normalizeIndianMobile } from './phone.ts';
-import { ownPasswordChangeSchema, staffCreateSchema, staffPasswordSchema } from './staff.ts';
+import {
+  ownPasswordChangeSchema,
+  staffCreateSchema,
+  staffPasswordChecks,
+  staffPasswordSchema,
+} from './staff.ts';
 import { supplyCreateSchema, supplyUpdateSchema } from './supply.ts';
 
 const validFarmer = {
@@ -120,6 +125,21 @@ describe('staff schemas', () => {
     expect(staffPasswordSchema.safeParse('short').success).toBe(false);
     expect(staffPasswordSchema.safeParse('alllowercase123').success).toBe(false);
     expect(staffPasswordSchema.safeParse('DevOnly-Passw0rd').success).toBe(true);
+  });
+
+  it('reports each password rule for the checklist', () => {
+    expect(staffPasswordChecks('')).toEqual({ length: false, cases: false, digit: false });
+    expect(staffPasswordChecks('alllowercase123')).toEqual({
+      length: true,
+      cases: false,
+      digit: true,
+    });
+    expect(staffPasswordChecks('Short1a')).toEqual({ length: false, cases: true, digit: true });
+    expect(staffPasswordChecks('DevOnly-Passw0rd')).toEqual({
+      length: true,
+      cases: true,
+      digit: true,
+    });
   });
 
   it('never allows customer as a staff role', () => {

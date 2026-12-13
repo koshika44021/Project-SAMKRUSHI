@@ -7,7 +7,7 @@ import { E2E_DOMAIN, expectGenericLoginError, signIn, USERS } from './fixtures';
 test('signed-out visitors are sent to sign in, keeping the target page', async ({ page }) => {
   await page.goto('/farmers');
   await expect(page).toHaveURL(/\/login\?next=%2Ffarmers/);
-  await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
 });
 
 test('wrong password and unknown email get the same generic error', async ({ page }) => {

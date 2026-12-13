@@ -1,5 +1,7 @@
 import { ACCOUNT_DELETION_EXPLANATION } from '@samkrushi/shared';
 import type { Metadata } from 'next';
+import { PublicFooter, PublicHeader } from '@/components/brand';
+import { Icon } from '@/components/ui/icons';
 import { publicEnv } from '@/lib/env';
 import { DeletionForm } from './deletion-form';
 
@@ -10,30 +12,45 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const LINKS = [
+  { href: '/privacy-policy', label: 'Privacy policy' },
+  { href: '/contact', label: 'Contact' },
+];
+
 /**
- * PUBLIC page (master §13.8): the store-required web fallback for account
- * deletion. Same workflow as the app: phone OTP, then a request that staff
- * review (decision 46). Never grants staff access.
+ * PUBLIC page (master §13.8; m2 design M2-H): the store-required web fallback
+ * for account deletion. Same workflow as the app: phone OTP, then a request
+ * that staff review (decision 46). Never grants staff access.
  */
 export default function DeleteAccountPage() {
   const env = publicEnv();
   return (
-    <main className="flex min-h-screen items-center justify-center bg-head px-4">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-sm">
-        <p className="text-sm font-bold tracking-wide text-brand-700 uppercase">SAMKRUSHI</p>
-        <h1 className="mt-2 text-xl font-semibold text-ink">Delete your account</h1>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
-          {ACCOUNT_DELETION_EXPLANATION.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <div className="mt-5">
+    <div className="flex min-h-screen flex-col bg-surface">
+      <PublicHeader links={LINKS} />
+      <main className="flex flex-1 justify-center px-4 py-12">
+        <div className="flex w-full max-w-[560px] flex-col gap-4 self-start rounded-2xl border border-line bg-white px-6 py-8 sm:px-9">
+          <span className="flex size-[52px] items-center justify-center rounded-xl bg-tint text-brand-deep">
+            <Icon name="userX" size={26} />
+          </span>
+          <div>
+            <h1 className="text-2xl font-bold tracking-[-0.3px]">Delete your SAMKRUSHI account</h1>
+            <p className="mt-1.5 text-[13.5px] leading-5 text-ink-2">
+              You can also do this in the app: Account › Delete account. We&apos;ll confirm
+              it&apos;s you with a code sent to your phone.
+            </p>
+          </div>
+          <ul className="list-disc space-y-1 pl-5 text-[13px] leading-5 text-ink-2 marker:text-ink-3">
+            {ACCOUNT_DELETION_EXPLANATION.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
           <DeletionForm
             supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL}
             publishableKey={env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
           />
         </div>
-      </div>
-    </main>
+      </main>
+      <PublicFooter />
+    </div>
   );
 }

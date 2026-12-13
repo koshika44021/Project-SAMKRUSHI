@@ -1,6 +1,6 @@
 import type { Route } from 'next';
 import Link from 'next/link';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
 
 /**
@@ -60,6 +60,29 @@ export const inputClass =
   'block min-h-[42px] w-full rounded-[11px] border border-line-2 bg-white px-3 py-2 text-[13.5px] text-ink ' +
   'placeholder:text-ink-3 focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none ' +
   'aria-invalid:border-brand-deep disabled:bg-surface disabled:text-ink-3';
+
+/**
+ * Input with the design's leading icon (`.input` with an icon) and an optional control at the end,
+ * such as the show-password button. Takes every input prop, `ref` included (react-hook-form).
+ */
+export function IconInput({
+  icon,
+  end,
+  className,
+  ...props
+}: ComponentProps<'input'> & { icon: IconName; end?: ReactNode }) {
+  return (
+    <div className="relative">
+      <Icon
+        name={icon}
+        size={16}
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink/50"
+      />
+      <input className={cx(inputClass, 'pl-9', end ? 'pr-11' : undefined, className)} {...props} />
+      {end ? <div className="absolute inset-y-0 right-1.5 flex items-center">{end}</div> : null}
+    </div>
+  );
+}
 
 /** Compact search field and selects in a Toolbar (design `.field` and `.sel`, 38 px). */
 export const toolbarInputClass =
@@ -595,8 +618,20 @@ export function Who({
   );
 }
 
-/** Thin progress bar (design `.bar`). */
-export function ProgressBar({ value, label }: { value: number; label: string }) {
+/**
+ * Thin progress bar (design `.bar`). The fill is an SVG width attribute, not a `style` width: the
+ * production CSP (`style-src` with a nonce) blocks style attributes, so a styled fill showed full.
+ * `light` is the white bar on the orange rider header.
+ */
+export function ProgressBar({
+  value,
+  label,
+  tone = 'brand',
+}: {
+  value: number;
+  label: string;
+  tone?: 'brand' | 'light';
+}) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div
@@ -605,9 +640,21 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="h-1.5 overflow-hidden rounded-md bg-surface"
+      className={cx(
+        'h-1.5 overflow-hidden rounded-md',
+        tone === 'light' ? 'bg-white/30' : 'bg-surface',
+      )}
     >
-      <i className="block h-full rounded-md bg-brand" style={{ width: `${pct}%` }} />
+      <svg aria-hidden="true" focusable="false" className="block size-full">
+        {pct > 0 ? (
+          <rect
+            width={`${pct}%`}
+            height="100%"
+            rx={3}
+            className={tone === 'light' ? 'fill-white' : 'fill-brand'}
+          />
+        ) : null}
+      </svg>
     </div>
   );
 }
