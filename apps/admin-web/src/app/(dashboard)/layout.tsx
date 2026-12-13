@@ -140,11 +140,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       label: 'Finance',
       items: [
         {
-          // Payments and Refunds tabs arrive in step 2.8; until then the hub opens on its first tab.
-          href: capabilities.managePayments(roles) ? '/payment-exceptions' : '/cod',
+          // The hub opens on its first tab the caller's roles may see (section-tabs.tsx).
+          href: capabilities.managePayments(roles) ? '/payments' : '/cod',
           label: 'Payments & refunds',
           icon: 'wallet',
-          match: ['/payment-exceptions', '/cod'],
+          match: ['/payments', '/payment-exceptions', '/cod'],
           visible: capabilities.managePayments(roles) || capabilities.viewCod(roles),
         },
         {

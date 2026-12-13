@@ -518,6 +518,28 @@ export async function removeSlots(zoneId: string, date: string): Promise<void> {
   await admin.from('delivery_slots').delete().eq('zone_id', zoneId).eq('slot_date', date);
 }
 
+/**
+ * A failed refund on a paid order (the Refunds tab test). Failed is final, so no job or the
+ * provider mock ever picks it up.
+ */
+export async function failedRefundFor(orderId: string): Promise<void> {
+  const { data: payment } = ok(
+    await admin.from('payments').select('id').eq('order_id', orderId).single(),
+  );
+  ok(
+    await admin.from('refunds').insert({
+      order_id: orderId,
+      payment_id: payment?.id ?? '',
+      amount_paise: 100,
+      reason: 'E2E failed refund',
+      status: 'failed',
+      source: 'admin',
+      idempotency_key: `e2e-refund-${randomUUID()}`,
+      failure_reason: 'E2E provider error',
+    }),
+  );
+}
+
 /** A setting's current value (Settings tests restore what they change). */
 export async function settingValue(key: string): Promise<unknown> {
   const { data } = ok(await admin.from('app_settings').select('value').eq('key', key).single());

@@ -3283,6 +3283,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_list_payments: {
+        Args: { p_page?: number; p_page_size?: number; p_status?: string };
+        Returns: Json;
+      };
       admin_list_purchase_orders: {
         Args: {
           p_page?: number;
@@ -3290,6 +3294,10 @@ export type Database = {
           p_status?: Database['public']['Enums']['purchase_order_status'];
           p_supplier_id?: string;
         };
+        Returns: Json;
+      };
+      admin_list_refunds: {
+        Args: { p_page?: number; p_page_size?: number; p_status?: string };
         Returns: Json;
       };
       admin_list_staff: { Args: Record<PropertyKey, never>; Returns: Json };

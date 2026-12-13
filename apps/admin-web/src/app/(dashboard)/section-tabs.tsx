@@ -56,18 +56,43 @@ export async function OrdersCardTabs({
 }
 
 /**
- * Payments & refunds tabs in their own card (m2 design). Payments and Refunds join in step 2.8,
- * Wallets in M2-6.
+ * Payments & refunds tabs in their own card (m2 design `PAY_TABS`): Payments, Refunds (open
+ * refunds), Payment exceptions (open) and COD cash. Wallets joins in M2-6.
  */
-export async function PaymentsTabs({ active }: { active: 'exceptions' | 'cod' }) {
+export async function PaymentsTabs({
+  active,
+}: {
+  active: 'payments' | 'refunds' | 'exceptions' | 'cod';
+}) {
   const { roles } = await requireStaff();
   const items: TabItem[] = [];
   if (capabilities.managePayments(roles)) {
     const supabase = await createSupabaseServerClient();
-    const open = await supabase
-      .from('payment_exceptions')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'open');
+    const [open, refunds] = await Promise.all([
+      supabase
+        .from('payment_exceptions')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'open'),
+      supabase
+        .from('refunds')
+        .select('id', { count: 'exact', head: true })
+        .in('status', ['requested', 'pending', 'manual_review']),
+    ]);
+    items.push(
+      {
+        href: '/payments',
+        label: 'Payments',
+        active: active === 'payments',
+        testId: 'tab-payments',
+      },
+      {
+        href: '/payments/refunds',
+        label: 'Refunds',
+        count: refunds.count ?? undefined,
+        active: active === 'refunds',
+        testId: 'tab-refunds',
+      },
+    );
     items.push({
       href: '/payment-exceptions',
       label: 'Payment exceptions',
@@ -136,4 +161,4 @@ export async function CustomersTabs({
 /** Page header shared by the Payments & refunds tabs. */
 export const PAYMENTS_TITLE = 'Payments & refunds';
 export const PAYMENTS_DESCRIPTION =
-  'Payment exceptions from Razorpay events and cash on delivery. Every action is audited.';
+  'Online payments through Razorpay, refunds and cash on delivery. Nothing shows as refunded until the provider confirms; every action is audited.';

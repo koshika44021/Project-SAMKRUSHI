@@ -334,8 +334,12 @@ export function Td({ children, className }: { children?: ReactNode; className?: 
   );
 }
 
-const PAGER_BUTTON =
-  'inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border border-line bg-white px-2 font-medium text-ink hover:bg-surface';
+// Colours live in the two variants: a class list holding both bg-white and bg-ink is decided by
+// stylesheet order, not class order, which hid the current page number.
+const PAGER_SHAPE =
+  'inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border px-2 font-medium';
+const PAGER_BUTTON = `${PAGER_SHAPE} border-line bg-white text-ink hover:bg-surface`;
+const PAGER_CURRENT = `${PAGER_SHAPE} border-ink bg-ink text-white`;
 
 /** Up to five page numbers around the current page. */
 function pageWindow(page: number, totalPages: number): number[] {
@@ -380,11 +384,7 @@ export function Pagination({
         {pages > 1
           ? pageWindow(page, pages).map((number) =>
               number === page ? (
-                <span
-                  key={number}
-                  aria-current="page"
-                  className={cx(PAGER_BUTTON, 'border-ink bg-ink text-white hover:bg-ink')}
-                >
+                <span key={number} aria-current="page" className={PAGER_CURRENT}>
                   {number}
                 </span>
               ) : (

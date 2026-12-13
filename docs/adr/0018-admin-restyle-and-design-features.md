@@ -115,6 +115,7 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
 ### 9. Payments & refunds
 
 - Finance and super admin get read-only lists: `admin_list_payments(...)` and `admin_list_refunds(...)`, with status filters and links to the orders. Actions stay where they are today: payment exceptions, and refunds from the order.
+- _Amended 2026-12-13 (as built in step 2.8):_ both lists are newest first with paging (up to 100 a page) and counts per status. Payments return a 7-day captured summary (amount and count); refunds return the open total, where "open" means requested, pending or in manual review, and name the staff member who asked (a customer cancellation shows "Customer", anything else without a staff member "System"). The m1 design's KPI cards are split across the two tabs (captured and waiting on Payments; in progress and failed on Refunds). Payments & refunds now opens on Payments; the Refunds tab shows the open count.
 
 ### 10. Tests and order of work
 

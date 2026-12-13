@@ -304,6 +304,51 @@ export const zoneListSchema = z.array(
 );
 export type ZoneRow = z.infer<typeof zoneListSchema>[number];
 
+/** admin_list_payments (ADR-0018 §9): newest first, counts per status, 7-day summary. */
+export const paymentListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      orderId: z.uuid(),
+      orderNumber: z.string(),
+      status: z.string(),
+      amountPaise: z.number().int(),
+      capturedPaise: z.number().int(),
+      refundedPaise: z.number().int(),
+      providerPaymentId: z.string().nullable(),
+      capturedAt: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  pagination: paginationMetaSchema,
+  counts: z.record(z.string(), z.number().int()),
+  summary: z.object({ capturedPaise7d: z.number().int(), captured7d: z.number().int() }),
+});
+export type PaymentList = z.infer<typeof paymentListSchema>;
+
+/** admin_list_refunds (ADR-0018 §9): newest first, counts per status, open total. */
+export const refundListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      orderId: z.uuid(),
+      orderNumber: z.string(),
+      amountPaise: z.number().int(),
+      reason: z.string(),
+      status: z.string(),
+      source: z.string(),
+      requestedBy: z.string().nullable(),
+      failureReason: z.string().nullable(),
+      createdAt: z.string(),
+      processedAt: z.string().nullable(),
+    }),
+  ),
+  pagination: paginationMetaSchema,
+  counts: z.record(z.string(), z.number().int()),
+  summary: z.object({ open: z.number().int(), openPaise: z.number().int() }),
+});
+export type RefundList = z.infer<typeof refundListSchema>;
+
 /** Customer state for staff (ADR-0018 §5). */
 export const CUSTOMER_STATUSES = ['active', 'deletion_requested', 'deleted'] as const;
 const customerStatusSchema = z.enum(CUSTOMER_STATUSES);
