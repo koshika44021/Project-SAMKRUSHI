@@ -1,25 +1,47 @@
+import type { Route } from 'next';
+import Link from 'next/link';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { Icon, type IconName } from './icons';
 
-/** Small, dependency-free UI primitives (Tailwind). Server-component safe. */
+/**
+ * Small, dependency-free UI primitives (Tailwind), styled to the admin designs
+ * (docs/ui/admin-mockups/style.css; ADR-0018 §2). Server-component safe.
+ */
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dark';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 const BUTTON_STYLES: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-300',
-  secondary:
-    'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-400',
-  danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
-  ghost: 'text-slate-700 hover:bg-slate-100',
+  primary: 'bg-brand text-white hover:bg-brand-deep',
+  secondary: 'border border-line-2 bg-white text-ink hover:bg-surface',
+  danger: 'border border-brand-deep/40 bg-white text-brand-deep hover:bg-tint',
+  ghost: 'text-brand-deep hover:bg-tint',
+  dark: 'bg-ink text-white hover:bg-ink/85',
 };
 
-export function buttonClass(variant: ButtonVariant = 'primary', extra?: string): string {
+const BUTTON_SIZES: Record<ButtonSize, string> = {
+  sm: 'h-8 rounded-[9px] text-xs',
+  md: 'h-10 rounded-[11px] text-[13px]',
+  lg: 'h-12 rounded-[13px] text-[15px]',
+};
+
+const BUTTON_PADDING: Record<ButtonSize, string> = { sm: 'px-3', md: 'px-4', lg: 'px-5' };
+
+export function buttonClass(
+  variant: ButtonVariant = 'primary',
+  extra?: string,
+  size: ButtonSize = 'md',
+): string {
   return cx(
-    'inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+    'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+    BUTTON_SIZES[size],
+    variant === 'ghost' ? 'px-2' : BUTTON_PADDING[size],
     BUTTON_STYLES[variant],
     extra,
   );
@@ -27,16 +49,17 @@ export function buttonClass(variant: ButtonVariant = 'primary', extra?: string):
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   className,
   ...props
-}: ComponentPropsWithoutRef<'button'> & { variant?: ButtonVariant }) {
-  return <button type="button" className={buttonClass(variant, className)} {...props} />;
+}: ComponentPropsWithoutRef<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
+  return <button type="button" className={buttonClass(variant, className, size)} {...props} />;
 }
 
 export const inputClass =
-  'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs ' +
-  'focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none ' +
-  'aria-invalid:border-red-500 disabled:bg-slate-100';
+  'block min-h-[42px] w-full rounded-[11px] border border-line-2 bg-white px-3 py-2 text-[13.5px] text-ink ' +
+  'placeholder:text-ink-3 focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none ' +
+  'aria-invalid:border-brand-deep disabled:bg-surface disabled:text-ink-3';
 
 export function Field({
   label,
@@ -54,15 +77,19 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1">
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700">
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="block text-xs font-medium text-ink-2">
         {label}
-        {required ? <span className="text-red-600"> *</span> : null}
+        {required ? <span className="text-brand-deep"> *</span> : null}
       </label>
       {children}
-      {hint && !error ? <p className="text-xs text-slate-500">{hint}</p> : null}
+      {hint && !error ? <p className="text-[11.5px] text-ink-3">{hint}</p> : null}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="text-xs text-red-700">
+        <p
+          id={`${htmlFor}-error`}
+          role="alert"
+          className="text-[11.5px] font-medium text-brand-deep"
+        >
           {error}
         </p>
       ) : null}
@@ -70,29 +97,60 @@ export function Field({
   );
 }
 
-type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'active';
 
-const TONE_STYLES: Record<Tone, string> = {
-  neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-  success: 'bg-green-50 text-green-800 ring-green-200',
-  warning: 'bg-amber-50 text-amber-900 ring-amber-200',
-  danger: 'bg-red-50 text-red-800 ring-red-200',
-  info: 'bg-sky-50 text-sky-800 ring-sky-200',
+/** Design pills: success = ok, warning = warn, danger = dk, neutral = mute, info = out, active = go. */
+const PILL_STYLES: Record<Tone, string> = {
+  neutral: 'bg-surface text-ink-2',
+  success: 'bg-tint-2 text-brand-deep',
+  warning: 'border border-brand-deep/45 bg-white text-brand-deep',
+  danger: 'bg-ink text-white',
+  info: 'border border-line-2 bg-white text-ink',
+  active: 'bg-brand text-white',
 };
 
-export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({
+  tone = 'neutral',
+  dot = true,
+  children,
+}: {
+  tone?: Tone;
+  /** The status dot the design shows before the text; off for counts. */
+  dot?: boolean;
+  children: ReactNode;
+}) {
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
-        TONE_STYLES[tone],
+        'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold whitespace-nowrap',
+        PILL_STYLES[tone],
       )}
     >
+      {dot ? <i aria-hidden="true" className="size-1.5 rounded-full bg-current" /> : null}
       {children}
     </span>
   );
 }
 
+const ALERT_STYLES: Record<Tone, string> = {
+  neutral: 'bg-surface',
+  info: 'bg-tint',
+  success: 'bg-tint',
+  active: 'bg-tint',
+  warning: 'border border-brand-deep/30 bg-tint',
+  danger: 'border border-brand-deep/45 bg-white',
+};
+
+const ALERT_ICONS: Record<Tone, IconName> = {
+  neutral: 'info',
+  info: 'info',
+  success: 'check',
+  active: 'info',
+  warning: 'alert',
+  danger: 'alert',
+};
+
+/** The design's note: tinted panel with an icon. Danger is outlined so it stands out. */
 export function Alert({
   tone = 'info',
   title,
@@ -105,34 +163,70 @@ export function Alert({
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={cx('rounded-md p-3 text-sm ring-1 ring-inset', TONE_STYLES[tone])}
+      className={cx(
+        'flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[12.5px] leading-[18px] text-ink',
+        ALERT_STYLES[tone],
+      )}
     >
-      {title ? <p className="font-medium">{title}</p> : null}
-      {children ? <div className={title ? 'mt-1' : undefined}>{children}</div> : null}
+      <Icon name={ALERT_ICONS[tone]} size={17} className="mt-px text-brand-deep" />
+      <div className="min-w-0 flex-1">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        {children ? (
+          <div className={title ? 'mt-0.5 text-ink-2' : undefined}>{children}</div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Short design note (info icon, tinted). */
+export function Note({ icon = 'info', children }: { icon?: IconName; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-2.5 rounded-xl bg-tint px-3.5 py-3 text-[12.5px] leading-[18px] text-ink">
+      <Icon name={icon} size={17} className="mt-px text-brand-deep" />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
 
 export function Card({
   title,
+  description,
   actions,
   children,
   className,
+  flush = false,
+  testId,
 }: {
   title?: string;
+  description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** No body padding: for tables and lists that run edge to edge. */
+  flush?: boolean;
+  testId?: string | undefined;
 }) {
+  const hasHeader = Boolean(title || actions);
   return (
-    <section className={cx('rounded-lg border border-slate-200 bg-white shadow-xs', className)}>
-      {title || actions ? (
-        <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          {title ? <h2 className="text-sm font-semibold text-slate-900">{title}</h2> : <span />}
-          {actions}
+    <section
+      className={cx(
+        'rounded-2xl border border-line bg-white',
+        flush && 'overflow-hidden',
+        className,
+      )}
+      data-testid={testId}
+    >
+      {hasHeader ? (
+        <header className="flex flex-wrap items-start justify-between gap-3 px-[18px] pt-4">
+          <div className="min-w-0">
+            {title ? <h2 className="text-[15px] font-semibold text-ink">{title}</h2> : null}
+            {description ? <div className="mt-0.5 text-xs text-ink-2">{description}</div> : null}
+          </div>
+          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </header>
       ) : null}
-      <div className="p-4">{children}</div>
+      <div className={flush ? (hasHeader ? 'mt-3' : undefined) : 'px-[18px] py-4'}>{children}</div>
     </section>
   );
 }
@@ -149,45 +243,63 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="mb-[18px] flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
         {breadcrumb?.length ? (
-          <nav aria-label="Breadcrumb" className="mb-1 text-xs text-slate-500">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3"
+          >
             {breadcrumb.map((item, index) => (
-              <span key={item.label}>
-                {index > 0 ? ' / ' : null}
+              <span key={item.label} className="flex items-center gap-1.5">
+                {index > 0 ? <Icon name="chevronRight" size={12} /> : null}
                 {item.href ? (
-                  <a className="hover:underline" href={item.href}>
+                  <a className="hover:text-ink-2 hover:underline" href={item.href}>
                     {item.label}
                   </a>
                 ) : (
-                  item.label
+                  <span
+                    className={
+                      index === breadcrumb.length - 1 ? 'font-medium text-ink-2' : undefined
+                    }
+                  >
+                    {item.label}
+                  </span>
                 )}
               </span>
             ))}
           </nav>
         ) : null}
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-slate-600">{description}</p> : null}
+        <h1 className="text-2xl font-bold tracking-[-0.4px] text-ink">{title}</h1>
+        {description ? <p className="mt-0.5 text-[13px] text-ink-2">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
     </div>
   );
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
-      <p className="font-medium text-slate-800">{title}</p>
-      {children ? <div className="mt-2 text-sm text-slate-600">{children}</div> : null}
+    <div className="rounded-2xl border border-dashed border-line-2 bg-white p-8 text-center">
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      {children ? <div className="mt-1.5 text-[12.5px] text-ink-2">{children}</div> : null}
     </div>
   );
 }
 
-export function Table({ children, caption }: { children: ReactNode; caption?: string }) {
+export function Table({
+  children,
+  caption,
+  bare = false,
+}: {
+  children: ReactNode;
+  caption?: string;
+  /** Inside a flush Card: no own border or radius. */
+  bare?: boolean;
+}) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
+    <div className={cx('overflow-x-auto', !bare && 'rounded-2xl border border-line bg-white')}>
+      <table className="min-w-full border-collapse text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {children}
       </table>
@@ -200,7 +312,7 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
     <th
       scope="col"
       className={cx(
-        'bg-slate-50 px-3 py-2 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase',
+        'border-b border-line bg-head px-4 py-[11px] text-left text-[11px] font-semibold tracking-[0.6px] whitespace-nowrap text-ink-3 uppercase',
         className,
       )}
     >
@@ -210,7 +322,21 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
 }
 
 export function Td({ children, className }: { children?: ReactNode; className?: string }) {
-  return <td className={cx('px-3 py-2 align-top text-slate-800', className)}>{children}</td>;
+  return (
+    <td className={cx('border-b border-line px-4 py-3 align-middle text-ink', className)}>
+      {children}
+    </td>
+  );
+}
+
+const PAGER_BUTTON =
+  'inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border border-line bg-white px-2 font-medium text-ink hover:bg-surface';
+
+/** Up to five page numbers around the current page. */
+function pageWindow(page: number, totalPages: number): number[] {
+  const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+  const end = Math.min(totalPages, start + 4);
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 }
 
 export function Pagination({
@@ -225,27 +351,246 @@ export function Pagination({
   hrefFor: (page: number) => string;
 }) {
   if (totalItems === 0) return null;
+  const pages = Math.max(totalPages, 1);
   return (
     <nav
       aria-label="Pagination"
-      className="mt-3 flex items-center justify-between text-sm text-slate-600"
+      className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-ink-2"
     >
       <span>
-        Page {page} of {Math.max(totalPages, 1)} · {totalItems} total
+        Page {page} of {pages} · {totalItems} total
       </span>
-      <span className="flex gap-2">
+      <span className="flex items-center gap-1.5">
         {page > 1 ? (
-          <a className={buttonClass('secondary')} href={hrefFor(page - 1)}>
+          <a className={PAGER_BUTTON} href={hrefFor(page - 1)}>
             Previous
           </a>
         ) : null}
+        {pages > 1
+          ? pageWindow(page, pages).map((number) =>
+              number === page ? (
+                <span
+                  key={number}
+                  aria-current="page"
+                  className={cx(PAGER_BUTTON, 'border-ink bg-ink text-white hover:bg-ink')}
+                >
+                  {number}
+                </span>
+              ) : (
+                <a key={number} className={PAGER_BUTTON} href={hrefFor(number)}>
+                  {number}
+                </a>
+              ),
+            )
+          : null}
         {page < totalPages ? (
-          <a className={buttonClass('secondary')} href={hrefFor(page + 1)}>
+          <a className={PAGER_BUTTON} href={hrefFor(page + 1)}>
             Next
           </a>
         ) : null}
       </span>
     </nav>
+  );
+}
+
+export type TabItem = {
+  href: string;
+  label: string;
+  active?: boolean | undefined;
+  count?: number | string | undefined;
+  testId?: string | undefined;
+};
+
+/** Underlined tabs (design `.tabs`); each tab is a link, so sub-pages keep their routes. */
+export function Tabs({
+  items,
+  label = 'Sections',
+  className,
+}: {
+  items: TabItem[];
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className={cx('mb-[18px] flex gap-1 overflow-x-auto border-b border-line', className)}
+    >
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href as Route}
+          aria-current={item.active ? 'page' : undefined}
+          data-testid={item.testId}
+          className={cx(
+            'relative flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] whitespace-nowrap',
+            item.active
+              ? 'font-semibold text-ink after:absolute after:inset-x-2.5 after:-bottom-px after:h-[2.5px] after:rounded-sm after:bg-brand'
+              : 'font-medium text-ink-2 hover:text-ink',
+          )}
+        >
+          {item.label}
+          {item.count !== undefined ? (
+            <em className="rounded-lg bg-surface px-1.5 text-[11px] text-ink-2 not-italic">
+              {item.count}
+            </em>
+          ) : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Segmented control (design `.seg`), link based. */
+export function Segmented({
+  items,
+  label,
+}: {
+  items: { href: string; label: string; active?: boolean | undefined }[];
+  label: string;
+}) {
+  return (
+    <nav aria-label={label} className="inline-flex gap-0.5 rounded-[11px] bg-surface p-[3px]">
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href as Route}
+          aria-current={item.active ? 'page' : undefined}
+          className={cx(
+            'rounded-lg px-3 py-1.5 text-[12.5px]',
+            item.active
+              ? 'bg-white font-semibold text-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+              : 'font-medium text-ink-2 hover:text-ink',
+          )}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** KPI card (design `.kpi`). */
+export function Kpi({
+  label,
+  value,
+  unit,
+  note,
+  icon,
+  testId,
+}: {
+  label: string;
+  value: ReactNode;
+  unit?: string | undefined;
+  note?: ReactNode;
+  icon?: IconName | undefined;
+  testId?: string | undefined;
+}) {
+  return (
+    <div
+      className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white px-[18px] py-4"
+      data-testid={testId}
+    >
+      <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-ink-2">
+        <span>{label}</span>
+        {icon ? (
+          <span className="flex size-[34px] items-center justify-center rounded-[10px] bg-tint text-brand-deep">
+            <Icon name={icon} size={17} />
+          </span>
+        ) : null}
+      </div>
+      <div className="text-[28px] leading-8 font-bold tracking-[-0.6px] text-ink">
+        {value}
+        {unit ? (
+          <small className="ml-1 text-[13px] font-medium tracking-normal text-ink-2">{unit}</small>
+        ) : null}
+      </div>
+      {note ? <div className="flex items-center gap-1.5 text-xs text-ink-2">{note}</div> : null}
+    </div>
+  );
+}
+
+/** Filter and search row above a table (design `.tbar`). */
+export function Toolbar({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2.5 border-b border-line px-4 py-3.5">
+      {children}
+    </div>
+  );
+}
+
+type AvatarTone = 'orange' | 'light' | 'dark';
+
+const AVATAR_TONES: Record<AvatarTone, string> = {
+  orange: 'bg-brand text-white',
+  light: 'bg-tint-2 text-brand-deep',
+  dark: 'bg-ink text-white',
+};
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
+  return letters.map((part) => part?.charAt(0).toUpperCase() ?? '').join('') || '?';
+}
+
+export function Avatar({
+  name,
+  tone = 'orange',
+  size = 'md',
+}: {
+  name: string;
+  tone?: AvatarTone;
+  size?: 'sm' | 'md';
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        'flex shrink-0 items-center justify-center rounded-full font-semibold',
+        size === 'sm' ? 'size-[30px] text-[11.5px]' : 'size-9 text-[13px]',
+        AVATAR_TONES[tone],
+      )}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+/** Avatar, name and a second line (design `.who`). */
+export function Who({
+  name,
+  sub,
+  tone = 'light',
+}: {
+  name: ReactNode;
+  sub?: ReactNode;
+  tone?: AvatarTone;
+}) {
+  return (
+    <span className="flex items-center gap-2.5">
+      {typeof name === 'string' ? <Avatar name={name} tone={tone} size="sm" /> : null}
+      <span className="min-w-0">
+        <b className="block text-[13px] font-semibold">{name}</b>
+        {sub ? <small className="block text-[11.5px] text-ink-3">{sub}</small> : null}
+      </span>
+    </span>
+  );
+}
+
+/** Thin progress bar (design `.bar`). */
+export function ProgressBar({ value, label }: { value: number; label: string }) {
+  const pct = Math.max(0, Math.min(100, Math.round(value)));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      className="h-1.5 overflow-hidden rounded-md bg-surface"
+    >
+      <i className="block h-full rounded-md bg-brand" style={{ width: `${pct}%` }} />
+    </div>
   );
 }
 

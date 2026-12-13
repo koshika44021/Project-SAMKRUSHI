@@ -20,6 +20,7 @@ import {
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { OrderStatusBadge, PaymentStatusBadge } from '../_payments/status';
+import { OrdersTabs } from '../section-tabs';
 
 export const metadata: Metadata = { title: 'Orders' };
 
@@ -71,6 +72,7 @@ export default async function OrdersPage({
           </Link>
         ))}
       />
+      <OrdersTabs active="orders" />
       {error ? (
         <Alert tone="danger">Orders could not be loaded. Reload the page.</Alert>
       ) : !data?.length ? (

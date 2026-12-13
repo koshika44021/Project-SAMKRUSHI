@@ -104,7 +104,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!api/health|_next/static|_next/image|favicon.ico).*)',
+      // brand/ holds the public logo files; the image optimizer fetches them without cookies.
+      source: '/((?!api/health|_next/static|_next/image|favicon.ico|brand/).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

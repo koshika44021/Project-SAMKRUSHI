@@ -99,7 +99,13 @@ async function fixtures() {
     }),
   );
   ok(await admin.from('supply_confirmation_sources').upsert({ code: 'e2e_p6', label: 'E2E P6' }));
-  const { data: staff } = await admin.from('staff_profiles').select('user_id').limit(1).single();
+  // Active staff only: access.spec deactivates a staff member, and supply needs an active confirmer.
+  const { data: staff } = await admin
+    .from('staff_profiles')
+    .select('user_id')
+    .eq('is_active', true)
+    .limit(1)
+    .single();
   const { data: supply } = await admin
     .from('supply_confirmations')
     .select('id')

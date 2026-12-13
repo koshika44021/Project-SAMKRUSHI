@@ -1,10 +1,43 @@
 @import 'tailwindcss';
 
+/* Design tokens from the admin designs (docs/ui/admin-mockups/style.css; ADR-0018 §1). */
 @theme {
-  /* Neutral placeholder tokens — replace with approved brand palette (founder decision). */
-  --color-brand-600: oklch(0.52 0.12 150);
-  --color-brand-700: oklch(0.45 0.11 150);
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --color-brand: #f98029;
+  --color-brand-deep: #cf490c;
+  /* Old names kept so pages written before the restyle take the palette. */
+  --color-brand-600: #f98029;
+  --color-brand-700: #cf490c;
+  --color-ink: #000000;
+  --color-ink-2: rgb(0 0 0 / 0.62);
+  --color-ink-3: rgb(0 0 0 / 0.42);
+  --color-line: rgb(0 0 0 / 0.08);
+  --color-line-2: rgb(0 0 0 / 0.14);
+  --color-tint: #fff4ec;
+  --color-tint-2: #ffe9d9;
+  --color-surface: #f7f5f3;
+  --color-paper: #fdfdfd;
+  --color-head: #fcfbfa;
+  /* "High in" arrows (decision 88). */
+  --color-up: #15803d;
+
+  /*
+   * Until every page is restyled (M2-2 step 2.2), the slate greys that pages still use
+   * resolve to the design's warm neutrals. Remove these once no page uses slate.
+   */
+  --color-slate-50: #fcfbfa;
+  --color-slate-100: #f7f5f3;
+  --color-slate-200: rgb(0 0 0 / 0.08);
+  --color-slate-300: rgb(0 0 0 / 0.14);
+  --color-slate-400: rgb(0 0 0 / 0.42);
+  --color-slate-500: rgb(0 0 0 / 0.5);
+  --color-slate-600: rgb(0 0 0 / 0.62);
+  --color-slate-700: rgb(0 0 0 / 0.74);
+  --color-slate-800: rgb(0 0 0 / 0.86);
+  --color-slate-900: #000000;
+}
+
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -12,5 +45,6 @@
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-surface text-ink antialiased;
+  font-size: 13px;
 }

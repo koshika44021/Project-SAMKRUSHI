@@ -81,7 +81,14 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 Design: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md). References: `docs/ui/admin-mockups/` (m1 pages; `style.css` holds the exact sizes and colours) and `docs/ui/m2-admin/` (m2 pages). Admin app: Next.js 16.4.6 with Tailwind v4; read the guide in `node_modules/next/dist/docs/` (see `apps/admin-web/AGENTS.md`) before using a Next API. Keep routes, roles and test ids. Commit after each step.
 
 - [x] 2.0 ADR-0018 and this checklist (2026-12-13).
-- [ ] 2.1 Foundation: design tokens and the `brand-*` aliases in `globals.css`; Poppins via `next/font/local` (`src/app/fonts/`, OFL licence); `primitives.tsx` restyled with the same exports plus `Tabs`, `Segmented`, `Kpi`, `Toolbar`, `Who`, `Thumb`, `Avatar`, `Note`, `ProgressBar`; `Drawer` in `client.tsx`; `icons.tsx`; the shell (grouped sidebar with icons, header with the search field, business-date chip, bell and help, staff card with "Sign out"); E2E selectors for renamed links. Checks: lint, typecheck, unit tests, build, admin E2E.
+- [x] 2.1 Foundation (2026-12-13):
+  - `globals.css`: design tokens (`brand`, `brand-deep`, `ink`, `ink-2`, `ink-3`, `line`, `line-2`, `tint`, `tint-2`, `surface`, `head`, `up`), `brand-600`/`brand-700` mapped to the palette, and a temporary remap of the `slate-*` greys to the design neutrals (remove it at the end of 2.2, once no page uses slate). Body text 13 px.
+  - Poppins 400–700 self-hosted with `next/font/local` (`src/app/fonts/`, `OFL.txt`); logo in `public/brand/`, excluded from the proxy matcher so the image optimizer can load it.
+  - `primitives.tsx`: same exports restyled (Button adds `dark` and sizes; Badge tones map to the design pills and add `active` and `dot`; Card adds `description`, `flush`, `testId`; Table adds `bare`; Pagination shows page numbers), plus `Tabs`, `Segmented`, `Kpi`, `Toolbar`, `Avatar`, `Who`, `Note`, `ProgressBar`. `client.tsx`: design modal and a `Drawer`. `icons.tsx`: the mockups' Lucide set as JSX.
+  - Shell: `layout.tsx` (grouped, role-aware sidebar; business-date chip; staff card with "Sign out"), `nav-links.tsx` (groups, icons, active bar), `shell-frame.tsx` (menu button below 1024 px), `section-tabs.tsx` (Orders · Cancellation requests; Payment exceptions · COD cash). Account deletions stays a sidebar item until 2.5; the search field and the bell come with 2.3 and 2.4.
+  - E2E: selectors for the renamed links (`access.spec.ts`, `inventory.spec.ts`); `checkout-fixture.ts` now picks an active staff member as the supply confirmer (after `access.spec` deactivates one, the first row could be inactive).
+  - Checks: lint, typecheck, unit tests and build pass; admin E2E 61/61 on the first clean run, and again after the fixture fix (59 + the support spec alone, see the environment notes). Integration 9/9 files (one rerun alone after an OTP cooldown).
+  - Open: the design's header help button has no destination yet (left out).
 - [ ] 2.2 Existing pages restyled to the m1 designs: Overview (layout only), Farmers (list, detail, register, edit), Products & availability (and the supply form), Procurement (list, new, detail, receive), Receiving, Inventory and batch detail, Exceptions, Orders and order detail, Cancellation requests (tab), Picking & packing, Dispatch, Support, COD cash, Payment exceptions, Reports and Expenses, System health, Settings › Fees & limits and Policies, Staff & roles, Audit history, Account deletions.
 - [ ] 2.3 Global search: `admin_search` RPC with pgTAP tests (groups by role, phone masking for viewers, 2-character minimum); overlay with Ctrl K; E2E.
 - [ ] 2.4 Staff notifications: `staff_profiles.notifications_seen_at`, `admin_attention_items`, `admin_mark_notifications_seen` with pgTAP tests; bell panel and sidebar counts; E2E.
@@ -103,15 +110,15 @@ Design: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md). Referenc
 ## In progress / partially done
 
 - **M2-1** is done (approved 2026-12-12).
-- **M2-2** started 2026-12-13 with ADR-0018 and the checklist above. No admin code has changed yet; step 2.1 is next. Docker Desktop was not running on 2026-12-13; steps 2.3–2.8 need it.
+- **M2-2** started 2026-12-13 with ADR-0018 and the checklist above. Step 2.1 (foundation and shell) is done and committed; step 2.2 is next. Pages still use their own layouts and some slate classes until 2.2.
 - **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
 - **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …` (jobs separated by spaces; a comma-joined list is read as one job with a broken id) and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev N`); bump `REV` in both `screens-2.js` files first. Keep the layout: current frames in the top row in flow order, superseded frames in a second row. Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
 
 ## Next actions
 
-1. M2-2 step 2.1 (foundation): tokens, Poppins, primitives, icons and the shell, then lint, typecheck, build and the admin E2E suite.
-2. Continue the M2-2 checklist in order (2.2 to 2.10). Start Docker Desktop before step 2.3.
+1. M2-2 step 2.2: restyle the existing pages to the m1 designs (`docs/ui/admin-mockups/screens.js` has each screen), using the new primitives; then remove the `slate-*` remap from `globals.css`.
+2. Continue the M2-2 checklist in order (2.3 to 2.10).
 
 ## Open questions for the user
 
@@ -162,7 +169,9 @@ pnpm build
 pnpm db:reset && pnpm db:test && pnpm db:lint && pnpm db:types:check
 pnpm exec supabase db advisors --type all --fail-on warn
 pnpm exec supabase functions serve --env-file supabase/functions/.env   # separate terminal
-pnpm test:integration
+pnpm dev:payments          # separate terminal: Razorpay stand-in on :54399 (E2E checkout tests)
+pnpm dev:notify            # separate terminal: push + SMS stand-in on :54398
+pnpm test:integration      # before E2E: it creates the +919999900004 customer the public deletion E2E test uses
 pnpm turbo run test:e2e --filter=@samkrushi/admin-web
 pnpm drill:restore         # backup/restore drill on the local database
 ```
@@ -206,3 +215,4 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
   - Decisions 91–93 (Child amount, age groups from 1 year, closest milk bookings); spec §3.3, §5.6 and §6.10.
   - App A and admin G re-rendered (no page errors) and imported (`30-2`, `28-2`); every older Figma frame deleted. `docs/ui/design-system.md` › "Release m2 designs (approved 2026-12-12)".
 - **2026-12-13:** M2-2 started: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md) (tokens, self-hosted Poppins, primitives with the same exports, grouped shell, tabs for sub-pages, and the data design for search, notifications, Customers, Overview, settings editors and the payments hub), the M2-2 checklist, and the ADR index.
+- **2026-12-13:** M2-2 step 2.1: design tokens, self-hosted Poppins, restyled primitives and icons, the grouped shell with section tabs (checklist 2.1 has the files). Lint, typecheck, unit tests and build pass; admin E2E 61/61; integration 9/9 files.

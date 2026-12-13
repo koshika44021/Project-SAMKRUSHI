@@ -1,142 +1,241 @@
 import { capabilities, formatBusinessDate, ROLE_LABELS, toBusinessDate } from '@samkrushi/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { buttonClass } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/icons';
+import { Avatar } from '@/components/ui/primitives';
 import { requireStaff } from '@/lib/auth/session';
 import { signOut } from '../(auth)/login/actions';
-import { NavLinks } from './nav-links';
+import { type NavGroup, type NavItem, NavLinks } from './nav-links';
+import { ShellFrame } from './shell-frame';
 
 /**
- * Dashboard shell (WEB_ADMIN §2, §4): role-aware navigation, the current
- * Asia/Kolkata business date from SERVER time, staff name/role and logout.
+ * Dashboard shell (WEB_ADMIN §2, §4; ADR-0018 §3): grouped, role-aware navigation, the current
+ * Asia/Kolkata business date from SERVER time, and the staff card with sign-out.
  * Navigation visibility is convenience only — every query/RPC re-checks roles.
  */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await requireStaff();
   // Riders use the restricted rider route only (WEB_ADMIN §14).
   if (!capabilities.useDashboard(session.roles)) redirect('/rider');
+  const roles = session.roles;
   const businessDate = toBusinessDate(new Date());
 
-  const nav = [
-    { href: '/overview', label: 'Overview', visible: capabilities.useDashboard(session.roles) },
-    { href: '/farmers', label: 'Farmers', visible: capabilities.viewFarmers(session.roles) },
+  type Entry = NavItem & { visible: boolean };
+  const groups: { label: string | null; items: Entry[] }[] = [
     {
-      href: '/availability',
-      label: 'Products & Availability',
-      visible: capabilities.viewSupply(session.roles) || capabilities.viewCatalog(session.roles),
+      label: null,
+      items: [
+        {
+          href: '/overview',
+          label: 'Overview',
+          icon: 'dash',
+          visible: capabilities.useDashboard(roles),
+        },
+      ],
     },
     {
-      href: '/procurement',
-      label: 'Procurement',
-      visible: capabilities.viewInventory(session.roles),
+      label: 'Catalog & supply',
+      items: [
+        {
+          href: '/farmers',
+          label: 'Farmers',
+          icon: 'sprout',
+          visible: capabilities.viewFarmers(roles),
+        },
+        {
+          href: '/availability',
+          label: 'Products & availability',
+          icon: 'leaf',
+          visible: capabilities.viewSupply(roles) || capabilities.viewCatalog(roles),
+        },
+      ],
     },
     {
-      href: '/receiving',
-      label: 'Goods Receiving & Quality',
-      visible: capabilities.viewInventory(session.roles),
+      label: 'Operations',
+      items: [
+        {
+          href: '/procurement',
+          label: 'Procurement',
+          icon: 'clipboard',
+          visible: capabilities.viewInventory(roles),
+        },
+        {
+          href: '/receiving',
+          label: 'Receiving & quality',
+          icon: 'clipboardCheck',
+          visible: capabilities.viewInventory(roles),
+        },
+        {
+          href: '/inventory',
+          label: 'Inventory & batches',
+          icon: 'layers',
+          visible: capabilities.viewInventory(roles),
+        },
+        {
+          href: '/exceptions',
+          label: 'Exceptions',
+          icon: 'alert',
+          visible: capabilities.viewInventory(roles),
+        },
+      ],
     },
     {
-      href: '/inventory',
-      label: 'Inventory & Batches',
-      visible: capabilities.viewInventory(session.roles),
+      label: 'Orders',
+      items: [
+        { href: '/orders', label: 'Orders', icon: 'cart', visible: capabilities.viewOrders(roles) },
+        {
+          href: '/picking',
+          label: 'Picking & packing',
+          icon: 'package',
+          visible: capabilities.viewPicking(roles),
+        },
+        {
+          href: '/dispatch',
+          label: 'Dispatch',
+          icon: 'truck',
+          visible: capabilities.viewDispatch(roles),
+        },
+      ],
     },
     {
-      href: '/exceptions',
-      label: 'Exceptions',
-      visible: capabilities.viewInventory(session.roles),
-    },
-    { href: '/orders', label: 'Orders', visible: capabilities.viewOrders(session.roles) },
-    {
-      href: '/orders/cancellations',
-      label: 'Cancellation requests',
-      visible: capabilities.viewOrders(session.roles),
-    },
-    {
-      href: '/picking',
-      label: 'Picking & packing',
-      visible: capabilities.viewPicking(session.roles),
-    },
-    { href: '/dispatch', label: 'Dispatch', visible: capabilities.viewDispatch(session.roles) },
-    { href: '/cod', label: 'COD cash', visible: capabilities.viewCod(session.roles) },
-    { href: '/support', label: 'Support', visible: capabilities.workSupport(session.roles) },
-    {
-      href: '/account-deletions',
-      label: 'Account deletions',
-      visible: capabilities.workSupport(session.roles),
+      label: 'Customers',
+      items: [
+        {
+          href: '/support',
+          label: 'Support',
+          icon: 'inbox',
+          visible: capabilities.workSupport(roles),
+        },
+        // Becomes a tab of Customers in M2-2 step 2.5 (ADR-0018 §3).
+        {
+          href: '/account-deletions',
+          label: 'Account deletions',
+          icon: 'userX',
+          visible: capabilities.workSupport(roles),
+        },
+      ],
     },
     {
-      href: '/payment-exceptions',
-      label: 'Payment exceptions',
-      visible: capabilities.managePayments(session.roles),
+      label: 'Finance',
+      items: [
+        {
+          // Payments and Refunds tabs arrive in step 2.8; until then the hub opens on its first tab.
+          href: capabilities.managePayments(roles) ? '/payment-exceptions' : '/cod',
+          label: 'Payments & refunds',
+          icon: 'wallet',
+          match: ['/payment-exceptions', '/cod'],
+          visible: capabilities.managePayments(roles) || capabilities.viewCod(roles),
+        },
+        {
+          href: '/reports',
+          label: 'Reports',
+          icon: 'chart',
+          visible: capabilities.viewReports(roles),
+        },
+      ],
     },
-    { href: '/reports', label: 'Reports', visible: capabilities.viewReports(session.roles) },
     {
-      href: '/system-health',
-      label: 'System health',
-      visible: capabilities.viewSystemHealth(session.roles),
+      label: 'Admin',
+      items: [
+        {
+          href: '/staff',
+          label: 'Staff & roles',
+          icon: 'shield',
+          visible: capabilities.manageStaff(roles),
+        },
+        {
+          href: '/audit',
+          label: 'Audit history',
+          icon: 'history',
+          visible: capabilities.viewAudit(roles),
+        },
+        {
+          href: '/system-health',
+          label: 'System health',
+          icon: 'activity',
+          visible: capabilities.viewSystemHealth(roles),
+        },
+        {
+          href: capabilities.manageCheckoutSettings(roles)
+            ? '/settings/checkout'
+            : '/settings/policies',
+          label: 'Settings',
+          icon: 'settings',
+          match: ['/settings'],
+          visible: capabilities.manageCheckoutSettings(roles) || capabilities.managePolicies(roles),
+        },
+      ],
     },
-    {
-      href: '/settings/checkout',
-      label: 'Checkout settings',
-      visible: capabilities.manageCheckoutSettings(session.roles),
-    },
-    {
-      href: '/settings/policies',
-      label: 'Policies',
-      visible: capabilities.managePolicies(session.roles),
-    },
-    { href: '/staff', label: 'Staff / Users', visible: capabilities.manageStaff(session.roles) },
-    { href: '/audit', label: 'Audit History', visible: capabilities.viewAudit(session.roles) },
-  ].filter((item) => item.visible);
+  ];
 
-  return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white md:block">
-        <div className="px-5 py-4">
-          <Link
-            href="/overview"
-            className="text-sm font-bold tracking-wide text-brand-700 uppercase"
-          >
-            SAMKRUSHI
-          </Link>
-          <p className="text-xs text-slate-500">Operations dashboard</p>
+  const nav: NavGroup[] = groups
+    .map((group) => ({
+      label: group.label,
+      items: group.items
+        .filter((item) => item.visible)
+        .map(({ href, label, icon, match }) => ({ href, label, icon, match })),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const sidebar = (
+    <>
+      <div className="flex h-[68px] shrink-0 items-center gap-2.5 border-b border-line px-[22px]">
+        <Link href="/overview" className="shrink-0">
+          <Image
+            src="/brand/samkrushi-logo-color.png"
+            alt="SAMKRUSHI"
+            width={132}
+            height={36}
+            priority
+          />
+        </Link>
+        <span className="rounded-md bg-tint px-[7px] py-[3px] text-[10px] font-semibold tracking-[1px] text-brand-deep">
+          ADMIN
+        </span>
+      </div>
+      <NavLinks groups={nav} />
+      <div className="flex items-center gap-2.5 border-t border-line px-4 py-3.5">
+        <Avatar name={session.fullName} tone="dark" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold" data-testid="staff-name">
+            {session.fullName}
+          </p>
+          <p className="truncate text-[11.5px] text-ink-3">
+            {roles.map((role) => ROLE_LABELS[role]).join(', ')}
+          </p>
         </div>
-        <NavLinks items={nav.map(({ href, label }) => ({ href, label }))} />
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3">
-          <div className="text-sm">
-            <span className="text-slate-500">Business date (Asia/Kolkata): </span>
-            <time
-              dateTime={businessDate}
-              data-testid="header-business-date"
-              className="font-medium"
-            >
-              {formatBusinessDate(businessDate)}
-            </time>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-right">
-              <span className="block font-medium" data-testid="staff-name">
-                {session.fullName}
-              </span>
-              <span className="block text-xs text-slate-500">
-                {session.roles.map((role) => ROLE_LABELS[role]).join(', ')}
-              </span>
-            </span>
-            <form action={signOut}>
-              <button type="submit" className={buttonClass('secondary')}>
-                Sign out
-              </button>
-            </form>
-          </div>
-        </header>
-        <nav className="border-b border-slate-200 bg-white md:hidden" aria-label="Main (mobile)">
-          <NavLinks items={nav.map(({ href, label }) => ({ href, label }))} horizontal />
-        </nav>
-        <main className="flex-1 px-5 py-6">{children}</main>
+        <form action={signOut}>
+          <button
+            type="submit"
+            aria-label="Sign out"
+            title="Sign out"
+            className="flex size-9 items-center justify-center rounded-[10px] text-ink-2 hover:bg-surface hover:text-ink"
+          >
+            <Icon name="logout" size={18} />
+          </button>
+        </form>
+      </div>
+    </>
+  );
+
+  const header = (
+    <div className="ml-auto flex items-center gap-3.5">
+      <div className="flex h-10 items-center gap-2 rounded-xl border border-brand/40 bg-tint px-3.5 text-[12.5px]">
+        <Icon name="calendar" size={16} className="text-brand-deep" />
+        <span className="hidden text-ink-2 sm:inline">Business date</span>
+        <time dateTime={businessDate} data-testid="header-business-date" className="font-semibold">
+          {formatBusinessDate(businessDate)}
+        </time>
+        <span className="text-ink-3">IST</span>
       </div>
     </div>
+  );
+
+  return (
+    <ShellFrame sidebar={sidebar} header={header}>
+      {children}
+    </ShellFrame>
   );
 }

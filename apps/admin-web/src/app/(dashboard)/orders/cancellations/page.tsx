@@ -20,6 +20,7 @@ import {
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { OrderStatusBadge } from '../../_payments/status';
+import { OrdersTabs } from '../../section-tabs';
 
 export const metadata: Metadata = { title: 'Cancellation requests' };
 
@@ -81,6 +82,7 @@ export default async function CancellationRequestsPage({
           </>
         }
       />
+      <OrdersTabs active="cancellations" />
       {error ? (
         <Alert tone="danger">Requests could not be loaded. Reload the page.</Alert>
       ) : !rows.length ? (

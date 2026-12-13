@@ -12,10 +12,10 @@ test.describe('viewer (read-only)', () => {
     await expect(page.getByRole('heading', { name: 'Farmers' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Register farmer' })).toHaveCount(0);
     await expect(
-      page.getByRole('navigation').getByRole('link', { name: 'Staff / Users' }),
+      page.getByRole('navigation').getByRole('link', { name: 'Staff & roles' }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole('navigation').getByRole('link', { name: 'Audit History' }),
+      page.getByRole('navigation').getByRole('link', { name: 'Audit history' }),
     ).toHaveCount(0);
 
     await page.goto('/availability');

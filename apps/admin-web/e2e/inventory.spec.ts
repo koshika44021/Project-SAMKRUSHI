@@ -132,9 +132,9 @@ test.describe('operations', () => {
   test('inventory pages and overview widgets are reachable', async ({ page }) => {
     await page.goto('/overview');
     await expect(page.getByTestId('inventory-widgets')).toBeVisible();
-    await page.getByRole('link', { name: 'Inventory & Batches' }).first().click();
+    await page.getByRole('link', { name: 'Inventory & batches' }).first().click();
     await expect(page.getByRole('heading', { name: 'Inventory & batches' })).toBeVisible();
-    await page.getByRole('link', { name: 'Goods Receiving & Quality' }).first().click();
+    await page.getByRole('link', { name: 'Receiving & quality' }).first().click();
     await expect(page.getByRole('heading', { name: 'Goods receiving & quality' })).toBeVisible();
     await page.getByRole('link', { name: 'Exceptions' }).first().click();
     await expect(page.getByRole('heading', { name: 'Operations exceptions' })).toBeVisible();

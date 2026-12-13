@@ -15,6 +15,7 @@ import { can, requireCapability } from '@/lib/auth/session';
 import { resolveBusinessDate } from '@/lib/server/business-date';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { CloseDayButton, RecordDepositButton } from './forms';
+import { PaymentsTabs } from '../section-tabs';
 
 export const metadata: Metadata = { title: 'COD cash' };
 
@@ -48,6 +49,7 @@ export default async function CodPage({
         title="COD cash"
         description="Cash collected by riders on deliveries of the day, against cash handed in to finance."
       />
+      <PaymentsTabs active="cod" />
       <BusinessDatePicker selected={date} today={today} />
       {error ? (
         <Alert tone="danger">COD cash could not be loaded. Reload the page.</Alert>

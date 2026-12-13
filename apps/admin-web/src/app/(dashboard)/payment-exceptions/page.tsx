@@ -15,6 +15,7 @@ import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ResolvePaymentExceptionButton } from '../_payments/buttons';
 import { PaymentExceptionBadge } from '../_payments/status';
+import { PaymentsTabs } from '../section-tabs';
 
 export const metadata: Metadata = { title: 'Payment exceptions' };
 
@@ -74,6 +75,7 @@ export default async function PaymentExceptionsPage({
           </>
         }
       />
+      <PaymentsTabs active="exceptions" />
       {error ? (
         <Alert tone="danger">Payment exceptions could not be loaded. Reload the page.</Alert>
       ) : !data?.length ? (
