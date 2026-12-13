@@ -13,12 +13,12 @@ import Link from 'next/link';
 import {
   Alert,
   Badge,
-  buttonClass,
   cx,
   EmptyState,
   formatDateTimeIst,
   inputClass,
   PageHeader,
+  Segmented,
 } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -131,23 +131,19 @@ export default async function SupportPage({
             : undefined
         }
         actions={
-          <>
-            {(['all', 'me', 'unassigned'] as const).map((value) => (
-              <Link
-                key={value}
-                href={
-                  `/support?${new URLSearchParams({ status, assigned: value }).toString()}` as Route
-                }
-                className={buttonClass(assigned === value ? 'primary' : 'secondary')}
-              >
-                {value === 'all' ? 'Everyone' : value === 'me' ? 'Assigned to me' : 'Unassigned'}
-              </Link>
-            ))}
-          </>
+          <Segmented
+            label="Assignee"
+            items={(['all', 'me', 'unassigned'] as const).map((value) => ({
+              href: `/support?${new URLSearchParams({ status, assigned: value }).toString()}`,
+              label:
+                value === 'all' ? 'Everyone' : value === 'me' ? 'Assigned to me' : 'Unassigned',
+              active: assigned === value,
+            }))}
+          />
         }
       />
       {error ? <Alert tone="danger">Tickets could not be loaded. Reload the page.</Alert> : null}
-      <div className="grid min-h-[32rem] overflow-hidden rounded-lg border border-line bg-white lg:grid-cols-[18rem_1fr_16rem]">
+      <div className="grid min-h-[32rem] overflow-hidden rounded-2xl border border-line bg-white lg:grid-cols-[18rem_1fr_16rem]">
         <section className="border-r border-line" aria-label="Tickets">
           <form method="get" className="flex gap-2 border-b border-line p-3">
             <input type="hidden" name="status" value={status} />

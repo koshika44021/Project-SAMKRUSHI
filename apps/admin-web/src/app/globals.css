@@ -33,3 +33,8 @@ body {
   @apply bg-surface text-ink antialiased;
   font-size: 13px;
 }
+
+/* File pickers look like the design's secondary button. */
+input[type='file']::file-selector-button {
+  @apply mr-3 h-8 cursor-pointer rounded-[9px] border border-line-2 bg-white px-3 text-xs font-semibold text-ink;
+}

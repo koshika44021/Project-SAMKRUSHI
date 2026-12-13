@@ -83,7 +83,7 @@ export default async function DispatchPage({
   const card = (o: BoardOrder, actions: ReactNode) => (
     <div
       key={o.id}
-      className="rounded-lg border border-line bg-white p-3 shadow-xs"
+      className="flex flex-col gap-2 rounded-[13px] border border-line bg-white px-3.5 py-3"
       data-testid={`dispatch-${o.orderNumber}`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -97,15 +97,15 @@ export default async function DispatchPage({
           {o.status === 'delivered' ? <Badge tone="success">Code ✓</Badge> : null}
         </div>
       </div>
-      <p className="mt-1 text-xs text-ink-2">
+      <p className="text-xs text-ink-2">
         {o.locality} · {o.line1}
       </p>
       {o.status === 'delivery_failed' && o.assignment?.failedReason ? (
-        <p className="mt-1 text-xs text-brand-deep">
+        <p className="text-xs text-brand-deep">
           {o.assignment.failedReason} · {formatDateTimeIst(o.assignment.failedAt)}
         </p>
       ) : null}
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-2">
+      <div className="flex items-center justify-between gap-2 text-xs text-ink-2">
         <span>
           {o.slot.replace('-', '–')} · {o.itemCount} items ·{' '}
           <strong>{formatInr(o.totalPaise)}</strong>
@@ -119,7 +119,7 @@ export default async function DispatchPage({
           </span>
         ) : null}
       </div>
-      {actions ? <div className="mt-2 flex flex-wrap justify-end gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap justify-end gap-2">{actions}</div> : null}
     </div>
   );
 
@@ -136,14 +136,14 @@ export default async function DispatchPage({
       ) : null}
       <div className="grid gap-4 xl:grid-cols-4" data-testid="dispatch-board">
         {columns.map((column) => (
-          <section key={column.title} className="rounded-xl bg-surface/70 p-3">
-            <h2 className="mb-3 flex items-center justify-between text-sm font-semibold text-ink">
+          <section key={column.title} className="rounded-2xl bg-[#efebe7] p-3">
+            <h2 className="mb-2.5 flex items-center justify-between px-1 pt-0.5 text-[13px] font-semibold text-ink">
               {column.title}
-              <span className="rounded-full bg-white px-2 py-0.5 text-xs">
+              <Badge tone={column.title === 'Out for delivery' ? 'active' : 'info'} dot={false}>
                 {column.items.length}
-              </span>
+              </Badge>
             </h2>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-2.5">
               {column.items.map((o) =>
                 card(
                   o,
