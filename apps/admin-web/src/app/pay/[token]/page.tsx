@@ -56,8 +56,8 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
         : null;
     return (
       <PayShell>
-        <h1 className="text-xl font-semibold text-slate-900">{message?.title}</h1>
-        <p className="mt-2 text-sm text-slate-600">{message?.body}</p>
+        <h1 className="text-xl font-semibold text-ink">{message?.title}</h1>
+        <p className="mt-2 text-sm text-ink-2">{message?.body}</p>
         {back ? (
           <a
             href={back}
@@ -73,11 +73,11 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
 
   return (
     <PayShell>
-      <p className="text-sm text-slate-500">{session.storeName ?? 'SAMKRUSHI'}</p>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900" data-testid="pay-amount">
+      <p className="text-sm text-ink-3">{session.storeName ?? 'SAMKRUSHI'}</p>
+      <h1 className="mt-1 text-2xl font-bold text-ink" data-testid="pay-amount">
         {formatInr(session.amountPaise)}
       </h1>
-      <p className="mt-1 text-sm text-slate-600">Order {session.orderNumber}</p>
+      <p className="mt-1 text-sm text-ink-2">Order {session.orderNumber}</p>
       <HostedCheckout
         nonce={nonce}
         simulator={config.simulator}
@@ -92,7 +92,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
         failureUrl={returnLink(session.returnUrl, session.orderId, 'failed')}
         dismissUrl={returnLink(session.returnUrl, session.orderId, 'dismissed')}
       />
-      <p className="mt-6 text-xs text-slate-500">
+      <p className="mt-6 text-xs text-ink-3">
         You&apos;ll pay on a secure Razorpay page and come straight back to the SAMKRUSHI app.
       </p>
     </PayShell>
@@ -101,8 +101,8 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
 
 function PayShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-head px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
         {children}
       </div>
     </main>

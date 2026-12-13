@@ -66,6 +66,7 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Procurement"
+        breadcrumb={[{ label: 'Operations' }, { label: 'Procurement' }]}
         description="Purchase orders to farmers. A purchase order never changes stock or availability; only posted goods receipts do."
         actions={
           manage ? (
@@ -85,18 +86,17 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
         {!awaitingParsed.success ? (
           <Alert tone="danger">Supply awaiting a purchase order could not be loaded.</Alert>
         ) : awaitingParsed.data.length === 0 ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-2">
             No active farmer-confirmed supply for {formatBusinessDate(selected)} is waiting for a
             purchase order.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm" data-testid="supply-awaiting-po">
+          <ul className="divide-y divide-line text-sm" data-testid="supply-awaiting-po">
             {awaitingParsed.data.map((row) => (
               <li key={row.supplierId} className="flex items-center justify-between gap-3 py-2">
                 <span>
-                  {row.supplierName}{' '}
-                  <span className="text-xs text-slate-500">{row.supplierCode}</span> · {row.records}{' '}
-                  supply record{row.records === 1 ? '' : 's'}
+                  {row.supplierName} <span className="text-xs text-ink-3">{row.supplierCode}</span>{' '}
+                  · {row.records} supply record{row.records === 1 ? '' : 's'}
                 </span>
                 {manage ? (
                   <PurchaseOrderFromSupplyButton
@@ -113,10 +113,10 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
 
       <form
         method="get"
-        className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-3"
+        className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-line bg-white p-3"
       >
         <div>
-          <label htmlFor="status" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="status" className="block text-xs font-medium text-ink-2">
             Status
           </label>
           <select
@@ -160,7 +160,7 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
                 <Th>Created</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {parsed.data.items.map((po) => (
                 <tr key={po.id}>
                   <Td>
@@ -172,15 +172,14 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
                     </Link>
                   </Td>
                   <Td>
-                    {po.supplierName}{' '}
-                    <span className="text-xs text-slate-500">{po.supplierCode}</span>
+                    {po.supplierName} <span className="text-xs text-ink-3">{po.supplierCode}</span>
                   </Td>
                   <Td>{formatBusinessDate(po.expectedDate)}</Td>
                   <Td>{po.lineCount}</Td>
                   <Td>
                     <PoStatusBadge status={po.status} />
                   </Td>
-                  <Td className="text-xs text-slate-500">{formatDateTimeIst(po.createdAt)}</Td>
+                  <Td className="text-xs text-ink-3">{formatDateTimeIst(po.createdAt)}</Td>
                 </tr>
               ))}
             </tbody>

@@ -83,7 +83,7 @@ function ReasonDialog({
             );
           }}
         >
-          {description ? <div className="text-sm text-slate-700">{description}</div> : null}
+          {description ? <div className="text-sm text-ink-2">{description}</div> : null}
           {error ? <Alert tone="danger">{error}</Alert> : null}
           {needsReason ? (
             <Field label={reasonLabel} htmlFor={`${id}-reason`} required>

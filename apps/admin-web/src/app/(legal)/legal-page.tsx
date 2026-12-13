@@ -63,7 +63,7 @@ function PolicyText({ text }: { text: string }) {
       </p>,
     );
   });
-  return <div className="text-sm leading-6 text-slate-800">{out}</div>;
+  return <div className="text-sm leading-6 text-ink">{out}</div>;
 }
 
 function formatDate(iso: string) {
@@ -82,10 +82,10 @@ export async function LegalPage({ path }: { path: LegalPath }) {
 
   return (
     <article>
-      <h1 className="text-2xl font-semibold text-slate-900">{page.title}</h1>
+      <h1 className="text-2xl font-semibold text-ink">{page.title}</h1>
       {sections.length === 0 ? (
         <p
-          className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+          className="mt-6 rounded-lg border border-brand-deep/30 bg-tint p-4 text-sm text-brand-deep"
           data-testid="legal-pending"
         >
           {PENDING_LEGAL_TEXT}
@@ -94,7 +94,7 @@ export async function LegalPage({ path }: { path: LegalPath }) {
         sections.map((s) => (
           <section key={s.type} className="mt-6" data-testid={`legal-${s.type}`}>
             {sections.length > 1 ? <h2 className="text-xl font-semibold">{s.title}</h2> : null}
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-ink-3">
               Version {s.version} · in effect from {formatDate(s.effectiveFrom)}
             </p>
             <PolicyText text={s.bodyMarkdown} />

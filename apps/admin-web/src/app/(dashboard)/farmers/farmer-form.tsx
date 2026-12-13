@@ -144,7 +144,7 @@ export function FarmerForm({
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-slate-900">Farmer</legend>
+        <legend className="mb-2 text-sm font-semibold text-ink">Farmer</legend>
         {text('name', 'Farmer name')}
         {text('primaryPhone', 'Primary contact', {
           type: 'tel',
@@ -157,7 +157,7 @@ export function FarmerForm({
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-slate-900">Location</legend>
+        <legend className="mb-2 text-sm font-semibold text-ink">Location</legend>
         <div className="sm:col-span-2">{text('addressLine', 'Address')}</div>
         {text('villageLocality', 'Village / locality')}
         {text('mandal', 'Mandal')}
@@ -167,7 +167,7 @@ export function FarmerForm({
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-slate-900">Land</legend>
+        <legend className="mb-2 text-sm font-semibold text-ink">Land</legend>
         {text('landAreaValue', 'Land area', {
           required: FARMER_FIELD_RULES.landAreaRequired,
           hint: 'Up to 2 decimal places',
@@ -192,7 +192,7 @@ export function FarmerForm({
 
       {mode === 'create' ? (
         <fieldset className="space-y-4">
-          <legend className="mb-2 text-sm font-semibold text-slate-900">Photo and status</legend>
+          <legend className="mb-2 text-sm font-semibold text-ink">Photo and status</legend>
           <Field
             label="Farmer photo"
             htmlFor="photo"

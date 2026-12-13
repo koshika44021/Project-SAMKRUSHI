@@ -10,5 +10,5 @@ export const metadata: Metadata = { title: 'Rider' };
  */
 export default async function RiderLayout({ children }: { children: ReactNode }) {
   await requireCapability('rider');
-  return <div className="mx-auto min-h-screen max-w-md bg-slate-50">{children}</div>;
+  return <div className="mx-auto min-h-screen max-w-md bg-head">{children}</div>;
 }

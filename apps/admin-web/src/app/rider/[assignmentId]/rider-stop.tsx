@@ -39,28 +39,28 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
 
   if (delivery.status === 'delivered') {
     return (
-      <p className="mt-6 rounded-xl bg-green-50 p-4 text-center font-semibold text-green-800">
+      <p className="mt-6 rounded-xl bg-tint-2 p-4 text-center font-semibold text-brand-deep">
         Delivered ✓
       </p>
     );
   }
   if (delivery.status === 'failed') {
     return (
-      <p className="mt-6 rounded-xl bg-red-50 p-4 text-center text-red-800">
+      <p className="mt-6 rounded-xl bg-tint p-4 text-center text-brand-deep">
         Not delivered: {delivery.failedReason}. Dispatch will reassign or return it.
       </p>
     );
   }
 
   const primary =
-    'w-full rounded-2xl bg-orange-500 py-4 text-lg font-semibold text-white disabled:opacity-60';
+    'w-full rounded-2xl bg-brand py-4 text-lg font-semibold text-white disabled:opacity-60';
   const secondary =
-    'w-full rounded-2xl border border-slate-300 bg-white py-4 text-lg font-semibold text-orange-700';
+    'w-full rounded-2xl border border-line-2 bg-white py-4 text-lg font-semibold text-brand-deep';
 
   if (delivery.status === 'assigned') {
     return (
       <div className="mt-auto space-y-3 pt-6">
-        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="text-sm text-brand-deep">{error}</p> : null}
         <button
           type="button"
           className={primary}
@@ -89,7 +89,7 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
           <label htmlFor="delivery-code" className="text-lg font-semibold">
             Enter delivery code
           </label>
-          <p className="text-sm text-slate-500">Ask the customer for the code in their app.</p>
+          <p className="text-sm text-ink-3">Ask the customer for the code in their app.</p>
           <input
             id="delivery-code"
             inputMode="numeric"
@@ -97,11 +97,11 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className="mt-3 w-full rounded-2xl border-2 border-orange-300 bg-white p-4 text-center text-3xl font-bold tracking-[0.6em]"
+            className="mt-3 w-full rounded-2xl border-2 border-brand/50 bg-white p-4 text-center text-3xl font-bold tracking-[0.6em]"
             data-testid="rider-code"
           />
           {delivery.codDuePaise > 0 ? (
-            <div className="mt-4 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="mt-4 flex items-center justify-between rounded-2xl border border-line bg-white p-4">
               <label htmlFor="cash" className="text-sm">
                 Cash collected (due {formatInr(delivery.codDuePaise)})
               </label>
@@ -110,13 +110,13 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
                 inputMode="decimal"
                 value={cash}
                 onChange={(e) => setCash(e.target.value)}
-                className="w-28 rounded-xl border border-slate-300 p-2 text-right font-semibold"
+                className="w-28 rounded-xl border border-line-2 p-2 text-right font-semibold"
                 data-testid="rider-cash"
               />
             </div>
           ) : null}
           {error ? (
-            <p className="mt-3 text-sm text-red-700" role="alert">
+            <p className="mt-3 text-sm text-brand-deep" role="alert">
               {error}
             </p>
           ) : null}
@@ -155,7 +155,7 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
             {DELIVERY_FAILURE_REASONS.map((r) => (
               <label
                 key={r}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm"
+                className="flex items-center gap-2 rounded-xl border border-line bg-white p-3 text-sm"
               >
                 <input
                   type="radio"
@@ -169,11 +169,11 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
             <input
               aria-label="Other reason"
               placeholder="Other reason"
-              className="w-full rounded-xl border border-slate-300 p-3 text-sm"
+              className="w-full rounded-xl border border-line-2 p-3 text-sm"
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
-          {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+          {error ? <p className="mt-3 text-sm text-brand-deep">{error}</p> : null}
           <div className="mt-auto space-y-3 pt-6">
             <button
               type="button"

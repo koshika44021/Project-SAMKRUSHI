@@ -21,8 +21,8 @@ export const metadata: Metadata = { title: 'Batch' };
 
 function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3">
-      <p className="text-xs font-medium text-slate-500 uppercase">{label}</p>
+    <div className="rounded-lg border border-line bg-white p-3">
+      <p className="text-xs font-medium text-ink-3 uppercase">{label}</p>
       <p className="mt-1 text-lg font-semibold" data-testid={testId}>
         {value}
       </p>
@@ -78,7 +78,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
         <Stat label="Available" value={`${b.available} ${b.unit}`} testId="batch-available" />
         <Stat label="Agreed cost" value={formatUnitCost(b.unitCostPaise, b.unit)} />
       </div>
-      <p className="mb-4 text-xs text-slate-500">
+      <p className="mb-4 text-xs text-ink-3">
         Received {formatDateTimeIst(b.receivedAt)}
         {b.harvestDate
           ? ` · harvest ${formatBusinessDate(b.harvestDate)} (not an expiry date)`
@@ -97,12 +97,16 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
               <Th>By</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100" data-testid="movement-ledger">
+          <tbody data-testid="movement-ledger">
             {b.movements.map((m) => (
               <tr key={m.id}>
-                <Td className="text-xs text-slate-500">{formatDateTimeIst(m.createdAt)}</Td>
+                <Td className="text-xs text-ink-3">{formatDateTimeIst(m.createdAt)}</Td>
                 <Td>{MOVEMENT_TYPE_LABELS[m.movementType]}</Td>
-                <Td className={m.quantityDelta.startsWith('-') ? 'text-red-700' : 'text-green-800'}>
+                <Td
+                  className={
+                    m.quantityDelta.startsWith('-') ? 'text-brand-deep' : 'text-brand-deep'
+                  }
+                >
                   {m.quantityDelta.startsWith('-') ? m.quantityDelta : `+${m.quantityDelta}`}{' '}
                   {b.unit}
                 </Td>
@@ -116,7 +120,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
 
       {b.recalls.length ? (
         <Card title="Recalls" className="mt-6">
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {b.recalls.map((r) => (
               <li key={r.recallNumber} className="py-2">
                 <strong>{r.recallNumber}</strong> · {formatDateTimeIst(r.createdAt)} — {r.reason}

@@ -27,11 +27,11 @@ export default async function RiderStopPage({
           Stop {index + 1} · #{d.orderNumber}
         </h1>
       </div>
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-line bg-white p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-lg font-semibold">{d.customerName}</p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-ink-3">
               {d.address.line1}
               {d.address.line2 ? `, ${d.address.line2}` : ''}
               {d.address.landmark ? ` (${d.address.landmark})` : ''}, {d.address.locality},{' '}
@@ -40,20 +40,20 @@ export default async function RiderStopPage({
           </div>
           <a
             href={`tel:${tel}`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tint text-brand-deep"
             aria-label={`Call ${d.customerName}`}
           >
             ☎
           </a>
         </div>
-        <div className="mt-3 flex justify-between border-t border-slate-100 pt-3 text-sm">
-          <span className="text-slate-600">{d.itemCount} items</span>
+        <div className="mt-3 flex justify-between border-t border-surface pt-3 text-sm">
+          <span className="text-ink-2">{d.itemCount} items</span>
           {d.codDuePaise > 0 ? (
-            <span className="font-semibold text-orange-700">
+            <span className="font-semibold text-brand-deep">
               Collect {formatInr(d.codDuePaise)} cash
             </span>
           ) : (
-            <span className="text-slate-600">Paid online</span>
+            <span className="text-ink-2">Paid online</span>
           )}
         </div>
       </section>

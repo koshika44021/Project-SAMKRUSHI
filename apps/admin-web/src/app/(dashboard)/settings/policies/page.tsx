@@ -46,12 +46,13 @@ export default async function PoliciesPage() {
     <>
       <PageHeader
         title="Policies"
+        breadcrumb={[{ label: 'Admin' }, { label: 'Settings' }, { label: 'Policies' }]}
         description="Text shown on the public legal pages and linked from the app. Publish only founder/legal-approved wording."
       />
       {error ? <Alert tone="danger">Policies could not be loaded.</Alert> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="In effect">
-          <ul className="divide-y divide-slate-100" data-testid="policies-current">
+          <ul className="divide-y divide-line" data-testid="policies-current">
             {PUBLISHABLE_POLICIES.map((type) => {
               const current = rows.find((r) => r.policy_type === type && r.status === 'published');
               const page = pageFor(type);
@@ -98,7 +99,7 @@ export default async function PoliciesPage() {
               <Th>Published</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
                 <Td>{POLICY_LABELS[r.policy_type as PublishablePolicy]}</Td>

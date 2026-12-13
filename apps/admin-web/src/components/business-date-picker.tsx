@@ -1,5 +1,6 @@
 import { formatBusinessDate } from '@samkrushi/shared';
-import { Alert, buttonClass, inputClass } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/icons';
+import { Alert, buttonClass, toolbarInputClass } from '@/components/ui/primitives';
 
 /**
  * GET form for choosing the business/procurement date. Warns when the
@@ -15,18 +16,26 @@ export function BusinessDatePicker({
   extraParams?: Record<string, string | undefined>;
 }) {
   return (
-    <div className="mb-4 space-y-2">
-      <form method="get" className="flex flex-wrap items-end gap-2">
+    <div className="mb-[18px] space-y-2">
+      <form method="get" className="flex flex-wrap items-center gap-2.5">
         {Object.entries(extraParams).map(([key, value]) =>
           value ? <input key={key} type="hidden" name={key} value={value} /> : null,
         )}
-        <div>
-          <label htmlFor="date" className="block text-xs font-medium text-slate-600">
-            Business date
-          </label>
-          <input id="date" name="date" type="date" defaultValue={selected} className={inputClass} />
-        </div>
-        <button type="submit" className={buttonClass('secondary')}>
+        <label
+          htmlFor="date"
+          className="flex items-center gap-2 text-[12.5px] font-medium text-ink-2"
+        >
+          <Icon name="calendar" size={16} className="text-brand-deep" />
+          Business date
+        </label>
+        <input
+          id="date"
+          name="date"
+          type="date"
+          defaultValue={selected}
+          className={toolbarInputClass}
+        />
+        <button type="submit" className={buttonClass('secondary', undefined, 'sm')}>
           Show
         </button>
       </form>

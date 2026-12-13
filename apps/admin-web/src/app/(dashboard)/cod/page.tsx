@@ -15,7 +15,7 @@ import { can, requireCapability } from '@/lib/auth/session';
 import { resolveBusinessDate } from '@/lib/server/business-date';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { CloseDayButton, RecordDepositButton } from './forms';
-import { PaymentsTabs } from '../section-tabs';
+import { PAYMENTS_DESCRIPTION, PAYMENTS_TITLE, PaymentsTabs } from '../section-tabs';
 
 export const metadata: Metadata = { title: 'COD cash' };
 
@@ -46,10 +46,14 @@ export default async function CodPage({
   return (
     <>
       <PageHeader
-        title="COD cash"
-        description="Cash collected by riders on deliveries of the day, against cash handed in to finance."
+        title={PAYMENTS_TITLE}
+        breadcrumb={[{ label: 'Finance' }, { label: 'Payments & refunds' }, { label: 'COD cash' }]}
+        description={PAYMENTS_DESCRIPTION}
       />
       <PaymentsTabs active="cod" />
+      <p className="mb-3 text-[13px] text-ink-2">
+        Cash collected by riders on deliveries of the day, against cash handed in to finance.
+      </p>
       <BusinessDatePicker selected={date} today={today} />
       {error ? (
         <Alert tone="danger">COD cash could not be loaded. Reload the page.</Alert>
@@ -59,7 +63,7 @@ export default async function CodPage({
         </EmptyState>
       ) : (
         <>
-          <p className="mb-3 text-sm text-slate-700">
+          <p className="mb-3 text-sm text-ink-2">
             Collected <strong>{formatInr(totals.collected)}</strong> · deposited{' '}
             <strong>{formatInr(totals.deposited)}</strong>
           </p>
@@ -75,13 +79,13 @@ export default async function CodPage({
                 <Th />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100" data-testid="cod-riders">
+            <tbody data-testid="cod-riders">
               {riders.map((r) => (
                 <tr key={r.riderUserId}>
                   <Td>
                     {r.name ?? 'Rider'}
                     {r.deposits.length ? (
-                      <ul className="mt-1 text-xs text-slate-500">
+                      <ul className="mt-1 text-xs text-ink-3">
                         {r.deposits.map((d) => (
                           <li key={d.id}>
                             {formatInr(d.amountPaise)} · {formatDateTimeIst(d.createdAt)}
@@ -95,7 +99,7 @@ export default async function CodPage({
                   <Td className="text-right tabular-nums">{formatInr(r.collectedPaise)}</Td>
                   <Td className="text-right tabular-nums">{formatInr(r.depositedPaise)}</Td>
                   <Td
-                    className={`text-right tabular-nums ${r.variancePaise < 0 ? 'text-red-700' : ''}`}
+                    className={`text-right tabular-nums ${r.variancePaise < 0 ? 'text-brand-deep' : ''}`}
                   >
                     {formatInr(r.variancePaise)}
                   </Td>
@@ -106,7 +110,7 @@ export default async function CodPage({
                           Closed
                         </Badge>
                         {r.closure.varianceReason ? (
-                          <span className="block text-xs text-slate-500">
+                          <span className="block text-xs text-ink-3">
                             {r.closure.varianceReason}
                           </span>
                         ) : null}

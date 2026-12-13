@@ -18,11 +18,11 @@ export const metadata: Metadata = {
 export default function DeleteAccountPage() {
   const env = publicEnv();
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-head px-4">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-sm">
         <p className="text-sm font-bold tracking-wide text-brand-700 uppercase">SAMKRUSHI</p>
-        <h1 className="mt-2 text-xl font-semibold text-slate-900">Delete your account</h1>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
+        <h1 className="mt-2 text-xl font-semibold text-ink">Delete your account</h1>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
           {ACCOUNT_DELETION_EXPLANATION.map((line) => (
             <li key={line}>{line}</li>
           ))}

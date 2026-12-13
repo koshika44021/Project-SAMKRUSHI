@@ -75,8 +75,8 @@ export function HostedCheckout(props: Props) {
         go(outcome === 'failure' ? props.failureUrl : props.successUrl);
       });
     return (
-      <div className="mt-6 space-y-2 rounded-xl border border-dashed border-amber-400 bg-amber-50 p-4 text-left">
-        <p className="text-xs font-semibold tracking-wide text-amber-800 uppercase">
+      <div className="mt-6 space-y-2 rounded-xl border border-dashed border-brand-deep/45 bg-tint p-4 text-left">
+        <p className="text-xs font-semibold tracking-wide text-brand-deep uppercase">
           DEV payment simulator — no real money
         </p>
         <button
@@ -92,7 +92,7 @@ export function HostedCheckout(props: Props) {
           type="button"
           disabled={pending}
           onClick={() => simulate('success_no_webhook')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-800 disabled:opacity-60"
+          className="w-full rounded-lg border border-line-2 bg-white px-4 py-3 text-sm font-medium text-ink disabled:opacity-60"
           data-testid="sim-pay-delayed"
         >
           Pay — webhook delayed
@@ -101,7 +101,7 @@ export function HostedCheckout(props: Props) {
           type="button"
           disabled={pending}
           onClick={() => simulate('failure')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-800 disabled:opacity-60"
+          className="w-full rounded-lg border border-line-2 bg-white px-4 py-3 text-sm font-medium text-ink disabled:opacity-60"
           data-testid="sim-pay-failure"
         >
           Payment fails
@@ -115,7 +115,7 @@ export function HostedCheckout(props: Props) {
         >
           Close without paying
         </button>
-        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="text-sm text-brand-deep">{error}</p> : null}
       </div>
     );
   }

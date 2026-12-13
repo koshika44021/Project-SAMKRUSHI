@@ -66,7 +66,7 @@ export function CancelOrderButton({
               run(() => cancelOrder({ orderId, reason, expectedVersion: version }), close);
             }}
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-2">
               Stock and the delivery slot are released.{' '}
               {paid
                 ? 'The paid amount is refunded in full through Razorpay (refund policy).'
@@ -93,7 +93,7 @@ export function CancelOrderButton({
         )}
       </ConfirmDialog>
       {notice ? (
-        <p className="mt-2 text-sm text-emerald-700" data-testid="order-notice">
+        <p className="mt-2 text-sm text-brand-deep" data-testid="order-notice">
           {notice}
         </p>
       ) : null}
@@ -135,7 +135,7 @@ export function DecideCancellationButtons({
               );
             }}
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-2">
               The order is cancelled. Held stock is released and packed stock goes back to its
               batches; a rider assignment that has not left is closed.{' '}
               {paid ? 'The paid amount is refunded through Razorpay.' : 'Nothing is charged.'}
@@ -176,9 +176,7 @@ export function DecideCancellationButtons({
               );
             }}
           >
-            <p className="text-sm text-slate-700">
-              The order continues. The customer sees your note.
-            </p>
+            <p className="text-sm text-ink-2">The order continues. The customer sees your note.</p>
             {error ? <Alert tone="danger">{error}</Alert> : null}
             <Field label="Note for the customer" htmlFor={`reject-note-${cancellationId}`} required>
               <input
@@ -198,7 +196,7 @@ export function DecideCancellationButtons({
         )}
       </ConfirmDialog>
       {notice ? (
-        <p className="w-full text-sm text-emerald-700" data-testid="cancellation-notice">
+        <p className="w-full text-sm text-brand-deep" data-testid="cancellation-notice">
           {notice}
         </p>
       ) : null}
@@ -244,7 +242,7 @@ export function RefundButton({
               );
             }}
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-2">
               Refundable: <strong>{formatInr(refundablePaise)}</strong>. The order shows the refund
               as completed only after Razorpay confirms it.
             </p>
@@ -279,7 +277,7 @@ export function RefundButton({
         )}
       </ConfirmDialog>
       {notice ? (
-        <p className="mt-2 text-sm text-emerald-700" data-testid="refund-notice">
+        <p className="mt-2 text-sm text-brand-deep" data-testid="refund-notice">
           {notice}
         </p>
       ) : null}
@@ -299,8 +297,8 @@ export function RetryRefundButton({ refundId, orderId }: { refundId: string; ord
       >
         Check / submit
       </button>
-      {error ? <span className="ml-2 text-xs text-red-700">{error}</span> : null}
-      {notice ? <span className="ml-2 text-xs text-emerald-700">{notice}</span> : null}
+      {error ? <span className="ml-2 text-xs text-brand-deep">{error}</span> : null}
+      {notice ? <span className="ml-2 text-xs text-brand-deep">{notice}</span> : null}
     </span>
   );
 }
@@ -333,7 +331,7 @@ export function ResolvePaymentExceptionButton({ id, type }: { id: string; type: 
         >
           {error ? <Alert tone="danger">{error}</Alert> : null}
           <fieldset className="space-y-1">
-            <legend className="text-sm font-medium text-slate-700">Action</legend>
+            <legend className="text-sm font-medium text-ink-2">Action</legend>
             {actions.map((value) => (
               <label key={value} className="flex items-center gap-2 text-sm">
                 <input
@@ -417,7 +415,7 @@ export function CheckoutSettingEditor({
         <SubmitButton pending={pending}>Save</SubmitButton>
       </div>
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {notice ? <p className="text-sm text-emerald-700">{notice}</p> : null}
+      {notice ? <p className="text-sm text-brand-deep">{notice}</p> : null}
     </form>
   );
 }

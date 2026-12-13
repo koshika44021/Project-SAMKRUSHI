@@ -21,7 +21,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-lg border border-line bg-white p-6 shadow-sm">
         <p className="text-sm font-medium tracking-wide text-brand-700 uppercase">SAMKRUSHI</p>
         <h1 className="mt-1 mb-5 text-xl font-semibold">Staff sign in</h1>
         {reason && REASONS[reason] ? (
@@ -30,7 +30,7 @@ export default async function LoginPage({
           </div>
         ) : null}
         <LoginForm {...(next ? { next } : {})} />
-        <p className="mt-5 text-xs text-slate-500">
+        <p className="mt-5 text-xs text-ink-3">
           Staff accounts are created by an administrator. Forgot your password? Ask a super admin to
           reset it.
         </p>

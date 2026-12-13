@@ -9,18 +9,20 @@ import Link from 'next/link';
 import {
   Alert,
   Badge,
-  buttonClass,
+  Card,
   EmptyState,
   formatDateTimeIst,
   PageHeader,
+  Segmented,
   Table,
   Td,
   Th,
+  Toolbar,
 } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { OrderStatusBadge } from '../../_payments/status';
-import { OrdersTabs } from '../../section-tabs';
+import { OrdersCardTabs } from '../../section-tabs';
 
 export const metadata: Metadata = { title: 'Cancellation requests' };
 
@@ -62,87 +64,88 @@ export default async function CancellationRequestsPage({
   return (
     <>
       <PageHeader
-        title="Cancellation requests"
+        title="Orders"
         breadcrumb={[{ label: 'Orders', href: '/orders' }, { label: 'Cancellation requests' }]}
         description="Customers ask to cancel once picking has started. Open the order to approve or reject."
-        actions={
-          <>
-            <Link
-              href={'/orders/cancellations' as Route}
-              className={buttonClass(status === 'requested' ? 'primary' : 'secondary')}
-            >
-              Waiting
-            </Link>
-            <Link
-              href={'/orders/cancellations?status=all' as Route}
-              className={buttonClass(status === 'all' ? 'primary' : 'secondary')}
-            >
-              All
-            </Link>
-          </>
-        }
       />
-      <OrdersTabs active="cancellations" />
-      {error ? (
-        <Alert tone="danger">Requests could not be loaded. Reload the page.</Alert>
-      ) : !rows.length ? (
-        <EmptyState title={status === 'requested' ? 'No requests waiting' : 'No requests yet'} />
-      ) : (
-        <Table caption="Cancellation requests">
-          <thead>
-            <tr>
-              <Th>Order</Th>
-              <Th>Customer</Th>
-              <Th>Reason</Th>
-              <Th>Delivery</Th>
-              <Th>Requested</Th>
-              <Th>Request</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100" data-testid="cancellation-requests">
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <Td>
-                  <Link
-                    className="text-brand-700 hover:underline"
-                    href={`/orders/${r.orderId}` as Route}
-                  >
-                    {r.orderNumber}
-                  </Link>
-                  <span className="mt-1 block">
-                    <OrderStatusBadge status={r.orderStatus} /> {formatInr(r.totalPaise)}
-                  </span>
-                </Td>
-                <Td>{r.customerName ?? '—'}</Td>
-                <Td className="max-w-xs text-sm">
-                  {CANCELLATION_REASON_LABELS[r.reasonCode]}
-                  {r.reasonText ? (
-                    <span className="block text-xs text-slate-600">{r.reasonText}</span>
-                  ) : null}
-                </Td>
-                <Td className="text-xs">{formatBusinessDate(r.deliveryDate)}</Td>
-                <Td className="text-xs text-slate-500">{formatDateTimeIst(r.createdAt)}</Td>
-                <Td>
-                  <Badge
-                    tone={
-                      r.status === 'requested'
-                        ? 'warning'
-                        : r.status === 'approved'
-                          ? 'success'
-                          : 'neutral'
-                    }
-                  >
-                    {r.status}
-                  </Badge>
-                  {r.decisionNote ? (
-                    <span className="block text-xs text-slate-500">{r.decisionNote}</span>
-                  ) : null}
-                </Td>
+      <Card flush>
+        <OrdersCardTabs active="cancellations" />
+        <Toolbar>
+          <Segmented
+            label="Request status"
+            items={[
+              { href: '/orders/cancellations', label: 'Waiting', active: status === 'requested' },
+              { href: '/orders/cancellations?status=all', label: 'All', active: status === 'all' },
+            ]}
+          />
+        </Toolbar>
+        {error ? (
+          <div className="p-4">
+            <Alert tone="danger">Requests could not be loaded. Reload the page.</Alert>
+          </div>
+        ) : !rows.length ? (
+          <div className="p-4">
+            <EmptyState
+              title={status === 'requested' ? 'No requests waiting' : 'No requests yet'}
+            />
+          </div>
+        ) : (
+          <Table caption="Cancellation requests" bare>
+            <thead>
+              <tr>
+                <Th>Order</Th>
+                <Th>Customer</Th>
+                <Th>Reason</Th>
+                <Th>Delivery</Th>
+                <Th>Requested</Th>
+                <Th>Request</Th>
               </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+            </thead>
+            <tbody data-testid="cancellation-requests">
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <Td>
+                    <Link
+                      className="font-semibold text-brand-deep hover:underline"
+                      href={`/orders/${r.orderId}` as Route}
+                    >
+                      {r.orderNumber}
+                    </Link>
+                    <span className="mt-1 block">
+                      <OrderStatusBadge status={r.orderStatus} /> {formatInr(r.totalPaise)}
+                    </span>
+                  </Td>
+                  <Td>{r.customerName ?? '—'}</Td>
+                  <Td className="max-w-xs text-sm">
+                    {CANCELLATION_REASON_LABELS[r.reasonCode]}
+                    {r.reasonText ? (
+                      <span className="block text-xs text-ink-2">{r.reasonText}</span>
+                    ) : null}
+                  </Td>
+                  <Td className="text-xs">{formatBusinessDate(r.deliveryDate)}</Td>
+                  <Td className="text-xs text-ink-3">{formatDateTimeIst(r.createdAt)}</Td>
+                  <Td>
+                    <Badge
+                      tone={
+                        r.status === 'requested'
+                          ? 'warning'
+                          : r.status === 'approved'
+                            ? 'success'
+                            : 'neutral'
+                      }
+                    >
+                      {r.status}
+                    </Badge>
+                    {r.decisionNote ? (
+                      <span className="block text-xs text-ink-3">{r.decisionNote}</span>
+                    ) : null}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
     </>
   );
 }

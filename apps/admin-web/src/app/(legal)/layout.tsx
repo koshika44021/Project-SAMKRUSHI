@@ -19,20 +19,20 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
     { href: '/delete-account', label: 'Delete your account' },
   ];
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-head">
+      <header className="border-b border-line bg-white">
         <div className="mx-auto max-w-3xl px-4 py-4">
           <p className="text-sm font-bold tracking-wide text-brand-700 uppercase">SAMKRUSHI</p>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-line bg-white">
         <nav
           className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-4 py-4 text-sm"
           aria-label="Legal"
         >
           {links.map((l) => (
-            <Link key={l.href} href={l.href as Route} className="text-slate-600 hover:underline">
+            <Link key={l.href} href={l.href as Route} className="text-ink-2 hover:underline">
               {l.label}
             </Link>
           ))}

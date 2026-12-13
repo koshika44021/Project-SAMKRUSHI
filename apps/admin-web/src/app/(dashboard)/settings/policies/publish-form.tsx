@@ -53,7 +53,7 @@ export function PublishPolicyForm() {
           placeholder={'# Heading\n\nParagraph text.\n\n- List item'}
         />
       </Field>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-3">
         Plain text with simple formatting: a line starting with # is a heading, - starts a list
         item, a blank line starts a new paragraph.
       </p>
@@ -67,7 +67,7 @@ export function PublishPolicyForm() {
         />
       </Field>
       {notice ? (
-        <p className="text-sm text-emerald-700" data-testid="policy-notice">
+        <p className="text-sm text-brand-deep" data-testid="policy-notice">
           {notice}
         </p>
       ) : null}
@@ -93,7 +93,7 @@ export function PublishPolicyForm() {
               });
             }}
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-2">
               The text appears on the public page at once and can&apos;t be edited afterwards; to
               change it, publish a new version. The previous version is kept as history.
             </p>

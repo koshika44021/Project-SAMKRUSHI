@@ -93,7 +93,7 @@ export function ExpenseForm({ today }: { today: string }) {
       <div className="sm:col-span-2 lg:col-span-5">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {notice ? (
-          <p className="text-sm text-emerald-700" data-testid="expense-notice">
+          <p className="text-sm text-brand-deep" data-testid="expense-notice">
             {notice}
           </p>
         ) : null}

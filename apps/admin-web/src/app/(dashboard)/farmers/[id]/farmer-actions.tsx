@@ -63,7 +63,7 @@ export function FarmerStatusActions({
               }}
             >
               {target !== 'active' ? (
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ink-2">
                   The farmer will be excluded from availability. Existing records and history are
                   kept.
                 </p>
@@ -121,7 +121,7 @@ export function FarmerPhotoUpload({ supplierId }: { supplierId: string }) {
       }}
     >
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
-      <label htmlFor="replace-photo" className="block text-xs font-medium text-slate-600">
+      <label htmlFor="replace-photo" className="block text-xs font-medium text-ink-2">
         Upload new photo (JPEG, PNG or WebP, up to {PHOTO_UPLOAD_RULES.maxBytes / (1024 * 1024)} MB)
       </label>
       <input

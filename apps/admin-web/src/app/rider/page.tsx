@@ -17,7 +17,7 @@ export default async function RiderHome() {
 
   return (
     <main>
-      <header className="bg-gradient-to-br from-orange-500 to-orange-700 px-5 pt-6 pb-5 text-white">
+      <header className="bg-gradient-to-br from-brand to-brand-deep px-5 pt-6 pb-5 text-white">
         <div className="flex items-center justify-between">
           <p className="text-sm opacity-90">Rider · {session?.fullName}</p>
           <form action={signOut}>
@@ -47,11 +47,11 @@ export default async function RiderHome() {
         </div>
       </header>
       {deliveries === null ? (
-        <p className="p-5 text-sm text-red-700">
+        <p className="p-5 text-sm text-brand-deep">
           Your deliveries could not be loaded. Pull to refresh.
         </p>
       ) : list.length === 0 ? (
-        <p className="p-5 text-sm text-slate-600">No deliveries assigned to you right now.</p>
+        <p className="p-5 text-sm text-ink-2">No deliveries assigned to you right now.</p>
       ) : (
         <ol className="space-y-3 p-4" data-testid="rider-deliveries">
           {list.map((d, index) => {
@@ -60,14 +60,14 @@ export default async function RiderHome() {
               <li key={d.assignmentId}>
                 <Link
                   href={`/rider/${d.assignmentId}` as Route}
-                  className={`flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 ${finished ? 'opacity-60' : ''}`}
+                  className={`flex items-center gap-3 rounded-2xl border border-line bg-white p-4 ${finished ? 'opacity-60' : ''}`}
                   data-testid={`rider-stop-${d.orderNumber}`}
                 >
                   <span
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                       d.status === 'delivered'
-                        ? 'bg-orange-300 text-white'
-                        : 'bg-orange-50 text-orange-700'
+                        ? 'bg-brand/50 text-white'
+                        : 'bg-tint text-brand-deep'
                     }`}
                   >
                     {d.status === 'delivered' ? '✓' : d.status === 'failed' ? '!' : index + 1}
@@ -75,18 +75,18 @@ export default async function RiderHome() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">
                       {shortName(d.customerName)}{' '}
-                      <span className="text-sm font-normal text-slate-500">#{d.orderNumber}</span>
+                      <span className="text-sm font-normal text-ink-3">#{d.orderNumber}</span>
                     </span>
-                    <span className="block truncate text-sm text-slate-500">
+                    <span className="block truncate text-sm text-ink-3">
                       {d.address.line1}, {d.address.locality}
                     </span>
                     {d.codDuePaise > 0 && !finished ? (
-                      <span className="mt-1 inline-block rounded-full border border-slate-300 px-2 py-0.5 text-xs font-semibold">
+                      <span className="mt-1 inline-block rounded-full border border-line-2 px-2 py-0.5 text-xs font-semibold">
                         Collect {formatInr(d.codDuePaise)} cash
                       </span>
                     ) : null}
                     {d.status === 'failed' ? (
-                      <span className="block text-xs text-red-700">{d.failedReason}</span>
+                      <span className="block text-xs text-brand-deep">{d.failedReason}</span>
                     ) : null}
                   </span>
                 </Link>

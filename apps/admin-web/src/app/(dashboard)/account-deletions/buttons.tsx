@@ -72,7 +72,7 @@ export function DecideDeletionButtons({
                 );
               }}
             >
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-2">
                 Name, phone, email, addresses and support photos are removed and sign-in is closed.
                 Orders, payments and refunds stay, without personal details. This cannot be undone.
               </p>
@@ -134,7 +134,7 @@ export function DecideDeletionButtons({
         )}
       </ConfirmDialog>
       {notice ? (
-        <p className="w-full text-sm text-emerald-700" data-testid="deletion-notice">
+        <p className="w-full text-sm text-brand-deep" data-testid="deletion-notice">
           {notice}
         </p>
       ) : null}
@@ -154,8 +154,8 @@ export function FinishDeletionButton({ deletionId }: { deletionId: string }) {
       >
         Finish
       </button>
-      {error ? <span className="ml-2 text-xs text-red-700">{error}</span> : null}
-      {notice ? <span className="ml-2 text-xs text-emerald-700">{notice}</span> : null}
+      {error ? <span className="ml-2 text-xs text-brand-deep">{error}</span> : null}
+      {notice ? <span className="ml-2 text-xs text-brand-deep">{notice}</span> : null}
     </span>
   );
 }

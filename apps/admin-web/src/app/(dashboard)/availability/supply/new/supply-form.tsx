@@ -190,7 +190,7 @@ export function SupplyForm({
       <Field label="Note" htmlFor="note" error={errors.note?.message}>
         <textarea id="note" rows={2} className={inputClass} {...register('note')} />
       </Field>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-3">
         You are recorded as the confirming staff member, with the current time.
       </p>
       <Field

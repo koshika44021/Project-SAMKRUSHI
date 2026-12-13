@@ -83,14 +83,11 @@ export default async function DispatchPage({
   const card = (o: BoardOrder, actions: ReactNode) => (
     <div
       key={o.id}
-      className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs"
+      className="rounded-lg border border-line bg-white p-3 shadow-xs"
       data-testid={`dispatch-${o.orderNumber}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <Link
-          href={`/orders/${o.id}` as Route}
-          className="font-semibold text-slate-900 hover:underline"
-        >
+        <Link href={`/orders/${o.id}` as Route} className="font-semibold text-ink hover:underline">
           {o.orderNumber}
         </Link>
         <div className="flex gap-1">
@@ -100,22 +97,22 @@ export default async function DispatchPage({
           {o.status === 'delivered' ? <Badge tone="success">Code ✓</Badge> : null}
         </div>
       </div>
-      <p className="mt-1 text-xs text-slate-600">
+      <p className="mt-1 text-xs text-ink-2">
         {o.locality} · {o.line1}
       </p>
       {o.status === 'delivery_failed' && o.assignment?.failedReason ? (
-        <p className="mt-1 text-xs text-red-700">
+        <p className="mt-1 text-xs text-brand-deep">
           {o.assignment.failedReason} · {formatDateTimeIst(o.assignment.failedAt)}
         </p>
       ) : null}
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-2">
         <span>
           {o.slot.replace('-', '–')} · {o.itemCount} items ·{' '}
           <strong>{formatInr(o.totalPaise)}</strong>
         </span>
         {o.assignment && o.assignment.status !== 'failed' ? (
           <span
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-orange-100 text-[11px] font-semibold text-orange-800"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-tint-2 text-[11px] font-semibold text-brand-deep"
             title={o.assignment.riderName ?? ''}
           >
             {initials(o.assignment.riderName)}
@@ -130,6 +127,7 @@ export default async function DispatchPage({
     <>
       <PageHeader
         title="Dispatch board"
+        breadcrumb={[{ label: 'Orders' }, { label: 'Dispatch' }]}
         description={`${formatBusinessDate(date)} · assign packed orders to riders. Sequence is manual for now.`}
       />
       <BusinessDatePicker selected={date} today={today} />
@@ -138,8 +136,8 @@ export default async function DispatchPage({
       ) : null}
       <div className="grid gap-4 xl:grid-cols-4" data-testid="dispatch-board">
         {columns.map((column) => (
-          <section key={column.title} className="rounded-xl bg-slate-100/70 p-3">
-            <h2 className="mb-3 flex items-center justify-between text-sm font-semibold text-slate-800">
+          <section key={column.title} className="rounded-xl bg-surface/70 p-3">
+            <h2 className="mb-3 flex items-center justify-between text-sm font-semibold text-ink">
               {column.title}
               <span className="rounded-full bg-white px-2 py-0.5 text-xs">
                 {column.items.length}

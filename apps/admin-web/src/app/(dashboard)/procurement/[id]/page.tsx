@@ -95,13 +95,12 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
               <Th>Supply link</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {po.lines.map((line) => (
               <tr key={line.id}>
                 <Td>{line.lineNumber}</Td>
                 <Td>
-                  {line.productName}{' '}
-                  <span className="text-xs text-slate-500">{line.productCode}</span>
+                  {line.productName} <span className="text-xs text-ink-3">{line.productCode}</span>
                 </Td>
                 <Td>
                   {line.orderedQuantity} {line.unit}
@@ -119,7 +118,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   {line.remainingQuantity} {line.unit}
                 </Td>
                 <Td>{formatUnitCost(line.agreedUnitCostPaise, line.unit)}</Td>
-                <Td className="text-xs text-slate-500">
+                <Td className="text-xs text-ink-3">
                   {line.supplyBusinessDate
                     ? `Farmer supply for ${formatBusinessDate(line.supplyBusinessDate)}`
                     : '—'}
@@ -137,9 +136,9 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
 
         <Card title="Goods receipts">
           {po.receipts.length === 0 ? (
-            <p className="text-sm text-slate-600">Nothing has been received yet.</p>
+            <p className="text-sm text-ink-2">Nothing has been received yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {po.receipts.map((r) => (
                 <li key={r.id} className="flex items-center justify-between py-2">
                   <Link
@@ -148,7 +147,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   >
                     {r.receiptNumber}
                   </Link>
-                  <span className="flex items-center gap-2 text-xs text-slate-500">
+                  <span className="flex items-center gap-2 text-xs text-ink-3">
                     {formatDateTimeIst(r.receivedAt)} <ReceiptStatusBadge status={r.status} />
                   </span>
                 </li>
@@ -156,7 +155,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
             </ul>
           )}
         </Card>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-3">
           Created {formatDateTimeIst(po.createdAt)} · sent {formatDateTimeIst(po.sentAt)} · last
           change {formatDateTimeIst(po.updatedAt)}
         </p>

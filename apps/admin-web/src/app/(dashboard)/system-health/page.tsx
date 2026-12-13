@@ -70,7 +70,7 @@ export default async function SystemHealthPage() {
         {ordered.map((check) => (
           <div
             key={check.key}
-            className="rounded-lg border border-slate-200 bg-white p-4"
+            className="rounded-lg border border-line bg-white p-4"
             data-testid={`health-${check.key}`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -79,14 +79,14 @@ export default async function SystemHealthPage() {
             </div>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{check.count}</p>
             {check.severity !== 'ok' ? (
-              <p className="mt-1 text-xs text-slate-600">{HEALTH_CHECK_LABELS[check.key].action}</p>
+              <p className="mt-1 text-xs text-ink-2">{HEALTH_CHECK_LABELS[check.key].action}</p>
             ) : null}
           </div>
         ))}
       </div>
 
       <h2 className="mt-8 mb-2 text-lg font-semibold">Customer notifications today</h2>
-      <p className="mb-4 text-sm text-slate-700" data-testid="notifications-today">
+      <p className="mb-4 text-sm text-ink-2" data-testid="notifications-today">
         Sent {health.notificationsToday.sent} · waiting {health.notificationsToday.pending} · failed{' '}
         {health.notificationsToday.failed} · skipped {health.notificationsToday.skipped} (no device,
         no phone or channel off)
@@ -105,7 +105,7 @@ export default async function SystemHealthPage() {
               <Th>Error</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {health.recentNotificationFailures.map((f, i) => (
               <tr key={`${f.at}-${i}`}>
                 <Td>{formatDateTimeIst(f.at)}</Td>
@@ -132,7 +132,7 @@ export default async function SystemHealthPage() {
               <Th>Error</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {health.recentJobFailures.map((f, i) => (
               <tr key={`${f.at}-${i}`}>
                 <Td>{formatDateTimeIst(f.at)}</Td>

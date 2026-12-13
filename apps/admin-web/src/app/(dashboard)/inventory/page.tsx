@@ -55,10 +55,11 @@ export default async function InventoryPage({
     <>
       <PageHeader
         title="Inventory & batches"
+        breadcrumb={[{ label: 'Operations' }, { label: 'Inventory & batches' }]}
         description="Physical stock from posted receipts. On hand is the sum of the append-only movement ledger; held and recalled stock is never available."
       />
 
-      <h2 className="mb-2 text-sm font-semibold text-slate-900">Stock by product (base unit)</h2>
+      <h2 className="mb-2 text-sm font-semibold text-ink">Stock by product (base unit)</h2>
       {!summaryParsed.success ? (
         <Alert tone="danger">The inventory summary could not be loaded.</Alert>
       ) : stocked.length === 0 ? (
@@ -78,7 +79,7 @@ export default async function InventoryPage({
               <Th>Available today</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100" data-testid="inventory-summary">
+          <tbody data-testid="inventory-summary">
             {stocked.map((p) => (
               <tr key={p.productId} data-product={p.productCode}>
                 <Td>
@@ -88,7 +89,7 @@ export default async function InventoryPage({
                   >
                     {p.name}
                   </Link>{' '}
-                  <span className="text-xs text-slate-500">{p.productCode}</span>
+                  <span className="text-xs text-ink-3">{p.productCode}</span>
                 </Td>
                 <Td>
                   {p.onHandActive} {p.baseUnit}
@@ -113,16 +114,16 @@ export default async function InventoryPage({
           </tbody>
         </Table>
       )}
-      <p className="mt-1 mb-6 text-xs text-slate-500">
+      <p className="mt-1 mb-6 text-xs text-ink-3">
         Available today = active on hand + open farmer-confirmed supply for today − reservations.
       </p>
 
       <form
         method="get"
-        className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-3"
+        className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-line bg-white p-3"
       >
         <div>
-          <label htmlFor="productId" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="productId" className="block text-xs font-medium text-ink-2">
             Product
           </label>
           <select
@@ -140,7 +141,7 @@ export default async function InventoryPage({
           </select>
         </div>
         <div>
-          <label htmlFor="status" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="status" className="block text-xs font-medium text-ink-2">
             Batch status
           </label>
           <select id="status" name="status" defaultValue={q.status ?? ''} className={inputClass}>
@@ -176,7 +177,7 @@ export default async function InventoryPage({
                 <Th>Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {batchesParsed.data.items.map((b) => (
                 <tr key={b.id}>
                   <Td>
@@ -189,10 +190,9 @@ export default async function InventoryPage({
                   </Td>
                   <Td>{b.productName}</Td>
                   <Td>
-                    {b.supplierName}{' '}
-                    <span className="text-xs text-slate-500">{b.supplierCode}</span>
+                    {b.supplierName} <span className="text-xs text-ink-3">{b.supplierCode}</span>
                   </Td>
-                  <Td className="text-xs text-slate-500">{formatDateTimeIst(b.receivedAt)}</Td>
+                  <Td className="text-xs text-ink-3">{formatDateTimeIst(b.receivedAt)}</Td>
                   <Td>
                     {b.onHand} {b.unit}
                   </Td>

@@ -26,6 +26,7 @@ export default async function CheckoutSettingsPage() {
     <>
       <PageHeader
         title="Checkout settings"
+        breadcrumb={[{ label: 'Admin' }, { label: 'Settings' }, { label: 'Fees & limits' }]}
         description="Values marked PROTOTYPE were approved for the prototype on 2026-12-02 and need founder confirmation before production. Checkout stops (fails closed) if a required setting is missing."
       />
       {error ? <Alert tone="danger">Settings could not be loaded.</Alert> : null}
@@ -34,10 +35,10 @@ export default async function CheckoutSettingsPage() {
           const row = rows.get(key);
           return (
             <Card key={key} title={CHECKOUT_SETTINGS[key].label}>
-              <p className="text-xs text-slate-600">{CHECKOUT_SETTINGS[key].help}</p>
-              <p className="mt-1 font-mono text-xs text-slate-500">{key}</p>
+              <p className="text-xs text-ink-2">{CHECKOUT_SETTINGS[key].help}</p>
+              <p className="mt-1 font-mono text-xs text-ink-3">{key}</p>
               {row ? (
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-ink-3">
                   {row.description} · v{row.version} · {formatDateTimeIst(row.updated_at)}
                 </p>
               ) : (

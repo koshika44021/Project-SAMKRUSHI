@@ -3,19 +3,21 @@ import type { Metadata, Route } from 'next';
 import Link from 'next/link';
 import {
   Alert,
-  buttonClass,
+  Card,
   EmptyState,
   formatDateTimeIst,
   PageHeader,
+  Segmented,
   Table,
   Td,
   Th,
+  Toolbar,
 } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ResolvePaymentExceptionButton } from '../_payments/buttons';
 import { PaymentExceptionBadge } from '../_payments/status';
-import { PaymentsTabs } from '../section-tabs';
+import { PAYMENTS_DESCRIPTION, PAYMENTS_TITLE, PaymentsTabs } from '../section-tabs';
 
 export const metadata: Metadata = { title: 'Payment exceptions' };
 
@@ -56,97 +58,109 @@ export default async function PaymentExceptionsPage({
   return (
     <>
       <PageHeader
-        title="Payment exceptions"
-        description="Quarantined payment events. An open exception blocks automatic changes on its order. Every action is audited."
-        actions={
-          <>
-            <Link
-              href={'/payment-exceptions' as Route}
-              className={buttonClass(status === 'open' ? 'primary' : 'secondary')}
-            >
-              Open
-            </Link>
-            <Link
-              href={'/payment-exceptions?status=resolved' as Route}
-              className={buttonClass(status === 'resolved' ? 'primary' : 'secondary')}
-            >
-              Resolved
-            </Link>
-          </>
-        }
+        title={PAYMENTS_TITLE}
+        breadcrumb={[
+          { label: 'Finance' },
+          { label: 'Payments & refunds' },
+          { label: 'Payment exceptions' },
+        ]}
+        description={PAYMENTS_DESCRIPTION}
       />
       <PaymentsTabs active="exceptions" />
-      {error ? (
-        <Alert tone="danger">Payment exceptions could not be loaded. Reload the page.</Alert>
-      ) : !data?.length ? (
-        <EmptyState
-          title={
-            status === 'open' ? 'No open payment exceptions' : 'No resolved payment exceptions'
-          }
-        />
-      ) : (
-        <Table caption="Payment exceptions">
-          <thead>
-            <tr>
-              <Th>Type</Th>
-              <Th>Order</Th>
-              <Th>Provider ids</Th>
-              <Th>Expected / received</Th>
-              <Th>Raised</Th>
-              <Th>{status === 'open' ? '' : 'Resolution'}</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100" data-testid="payment-exceptions">
-            {data.map((e) => {
-              const order = e.order as { order_number: string } | null;
-              return (
-                <tr key={e.id}>
-                  <Td className="max-w-xs">
-                    <PaymentExceptionBadge type={e.exception_type} />
-                    <span className="mt-1 block text-xs text-slate-600">
-                      {HELP[e.exception_type]}
-                    </span>
-                  </Td>
-                  <Td>
-                    {e.order_id && order ? (
-                      <Link
-                        className="text-brand-700 hover:underline"
-                        href={`/orders/${e.order_id}` as Route}
-                      >
-                        {order.order_number}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                  </Td>
-                  <Td className="text-xs">
-                    {e.provider_order_id ?? '—'}
-                    <span className="block text-slate-500">{e.provider_payment_id ?? ''}</span>
-                  </Td>
-                  <Td className="text-xs tabular-nums">
-                    {e.expected_amount_paise !== null ? formatInr(e.expected_amount_paise) : '—'} /{' '}
-                    {e.received_amount_paise !== null ? formatInr(e.received_amount_paise) : '—'}{' '}
-                    {e.currency_code ?? ''}
-                  </Td>
-                  <Td className="text-xs text-slate-500">{formatDateTimeIst(e.created_at)}</Td>
-                  <Td>
-                    {e.status === 'open' ? (
-                      <ResolvePaymentExceptionButton id={e.id} type={e.exception_type} />
-                    ) : (
-                      <span className="text-xs">
-                        {e.resolution} · {e.resolution_note}
-                        <span className="block text-slate-500">
-                          {formatDateTimeIst(e.resolved_at)}
-                        </span>
+      <Card flush>
+        <Toolbar>
+          <Segmented
+            label="Exception status"
+            items={[
+              { href: '/payment-exceptions', label: 'Open', active: status === 'open' },
+              {
+                href: '/payment-exceptions?status=resolved',
+                label: 'Resolved',
+                active: status === 'resolved',
+              },
+            ]}
+          />
+          <span className="text-[12.5px] text-ink-2">
+            Quarantined payment events. An open exception blocks automatic changes on its order.
+          </span>
+        </Toolbar>
+        {error ? (
+          <div className="p-4">
+            <Alert tone="danger">Payment exceptions could not be loaded. Reload the page.</Alert>
+          </div>
+        ) : !data?.length ? (
+          <div className="p-4">
+            <EmptyState
+              title={
+                status === 'open' ? 'No open payment exceptions' : 'No resolved payment exceptions'
+              }
+            />
+          </div>
+        ) : (
+          <Table caption="Payment exceptions" bare>
+            <thead>
+              <tr>
+                <Th>Type</Th>
+                <Th>Order</Th>
+                <Th>Provider ids</Th>
+                <Th>Expected / received</Th>
+                <Th>Raised</Th>
+                <Th>{status === 'open' ? '' : 'Resolution'}</Th>
+              </tr>
+            </thead>
+            <tbody data-testid="payment-exceptions">
+              {data.map((e) => {
+                const order = e.order as { order_number: string } | null;
+                return (
+                  <tr key={e.id}>
+                    <Td className="max-w-xs">
+                      <PaymentExceptionBadge type={e.exception_type} />
+                      <span className="mt-1 block text-xs text-ink-2">
+                        {HELP[e.exception_type]}
                       </span>
-                    )}
-                  </Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      )}
+                    </Td>
+                    <Td>
+                      {e.order_id && order ? (
+                        <Link
+                          className="font-semibold text-brand-deep hover:underline"
+                          href={`/orders/${e.order_id}` as Route}
+                        >
+                          {order.order_number}
+                        </Link>
+                      ) : (
+                        '—'
+                      )}
+                    </Td>
+                    <Td className="text-xs">
+                      {e.provider_order_id ?? '—'}
+                      <span className="block text-ink-3">{e.provider_payment_id ?? ''}</span>
+                    </Td>
+                    <Td className="text-xs tabular-nums">
+                      {e.expected_amount_paise !== null ? formatInr(e.expected_amount_paise) : '—'}{' '}
+                      /{' '}
+                      {e.received_amount_paise !== null ? formatInr(e.received_amount_paise) : '—'}{' '}
+                      {e.currency_code ?? ''}
+                    </Td>
+                    <Td className="text-xs text-ink-3">{formatDateTimeIst(e.created_at)}</Td>
+                    <Td>
+                      {e.status === 'open' ? (
+                        <ResolvePaymentExceptionButton id={e.id} type={e.exception_type} />
+                      ) : (
+                        <span className="text-xs">
+                          {e.resolution} · {e.resolution_note}
+                          <span className="block text-ink-3">
+                            {formatDateTimeIst(e.resolved_at)}
+                          </span>
+                        </span>
+                      )}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
+      </Card>
     </>
   );
 }

@@ -19,21 +19,6 @@
   --color-head: #fcfbfa;
   /* "High in" arrows (decision 88). */
   --color-up: #15803d;
-
-  /*
-   * Until every page is restyled (M2-2 step 2.2), the slate greys that pages still use
-   * resolve to the design's warm neutrals. Remove these once no page uses slate.
-   */
-  --color-slate-50: #fcfbfa;
-  --color-slate-100: #f7f5f3;
-  --color-slate-200: rgb(0 0 0 / 0.08);
-  --color-slate-300: rgb(0 0 0 / 0.14);
-  --color-slate-400: rgb(0 0 0 / 0.42);
-  --color-slate-500: rgb(0 0 0 / 0.5);
-  --color-slate-600: rgb(0 0 0 / 0.62);
-  --color-slate-700: rgb(0 0 0 / 0.74);
-  --color-slate-800: rgb(0 0 0 / 0.86);
-  --color-slate-900: #000000;
 }
 
 @theme inline {

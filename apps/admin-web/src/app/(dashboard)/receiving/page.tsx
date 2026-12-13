@@ -45,15 +45,16 @@ export default async function ReceivingPage({
   return (
     <>
       <PageHeader
-        title="Goods receiving & quality"
+        title="Receiving & quality"
+        breadcrumb={[{ label: 'Operations' }, { label: 'Receiving & quality' }]}
         description="Receipts against purchase orders. Draft receipts do not affect stock; posting creates batches from accepted quantities only."
       />
       <form
         method="get"
-        className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-3"
+        className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-line bg-white p-3"
       >
         <div>
-          <label htmlFor="status" className="block text-xs font-medium text-slate-600">
+          <label htmlFor="status" className="block text-xs font-medium text-ink-2">
             Status
           </label>
           <select
@@ -95,7 +96,7 @@ export default async function ReceivingPage({
                 <Th>Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {parsed.data.items.map((r) => (
                 <tr key={r.id}>
                   <Td>
@@ -112,11 +113,10 @@ export default async function ReceivingPage({
                     </Link>
                   </Td>
                   <Td>
-                    {r.supplierName}{' '}
-                    <span className="text-xs text-slate-500">{r.supplierCode}</span>
+                    {r.supplierName} <span className="text-xs text-ink-3">{r.supplierCode}</span>
                   </Td>
                   <Td>{r.lineCount}</Td>
-                  <Td className="text-xs text-slate-500">{formatDateTimeIst(r.receivedAt)}</Td>
+                  <Td className="text-xs text-ink-3">{formatDateTimeIst(r.receivedAt)}</Td>
                   <Td>
                     <ReceiptStatusBadge status={r.status} />
                   </Td>

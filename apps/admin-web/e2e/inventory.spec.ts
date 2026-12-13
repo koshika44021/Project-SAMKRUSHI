@@ -135,7 +135,7 @@ test.describe('operations', () => {
     await page.getByRole('link', { name: 'Inventory & batches' }).first().click();
     await expect(page.getByRole('heading', { name: 'Inventory & batches' })).toBeVisible();
     await page.getByRole('link', { name: 'Receiving & quality' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Goods receiving & quality' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Receiving & quality' })).toBeVisible();
     await page.getByRole('link', { name: 'Exceptions' }).first().click();
     await expect(page.getByRole('heading', { name: 'Operations exceptions' })).toBeVisible();
   });

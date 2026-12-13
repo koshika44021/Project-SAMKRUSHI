@@ -46,8 +46,8 @@ function JsonBlock({ label, value }: { label: string; value: unknown }) {
   if (value === null || value === undefined) return null;
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer text-slate-600">{label}</summary>
-      <pre className="mt-1 max-h-64 overflow-auto rounded bg-slate-50 p-2">
+      <summary className="cursor-pointer text-ink-2">{label}</summary>
+      <pre className="mt-1 max-h-64 overflow-auto rounded bg-head p-2">
         {JSON.stringify(value, null, 2)}
       </pre>
     </details>
@@ -106,12 +106,13 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader
-        title="Audit History"
+        title="Audit history"
+        breadcrumb={[{ label: 'Admin' }, { label: 'Audit history' }]}
         description="Append-only record of every important change. Phone numbers are masked; private keys are redacted."
       />
       <form
         method="get"
-        className="mb-4 grid gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-6"
+        className="mb-4 grid gap-2 rounded-lg border border-line bg-white p-3 sm:grid-cols-6"
       >
         <select
           name="entity"
@@ -167,24 +168,24 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <>
           <ol className="space-y-2" data-testid="audit-list">
             {rows.map((r) => (
-              <li key={r.id} className="rounded-lg border border-slate-200 bg-white p-3">
+              <li key={r.id} className="rounded-lg border border-line bg-white p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                   <span>
                     <span className="font-mono text-xs font-semibold">{r.action}</span>{' '}
-                    <span className="text-slate-500">
+                    <span className="text-ink-3">
                       {r.entity_type} · <span className="font-mono text-xs">{r.entity_id}</span>
                     </span>
                   </span>
-                  <span className="text-xs text-slate-500">{formatDateTimeIst(r.occurred_at)}</span>
+                  <span className="text-xs text-ink-3">{formatDateTimeIst(r.occurred_at)}</span>
                 </div>
                 <p className="mt-1 text-sm">
                   {r.actor_user_id ? (nameById.get(r.actor_user_id) ?? r.actor_user_id) : 'System'}
-                  {r.actor_role ? <span className="text-slate-500"> as {r.actor_role}</span> : null}
-                  <span className="text-slate-500"> · {r.source}</span>
+                  {r.actor_role ? <span className="text-ink-3"> as {r.actor_role}</span> : null}
+                  <span className="text-ink-3"> · {r.source}</span>
                   {r.reason ? <span> · “{r.reason}”</span> : null}
                 </p>
                 {r.request_id ? (
-                  <p className="font-mono text-xs text-slate-400">request {r.request_id}</p>
+                  <p className="font-mono text-xs text-ink-3">request {r.request_id}</p>
                 ) : null}
                 <div className="mt-1 grid gap-2 sm:grid-cols-2">
                   <JsonBlock label="Before" value={r.before_data} />

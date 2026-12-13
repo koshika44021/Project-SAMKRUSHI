@@ -20,7 +20,7 @@ export default async function ContactPage() {
   ].filter((r) => r.value);
   return (
     <article>
-      <h1 className="text-2xl font-semibold text-slate-900">Contact</h1>
+      <h1 className="text-2xl font-semibold text-ink">Contact</h1>
       <h2 className="mt-6 text-lg font-semibold">Customer support</h2>
       {rows.length ? (
         <dl
@@ -29,20 +29,20 @@ export default async function ContactPage() {
         >
           {rows.map((r) => (
             <div key={r.label} className="contents">
-              <dt className="text-slate-500">{r.label}</dt>
+              <dt className="text-ink-3">{r.label}</dt>
               <dd>{r.value}</dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="mt-2 text-sm text-slate-700">{PENDING_LEGAL_TEXT}</p>
+        <p className="mt-2 text-sm text-ink-2">{PENDING_LEGAL_TEXT}</p>
       )}
-      <p className="mt-2 text-sm text-slate-700">
+      <p className="mt-2 text-sm text-ink-2">
         In the SAMKRUSHI app, open Account › Help &amp; support to chat with us about an order.
       </p>
       <h2 className="mt-6 text-lg font-semibold">Business and grievance officer details</h2>
       <p
-        className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        className="mt-2 rounded-lg border border-brand-deep/30 bg-tint p-4 text-sm text-brand-deep"
         data-testid="legal-pending"
       >
         {PENDING_LEGAL_TEXT}

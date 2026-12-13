@@ -185,7 +185,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <OrderStatusBadge status={order.status} />
         <PaymentStatusBadge status={order.payment_status} />
         {order.status === 'pending_payment' && order.reservation_expires_at ? (
-          <span className="text-xs text-slate-600">
+          <span className="text-xs text-ink-2">
             Hold until {formatDateTimeIst(order.reservation_expires_at)}
           </span>
         ) : null}
@@ -267,12 +267,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 <Th className="text-right">Total</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {(items.data ?? []).map((i) => (
                 <tr key={i.line_number}>
                   <Td>
                     {i.product_name_snapshot}
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-ink-3">
                       {i.sku_label_snapshot} · {i.sku_code_snapshot}
                     </span>
                   </Td>
@@ -314,7 +314,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <br />
             {address.locality}, {address.city}, {address.state} {address.pinCode}
           </p>
-          <h3 className="mt-4 text-xs font-semibold text-slate-500 uppercase">Fulfilment</h3>
+          <h3 className="mt-4 text-xs font-semibold text-ink-3 uppercase">Fulfilment</h3>
           <ul className="mt-1 space-y-1 text-xs" data-testid="order-fulfilment">
             {packing?.length ? (
               <li>
@@ -349,7 +349,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                   {ORDER_STATUS_LABELS[h.new_status as OrderStatus]} ·{' '}
                   {PAYMENT_STATUS_LABELS[h.new_payment_status as PaymentStatus]}
                 </span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-ink-3">
                   {formatDateTimeIst(h.created_at)} · {h.source.replace('_', ' ')}
                   {h.reason ? ` · ${h.reason}` : ''}
                 </span>
@@ -374,9 +374,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 ) : null}
               </dl>
             ) : (
-              <p className="text-sm text-slate-600">Cash on delivery — no online payment.</p>
+              <p className="text-sm text-ink-2">Cash on delivery — no online payment.</p>
             )}
-            <h3 className="mt-4 text-xs font-semibold text-slate-500 uppercase">Provider events</h3>
+            <h3 className="mt-4 text-xs font-semibold text-ink-3 uppercase">Provider events</h3>
             <ul className="mt-1 space-y-1 text-xs" data-testid="payment-events">
               {(events?.data ?? []).map((e) => (
                 <li key={e.id}>
@@ -387,9 +387,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 </li>
               ))}
             </ul>
-            <h3 className="mt-4 text-xs font-semibold text-slate-500 uppercase">
-              Checkout sessions
-            </h3>
+            <h3 className="mt-4 text-xs font-semibold text-ink-3 uppercase">Checkout sessions</h3>
             <ul className="mt-1 space-y-1 text-xs">
               {(sessions?.data ?? []).map((s) => (
                 <li key={s.id}>
@@ -404,7 +402,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </ul>
             {(exceptions?.data ?? []).length ? (
               <>
-                <h3 className="mt-4 text-xs font-semibold text-slate-500 uppercase">
+                <h3 className="mt-4 text-xs font-semibold text-ink-3 uppercase">
                   Payment exceptions
                 </h3>
                 <ul className="mt-1 space-y-1 text-xs">
@@ -434,18 +432,18 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                   <Th />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100" data-testid="refunds">
+              <tbody data-testid="refunds">
                 {refundRows.map((r) => (
                   <tr key={r.id}>
                     <Td className="text-xs">
                       {formatDateTimeIst(r.created_at)}
-                      <span className="block text-slate-500">{r.source}</span>
+                      <span className="block text-ink-3">{r.source}</span>
                     </Td>
                     <Td className="tabular-nums">{formatInr(r.amount_paise)}</Td>
                     <Td>
                       <RefundStatusBadge status={r.status} />
                       {r.failure_reason ? (
-                        <span className="block text-xs text-slate-500">{r.failure_reason}</span>
+                        <span className="block text-xs text-ink-3">{r.failure_reason}</span>
                       ) : null}
                     </Td>
                     <Td className="text-xs">{r.reason}</Td>
@@ -468,7 +466,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-ink-2">{label}</dt>
       <dd className={strong ? 'font-semibold tabular-nums' : 'tabular-nums'}>{value}</dd>
     </div>
   );

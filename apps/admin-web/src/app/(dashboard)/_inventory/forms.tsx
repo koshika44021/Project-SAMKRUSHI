@@ -106,7 +106,7 @@ export function PurchaseOrderForm({
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-700">Lines (product base unit)</legend>
+        <legend className="text-sm font-medium text-ink-2">Lines (product base unit)</legend>
         {lines.map((line, index) => (
           <div key={line.key} className="grid items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
             <Field label={`Product ${index + 1}`} htmlFor={`po-line-${line.key}-product`} required>
@@ -160,7 +160,7 @@ export function PurchaseOrderForm({
           </div>
         ))}
         {fieldError(fieldErrors, 'lines') ? (
-          <p role="alert" className="text-xs text-red-700">
+          <p role="alert" className="text-xs text-brand-deep">
             {fieldError(fieldErrors, 'lines')}
           </p>
         ) : null}
@@ -227,7 +227,7 @@ export function PurchaseOrderFromSupplyButton({
         {pending ? 'Creating…' : label}
       </Button>
       {error ? (
-        <span role="alert" className="text-xs text-red-700">
+        <span role="alert" className="text-xs text-brand-deep">
           {error}
         </span>
       ) : null}
@@ -343,7 +343,7 @@ export function GoodsReceiptForm({
       }}
     >
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-ink-2">
         Record what physically arrived. Accepted + rejected + damaged must equal received. Only
         accepted quantity becomes stock, and only when the receipt is posted.
       </p>
@@ -352,8 +352,8 @@ export function GoodsReceiptForm({
         if (!d) return null;
         const id = (suffix: string) => `grn-${line.poLineId}-${suffix}`;
         return (
-          <fieldset key={line.poLineId} className="rounded-md border border-slate-200 p-3">
-            <legend className="px-1 text-sm font-medium text-slate-800">
+          <fieldset key={line.poLineId} className="rounded-md border border-line p-3">
+            <legend className="px-1 text-sm font-medium text-ink">
               <label className="inline-flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -361,7 +361,7 @@ export function GoodsReceiptForm({
                   onChange={(event) => update(line.poLineId, { include: event.target.checked })}
                 />
                 {line.productName}{' '}
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-xs font-normal text-ink-3">
                   ordered {line.orderedQuantity} {line.unit} · remaining {line.remainingQuantity}{' '}
                   {line.unit}
                 </span>
@@ -448,7 +448,7 @@ export function GoodsReceiptForm({
         );
       })}
       {fieldError(fieldErrors, 'lines') ? (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-brand-deep">
           {fieldError(fieldErrors, 'lines')}
         </p>
       ) : null}

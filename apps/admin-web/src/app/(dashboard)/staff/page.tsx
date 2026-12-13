@@ -26,7 +26,8 @@ export default async function StaffPage() {
   return (
     <>
       <PageHeader
-        title="Staff / Users"
+        title="Staff & roles"
+        breadcrumb={[{ label: 'Admin' }, { label: 'Staff & roles' }]}
         description="No public registration: staff accounts are created here. Deactivated staff cannot sign in; history is kept."
       />
       <div className="space-y-6">
@@ -47,7 +48,7 @@ export default async function StaffPage() {
                 <Th>Actions</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {parsed.data.map((s) => {
                 const roles = s.roles.flatMap((r) => {
                   const role = appRoleSchema.safeParse(r);
@@ -64,16 +65,14 @@ export default async function StaffPage() {
                       ) : (
                         <span>
                           <Badge>Inactive</Badge>
-                          <span className="block text-xs text-slate-500">
-                            {s.deactivationReason}
-                          </span>
+                          <span className="block text-xs text-ink-3">{s.deactivationReason}</span>
                         </span>
                       )}
                     </Td>
                     <Td>{formatDateTimeIst(s.lastLoginAt)}</Td>
                     <Td>
                       {s.userId === session.userId ? (
-                        <span className="text-xs text-slate-500">This is you</span>
+                        <span className="text-xs text-ink-3">This is you</span>
                       ) : (
                         <StaffRowActions userId={s.userId} isActive={s.isActive} roles={roles} />
                       )}

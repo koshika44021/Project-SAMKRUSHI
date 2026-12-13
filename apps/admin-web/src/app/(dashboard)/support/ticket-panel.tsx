@@ -48,7 +48,7 @@ export function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boole
   const [body, setBody] = useState('');
   return (
     <form
-      className="space-y-2 border-t border-slate-200 p-4"
+      className="space-y-2 border-t border-line p-4"
       onSubmit={(event) => {
         event.preventDefault();
         run(
@@ -58,7 +58,7 @@ export function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boole
       }}
     >
       <div
-        className="inline-flex rounded-md bg-slate-100 p-0.5 text-sm"
+        className="inline-flex rounded-md bg-surface p-0.5 text-sm"
         role="tablist"
         aria-label="Message type"
       >
@@ -75,7 +75,7 @@ export function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boole
             onClick={() => setInternal(tab.value)}
             className={cx(
               'rounded px-3 py-1',
-              internal === tab.value ? 'bg-white font-medium shadow-xs' : 'text-slate-600',
+              internal === tab.value ? 'bg-white font-medium shadow-xs' : 'text-ink-2',
             )}
           >
             {tab.label}
@@ -84,7 +84,7 @@ export function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boole
       </div>
       <textarea
         aria-label={internal ? 'Internal note' : 'Reply to the customer'}
-        className={cx(inputClass, internal ? 'border-dashed border-amber-400 bg-amber-50' : '')}
+        className={cx(inputClass, internal ? 'border-dashed border-brand-deep/45 bg-tint' : '')}
         rows={3}
         placeholder={internal ? 'Only staff see this note' : 'Write a reply…'}
         value={body}
@@ -93,7 +93,7 @@ export function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boole
       />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {notice ? (
-        <p className="text-sm text-emerald-700" data-testid="support-notice">
+        <p className="text-sm text-brand-deep" data-testid="support-notice">
           {notice}
         </p>
       ) : null}
@@ -182,7 +182,7 @@ export function TicketControls({
           Resolve
         </button>
       ) : null}
-      {error ? <span className="text-xs text-red-700">{error}</span> : null}
+      {error ? <span className="text-xs text-brand-deep">{error}</span> : null}
     </div>
   );
 }

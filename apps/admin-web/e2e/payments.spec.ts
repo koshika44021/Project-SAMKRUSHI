@@ -130,7 +130,11 @@ test.describe('finance', () => {
 
   test('opens the payment exceptions queue', async ({ page }) => {
     await page.goto('/payment-exceptions');
-    await expect(page.getByRole('heading', { name: 'Payment exceptions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Payments & refunds' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Payment exceptions/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await page.getByRole('link', { name: 'Resolved' }).click();
     await expect(page).toHaveURL(/status=resolved/);
   });

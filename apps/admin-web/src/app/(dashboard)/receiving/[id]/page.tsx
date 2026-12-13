@@ -89,7 +89,7 @@ export default async function GoodsReceiptPage({ params }: { params: Promise<{ i
             <Th>Batch</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody>
           {r.lines.map((line) => (
             <tr key={line.id}>
               <Td>{line.productName}</Td>
@@ -108,13 +108,13 @@ export default async function GoodsReceiptPage({ params }: { params: Promise<{ i
               <Td>
                 {line.qualityGrade ?? '—'}
                 {line.qualityNotes ? (
-                  <span className="block text-xs text-slate-500">{line.qualityNotes}</span>
+                  <span className="block text-xs text-ink-3">{line.qualityNotes}</span>
                 ) : null}
               </Td>
               <Td className="text-xs">
                 {line.lotCode ?? '—'}
                 {line.harvestDate ? (
-                  <span className="block text-slate-500">
+                  <span className="block text-ink-3">
                     harvest {formatBusinessDate(line.harvestDate)}
                   </span>
                 ) : null}
@@ -146,7 +146,7 @@ export default async function GoodsReceiptPage({ params }: { params: Promise<{ i
                     {line.batchCode}
                   </Link>
                 ) : (
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-3">
                     {r.status === 'posted' ? 'No accepted stock' : '—'}
                   </span>
                 )}

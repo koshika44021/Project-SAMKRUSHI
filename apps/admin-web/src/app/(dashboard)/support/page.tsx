@@ -124,6 +124,7 @@ export default async function SupportPage({
     <>
       <PageHeader
         title="Support"
+        breadcrumb={[{ label: 'Customers' }, { label: 'Support' }]}
         description={
           counts
             ? `${counts.open} open · ${counts.waitingOnCustomer} waiting on customer`
@@ -146,9 +147,9 @@ export default async function SupportPage({
         }
       />
       {error ? <Alert tone="danger">Tickets could not be loaded. Reload the page.</Alert> : null}
-      <div className="grid min-h-[32rem] overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-[18rem_1fr_16rem]">
-        <section className="border-r border-slate-200" aria-label="Tickets">
-          <form method="get" className="flex gap-2 border-b border-slate-200 p-3">
+      <div className="grid min-h-[32rem] overflow-hidden rounded-lg border border-line bg-white lg:grid-cols-[18rem_1fr_16rem]">
+        <section className="border-r border-line" aria-label="Tickets">
+          <form method="get" className="flex gap-2 border-b border-line p-3">
             <input type="hidden" name="status" value={status} />
             <input type="hidden" name="assigned" value={assigned} />
             <input
@@ -159,7 +160,7 @@ export default async function SupportPage({
               className={inputClass}
             />
           </form>
-          <div className="flex flex-wrap gap-1 border-b border-slate-200 p-2 text-xs">
+          <div className="flex flex-wrap gap-1 border-b border-line p-2 text-xs">
             {FILTERS.map((f) => (
               <Link
                 key={f.value}
@@ -168,7 +169,7 @@ export default async function SupportPage({
                 }
                 className={cx(
                   'rounded-full px-2 py-0.5',
-                  status === f.value ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700',
+                  status === f.value ? 'bg-brand-600 text-white' : 'bg-surface text-ink-2',
                 )}
               >
                 {f.label}
@@ -182,17 +183,17 @@ export default async function SupportPage({
                   <Link
                     href={query({ ticket: t.id })}
                     className={cx(
-                      'block border-b border-slate-100 px-3 py-3 hover:bg-slate-50',
-                      t.id === selectedId ? 'border-l-4 border-l-brand-600 bg-orange-50' : '',
+                      'block border-b border-surface px-3 py-3 hover:bg-head',
+                      t.id === selectedId ? 'border-l-4 border-l-brand-600 bg-tint' : '',
                     )}
                   >
                     <span className="flex justify-between gap-2 text-sm font-medium">
                       {SUPPORT_TOPIC_LABELS[t.topic]}
-                      <span className="text-xs font-normal text-slate-500">
+                      <span className="text-xs font-normal text-ink-3">
                         {formatDateTimeIst(t.lastMessageAt)}
                       </span>
                     </span>
-                    <span className="block text-xs text-slate-600">
+                    <span className="block text-xs text-ink-2">
                       {t.customerName ?? 'Customer'} ·{' '}
                       {t.orderNumber ? `#${t.orderNumber}` : t.ticketNumber}
                     </span>
@@ -215,12 +216,12 @@ export default async function SupportPage({
         <section className="flex min-w-0 flex-col" aria-label="Conversation">
           {detail ? (
             <>
-              <header className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 p-4">
+              <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line p-4">
                 <div>
-                  <h2 className="font-semibold text-slate-900" data-testid="support-ticket-title">
+                  <h2 className="font-semibold text-ink" data-testid="support-ticket-title">
                     {SUPPORT_TOPIC_LABELS[detail.topic]}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-3">
                     {detail.ticketNumber} · {detail.customer?.name ?? 'Customer'}
                     {detail.order ? ` · order #${detail.order.orderNumber}` : ''}
                   </p>
@@ -233,26 +234,26 @@ export default async function SupportPage({
                   agents={detail.agents}
                 />
               </header>
-              <ol className="flex-1 space-y-3 bg-slate-50 p-4" data-testid="support-thread">
+              <ol className="flex-1 space-y-3 bg-head p-4" data-testid="support-thread">
                 {detail.messages.map((m) => (
                   <li
                     key={m.id}
                     className={cx(
                       'rounded-lg p-3 text-sm',
                       m.isInternal
-                        ? 'border border-dashed border-amber-400 bg-amber-50'
+                        ? 'border border-dashed border-brand-deep/45 bg-tint'
                         : m.authorKind === 'staff'
-                          ? 'ml-8 bg-orange-50'
-                          : 'mr-8 border border-slate-200 bg-white',
+                          ? 'ml-8 bg-tint'
+                          : 'mr-8 border border-line bg-white',
                     )}
                   >
-                    <p className="text-xs font-semibold text-slate-700">
+                    <p className="text-xs font-semibold text-ink-2">
                       {m.authorKind === 'customer'
                         ? (detail.customer?.name ?? 'Customer')
                         : (m.authorName ?? 'Staff')}
                       {m.isInternal ? ' · Internal note, not visible to customer' : ''}
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap text-slate-800">{m.body}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-ink">{m.body}</p>
                     {m.attachments.length ? (
                       <div className="mt-2 flex flex-wrap gap-2">
                         {m.attachments.map((a, index) => (
@@ -268,7 +269,7 @@ export default async function SupportPage({
                         ))}
                       </div>
                     ) : null}
-                    <p className="mt-1 text-xs text-slate-500">{formatDateTimeIst(m.createdAt)}</p>
+                    <p className="mt-1 text-xs text-ink-3">{formatDateTimeIst(m.createdAt)}</p>
                   </li>
                 ))}
               </ol>
@@ -281,7 +282,7 @@ export default async function SupportPage({
           )}
         </section>
 
-        <aside className="border-l border-slate-200 p-4 text-sm" aria-label="Customer and order">
+        <aside className="border-l border-line p-4 text-sm" aria-label="Customer and order">
           {detail?.customer ? (
             <>
               <p className="font-semibold">
@@ -289,14 +290,14 @@ export default async function SupportPage({
                   ? 'Deleted account'
                   : (detail.customer.name ?? 'Customer')}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-3">
                 {detail.customer.phone ?? '—'} · {detail.customer.orderCount} orders · since{' '}
                 {formatBusinessDate(detail.customer.since.slice(0, 10))}
               </p>
             </>
           ) : null}
           {detail?.order ? (
-            <div className="mt-4 border-t border-slate-200 pt-3">
+            <div className="mt-4 border-t border-line pt-3">
               <Link
                 href={`/orders/${detail.order.id}` as Route}
                 className="text-xs font-semibold text-brand-700 uppercase hover:underline"
@@ -307,7 +308,7 @@ export default async function SupportPage({
                 {(detail.order.items ?? []).map((i) => (
                   <li key={`${i.name}-${i.label}`}>
                     {i.name}{' '}
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-ink-3">
                       {i.label} × {i.quantity}
                     </span>
                   </li>
@@ -315,18 +316,18 @@ export default async function SupportPage({
               </ul>
               <dl className="mt-3 space-y-1 text-xs">
                 <div className="flex justify-between">
-                  <dt className="text-slate-500">Status</dt>
+                  <dt className="text-ink-3">Status</dt>
                   <dd>{ORDER_STATUS_LABELS[detail.order.status]}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-500">Total</dt>
+                  <dt className="text-ink-3">Total</dt>
                   <dd>
                     {formatInr(detail.order.totalPaise)} ·{' '}
                     {detail.order.paymentMethod === 'cod' ? 'COD' : 'Online'}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-500">Delivery</dt>
+                  <dt className="text-ink-3">Delivery</dt>
                   <dd>
                     {detail.order.deliveredAt
                       ? formatDateTimeIst(detail.order.deliveredAt)
@@ -334,12 +335,12 @@ export default async function SupportPage({
                   </dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-ink-3">
                 Cancellations and refunds are handled on the order page.
               </p>
             </div>
           ) : detail ? (
-            <p className="mt-4 text-xs text-slate-500">No order linked.</p>
+            <p className="mt-4 text-xs text-ink-3">No order linked.</p>
           ) : null}
         </aside>
       </div>

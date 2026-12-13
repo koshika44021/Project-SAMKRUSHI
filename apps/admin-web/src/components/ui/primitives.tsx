@@ -61,6 +61,11 @@ export const inputClass =
   'placeholder:text-ink-3 focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none ' +
   'aria-invalid:border-brand-deep disabled:bg-surface disabled:text-ink-3';
 
+/** Compact search field and selects in a Toolbar (design `.field` and `.sel`, 38 px). */
+export const toolbarInputClass =
+  'h-[38px] rounded-[10px] border border-line-2 bg-white px-3 text-[13px] text-ink ' +
+  'placeholder:text-ink-3 focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none';
+
 export function Field({
   label,
   htmlFor,
@@ -344,18 +349,24 @@ export function Pagination({
   totalPages,
   totalItems,
   hrefFor,
+  inCard = false,
 }: {
   page: number;
   totalPages: number;
   totalItems: number;
   hrefFor: (page: number) => string;
+  /** Pager row at the foot of a flush Card (design `.pager`). */
+  inCard?: boolean;
 }) {
   if (totalItems === 0) return null;
   const pages = Math.max(totalPages, 1);
   return (
     <nav
       aria-label="Pagination"
-      className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-ink-2"
+      className={cx(
+        'flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-ink-2',
+        inCard ? 'border-t border-line px-4 py-3' : 'mt-3',
+      )}
     >
       <span>
         Page {page} of {pages} · {totalItems} total
@@ -406,15 +417,22 @@ export function Tabs({
   items,
   label = 'Sections',
   className,
+  inCard = false,
 }: {
   items: TabItem[];
   label?: string;
   className?: string;
+  /** Tabs across the top of a flush Card (status filters), as in the list designs. */
+  inCard?: boolean;
 }) {
   return (
     <nav
       aria-label={label}
-      className={cx('mb-[18px] flex gap-1 overflow-x-auto border-b border-line', className)}
+      className={cx(
+        'flex gap-1 overflow-x-auto border-b border-line',
+        inCard ? 'px-3' : 'mb-[18px]',
+        className,
+      )}
     >
       {items.map((item) => (
         <Link
@@ -487,10 +505,7 @@ export function Kpi({
   testId?: string | undefined;
 }) {
   return (
-    <div
-      className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white px-[18px] py-4"
-      data-testid={testId}
-    >
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white px-[18px] py-4">
       <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-ink-2">
         <span>{label}</span>
         {icon ? (
@@ -499,7 +514,10 @@ export function Kpi({
           </span>
         ) : null}
       </div>
-      <div className="text-[28px] leading-8 font-bold tracking-[-0.6px] text-ink">
+      <div
+        className="text-[28px] leading-8 font-bold tracking-[-0.6px] text-ink"
+        data-testid={testId}
+      >
         {value}
         {unit ? (
           <small className="ml-1 text-[13px] font-medium tracking-normal text-ink-2">{unit}</small>

@@ -65,8 +65,8 @@ export default async function ExpensesPage() {
       </h2>
       <dl className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="expense-totals">
         {EXPENSE_CATEGORIES.map((c) => (
-          <div key={c} className="rounded-lg border border-slate-200 bg-white p-3">
-            <dt className="text-xs text-slate-500">{EXPENSE_CATEGORY_LABELS[c]}</dt>
+          <div key={c} className="rounded-lg border border-line bg-white p-3">
+            <dt className="text-xs text-ink-3">{EXPENSE_CATEGORY_LABELS[c]}</dt>
             <dd className="text-lg font-semibold tabular-nums">{formatInr(totals.get(c) ?? 0)}</dd>
           </div>
         ))}
@@ -86,13 +86,13 @@ export default async function ExpensesPage() {
               <Th>Recorded</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100" data-testid="expense-rows">
+          <tbody data-testid="expense-rows">
             {rows.map((r) => (
               <tr key={r.id}>
                 <Td>{formatBusinessDate(r.expense_date)}</Td>
                 <Td>{EXPENSE_CATEGORY_LABELS[r.category as ExpenseCategory]}</Td>
                 <Td
-                  className={`text-right tabular-nums ${Number(r.amount_paise) < 0 ? 'text-red-700' : ''}`}
+                  className={`text-right tabular-nums ${Number(r.amount_paise) < 0 ? 'text-brand-deep' : ''}`}
                 >
                   {formatInr(Number(r.amount_paise))}
                 </Td>

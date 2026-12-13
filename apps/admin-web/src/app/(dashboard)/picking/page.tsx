@@ -32,6 +32,7 @@ export default async function PickingPage({
     <>
       <PageHeader
         title="Picking & packing"
+        breadcrumb={[{ label: 'Orders' }, { label: 'Picking & packing' }]}
         description={`Delivery ${formatBusinessDate(date)} · ${orders.length} order${orders.length === 1 ? '' : 's'} to pack. No substitutions: items you can't pack are removed and refunded.`}
       />
       <BusinessDatePicker selected={date} today={today} />

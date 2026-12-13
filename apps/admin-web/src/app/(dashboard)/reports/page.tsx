@@ -64,6 +64,7 @@ export default async function ReportsPage({
     <>
       <PageHeader
         title="Reports"
+        breadcrumb={[{ label: 'Finance' }, { label: 'Reports' }]}
         description="Sales, costs, refunds, payments, wastage, purchases and customers for a date range (Asia/Kolkata)."
         actions={
           can(session, 'manageExpenses') ? (
@@ -83,7 +84,7 @@ export default async function ReportsPage({
               'rounded-full border px-3 py-1 text-sm',
               report === key
                 ? 'border-brand-700 bg-brand-700 text-white'
-                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+                : 'border-line-2 bg-white text-ink-2 hover:bg-head',
             )}
           >
             {REPORT_LABELS[report]}
@@ -143,8 +144,8 @@ export default async function ReportsPage({
               data-testid="report-summary"
             >
               {result.summary.map((s) => (
-                <div key={s.label} className="rounded-lg border border-slate-200 bg-white p-3">
-                  <dt className="text-xs text-slate-500">{s.label}</dt>
+                <div key={s.label} className="rounded-lg border border-line bg-white p-3">
+                  <dt className="text-xs text-ink-3">{s.label}</dt>
                   <dd className="text-lg font-semibold tabular-nums">{cell(s.kind, s.value)}</dd>
                 </div>
               ))}
@@ -163,7 +164,7 @@ export default async function ReportsPage({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100" data-testid="report-rows">
+              <tbody data-testid="report-rows">
                 {result.rows.map((row, index) => (
                   <tr key={index}>
                     {result.columns.map((c) => (
@@ -179,7 +180,7 @@ export default async function ReportsPage({
               </tbody>
               {result.totals ? (
                 <tfoot
-                  className="border-t-2 border-slate-300 font-semibold"
+                  className="border-t-2 border-line-2 font-semibold"
                   data-testid="report-totals"
                 >
                   <tr>
@@ -197,8 +198,8 @@ export default async function ReportsPage({
             </Table>
           )}
           {result.notes?.length ? (
-            <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-              <p className="mb-1 font-medium text-slate-700">How these numbers are calculated</p>
+            <div className="mt-4 rounded-lg bg-head p-4 text-sm text-ink-2">
+              <p className="mb-1 font-medium text-ink-2">How these numbers are calculated</p>
               <ul className="list-disc space-y-1 pl-5">
                 {result.notes.map((n) => (
                   <li key={n}>{n}</li>

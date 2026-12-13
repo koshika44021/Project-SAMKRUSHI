@@ -71,7 +71,7 @@ export default async function AvailabilityPage({
               <Th>Packs</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {(products ?? []).map((p) => (
               <tr key={p.id}>
                 <Td className="font-mono text-xs">{p.product_code}</Td>
@@ -107,7 +107,8 @@ export default async function AvailabilityPage({
   return (
     <>
       <PageHeader
-        title="Products & Availability"
+        title="Products & availability"
+        breadcrumb={[{ label: 'Catalog & supply' }, { label: 'Products & availability' }]}
         description="Farmer-confirmed supply and the resulting sellable quantity per product. Not warehouse stock."
         actions={
           manageSupply ? (
@@ -141,12 +142,12 @@ export default async function AvailabilityPage({
                 <Th>Packs (max orderable)</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {avail.data.map((p) => (
                 <tr key={p.productId} data-testid={`availability-${p.productCode}`}>
                   <Td>
                     {p.name}
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-ink-3">
                       {p.categoryName}
                       {p.isListable ? '' : ' · not listable'}
                     </span>
@@ -159,7 +160,7 @@ export default async function AvailabilityPage({
                       {p.sellableQuantity} {p.baseUnit}
                     </span>
                     {p.lowSupplyThreshold ? (
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-ink-3">
                         low at ≤ {p.lowSupplyThreshold} {p.baseUnit}
                       </span>
                     ) : null}
@@ -182,7 +183,7 @@ export default async function AvailabilityPage({
             </tbody>
           </Table>
         )}
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-ink-3">
           Sellable quantity = active, unexpired farmer-confirmed supply from active farmers for this
           date (MVP rule). Each product keeps its own unit.
         </p>
@@ -234,16 +235,14 @@ export default async function AvailabilityPage({
                   {manageSupply ? <Th>Actions</Th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {supplyList.data.items.map((s) => (
                   <tr key={s.id}>
                     <Td>
                       <Link className="hover:underline" href={`/farmers/${s.supplierId}` as Route}>
                         {s.supplierName}
                       </Link>
-                      <span className="block font-mono text-xs text-slate-500">
-                        {s.supplierCode}
-                      </span>
+                      <span className="block font-mono text-xs text-ink-3">{s.supplierCode}</span>
                     </Td>
                     <Td>{s.productName}</Td>
                     <Td data-testid={`supply-qty-${s.id}`}>
@@ -251,7 +250,7 @@ export default async function AvailabilityPage({
                     </Td>
                     <Td>
                       {s.confirmationSource} · {s.confirmedByName ?? '—'}
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-ink-3">
                         {formatDateTimeIst(s.confirmedAt)}
                       </span>
                       {s.hasEvidence ? (
@@ -266,7 +265,7 @@ export default async function AvailabilityPage({
                             View evidence
                           </a>
                         ) : (
-                          <span className="block text-xs text-slate-500">Evidence attached</span>
+                          <span className="block text-xs text-ink-3">Evidence attached</span>
                         )
                       ) : null}
                     </Td>
@@ -283,7 +282,7 @@ export default async function AvailabilityPage({
                     </Td>
                     <Td>
                       {s.changeReason ?? '—'}
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-ink-3">
                         {formatDateTimeIst(s.updatedAt)}
                       </span>
                     </Td>

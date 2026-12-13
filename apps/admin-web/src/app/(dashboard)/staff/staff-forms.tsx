@@ -72,8 +72,8 @@ export function CreateStaffForm() {
         />
       </Field>
       <fieldset className="sm:col-span-2">
-        <legend className="text-sm font-medium text-slate-700">
-          Roles <span className="text-red-600">*</span>
+        <legend className="text-sm font-medium text-ink-2">
+          Roles <span className="text-brand-deep">*</span>
         </legend>
         <div className="mt-1 flex flex-wrap gap-3">
           {ASSIGNABLE_ROLES.map((role) => (
@@ -84,7 +84,7 @@ export function CreateStaffForm() {
           ))}
         </div>
         {errors.roles?.message ? (
-          <p className="mt-1 text-xs text-red-700">{errors.roles.message}</p>
+          <p className="mt-1 text-xs text-brand-deep">{errors.roles.message}</p>
         ) : null}
       </fieldset>
       <Field
@@ -249,9 +249,7 @@ export function StaffRowActions({
             }}
           >
             {isActive ? (
-              <p className="text-sm text-slate-600">
-                They lose access immediately and cannot sign in.
-              </p>
+              <p className="text-sm text-ink-2">They lose access immediately and cannot sign in.</p>
             ) : null}
             {error ? <Alert tone="danger">{error}</Alert> : null}
             {reasonField(`status-reason-${userId}`)}

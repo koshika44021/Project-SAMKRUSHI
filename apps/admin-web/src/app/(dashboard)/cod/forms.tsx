@@ -74,7 +74,7 @@ export function RecordDepositButton({
             );
           }}
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-2">
             Record cash received from the rider. A negative amount is a correction and needs a note.
           </p>
           {error ? <Alert tone="danger">{error}</Alert> : null}
@@ -130,7 +130,7 @@ export function CloseDayButton({
             run(() => closeCodDay({ riderUserId, date, reason }), close);
           }}
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-2">
             {variancePaise === 0
               ? 'Cash deposited matches cash collected.'
               : `Difference: ${formatInr(variancePaise)} (${variancePaise < 0 ? 'short' : 'over'}). Give the reason.`}{' '}

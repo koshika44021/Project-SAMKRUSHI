@@ -34,7 +34,7 @@ test.describe('viewer (read-only)', () => {
 
   test('sees masked phone numbers', async ({ page }) => {
     await page.goto('/farmers?search=E2E');
-    const phones = await page.locator('tbody tr td:nth-child(3)').allTextContents();
+    const phones = await page.locator('tbody tr td:nth-child(2)').allTextContents();
     expect(phones.length).toBeGreaterThan(0);
     expect(phones.every((p) => p.includes('*') || p === '—')).toBe(true);
   });

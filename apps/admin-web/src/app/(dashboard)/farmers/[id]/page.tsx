@@ -25,8 +25,8 @@ export const metadata: Metadata = { title: 'Farmer' };
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-sm text-slate-900">{value || '—'}</dd>
+      <dt className="text-xs text-ink-3">{label}</dt>
+      <dd className="text-sm text-ink">{value || '—'}</dd>
     </div>
   );
 }
@@ -133,10 +133,10 @@ export default async function FarmerDetailPage({
               <Detail label="Last updated" value={formatDateTimeIst(f.updatedAt)} />
             </dl>
             {f.notes ? (
-              <p className="mt-4 text-sm whitespace-pre-line text-slate-700">{f.notes}</p>
+              <p className="mt-4 text-sm whitespace-pre-line text-ink-2">{f.notes}</p>
             ) : null}
             {f.phoneMasked ? (
-              <p className="mt-4 text-xs text-slate-500">Phone numbers are masked for your role.</p>
+              <p className="mt-4 text-xs text-ink-3">Phone numbers are masked for your role.</p>
             ) : null}
           </Card>
           <Card title="Photo">
@@ -149,7 +149,7 @@ export default async function FarmerDetailPage({
                 data-testid="farmer-photo"
               />
             ) : (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-ink-2">
                 {f.hasPhoto
                   ? f.canViewPhoto
                     ? 'Photo unavailable.'
@@ -181,7 +181,7 @@ export default async function FarmerDetailPage({
                     <Th>Status</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {supply.data.items.map((s) => (
                     <tr key={s.id}>
                       <Td>{formatBusinessDate(s.businessDate)}</Td>
@@ -192,7 +192,7 @@ export default async function FarmerDetailPage({
                       <Td>{s.confirmationSource}</Td>
                       <Td>
                         {s.confirmedByName ?? '—'}
-                        <span className="block text-xs text-slate-500">
+                        <span className="block text-xs text-ink-3">
                           {formatDateTimeIst(s.confirmedAt)}
                         </span>
                       </Td>
@@ -210,7 +210,7 @@ export default async function FarmerDetailPage({
                 </tbody>
               </Table>
             ) : (
-              <p className="text-sm text-slate-600">No supply recorded for this farmer.</p>
+              <p className="text-sm text-ink-2">No supply recorded for this farmer.</p>
             )}
           </Card>
         ) : null}

@@ -47,7 +47,7 @@ export function StartPickingButton({ orderId, version }: { orderId: string; vers
       >
         Start picking
       </button>
-      {error ? <span className="ml-2 text-xs text-red-700">{error}</span> : null}
+      {error ? <span className="ml-2 text-xs text-brand-deep">{error}</span> : null}
     </span>
   );
 }
@@ -93,7 +93,7 @@ export function PackOrderButton({
             );
           }}
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-2">
             Packing takes the stock out of inventory. Items you can&apos;t pack are removed from the
             order (no substitution) and refunded automatically for paid orders.
           </p>
@@ -206,7 +206,7 @@ export function ReturnOrderButton({
             );
           }}
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-2">
             The packed stock goes back to inventory. A paid order is refunded in full through
             Razorpay; cash on delivery is voided.
           </p>

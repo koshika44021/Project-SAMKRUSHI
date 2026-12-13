@@ -45,26 +45,26 @@ export function PickingList({ orders, manage }: { orders: PickingOrder[]; manage
           >
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-slate-500 uppercase">
+                <tr className="text-left text-xs text-ink-3 uppercase">
                   <th className="py-1">Product</th>
                   <th className="py-1">Pack</th>
                   <th className="py-1 text-right">Qty</th>
                   <th className="py-1">Batch</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {o.lines.map((l) => (
                   <tr key={l.orderItemId}>
                     <td className="py-1.5">
                       {l.productName}
-                      <span className="block text-xs text-slate-500">{l.skuCode}</span>
+                      <span className="block text-xs text-ink-3">{l.skuCode}</span>
                     </td>
                     <td className="py-1.5">{l.skuLabel}</td>
                     <td className="py-1.5 text-right font-medium">{l.quantity}</td>
                     <td className="py-1.5 text-xs">
                       {l.batches.length ? l.batches.join(', ') : null}
                       {l.awaitingReceipt ? (
-                        <span className="block text-amber-700">Awaiting goods receipt</span>
+                        <span className="block text-brand-deep">Awaiting goods receipt</span>
                       ) : null}
                     </td>
                   </tr>
