@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task: tick the box, add a dated changelog line, refresh "Next actions". If you stop for any reason (for example, credits running out), first record the exact state under "In progress". The next agent must be able to continue from this file alone.
 
-**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-12 · **Current phase:** M2-1, rev 3 mockups waiting for the user's review 3 (UI checkpoint)
+**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-12 · **Current phase:** M2-2, admin web restyle (M2-1 mockups approved on 2026-12-12)
 
 Release m1 (master phases 0–9) is complete. Its log is archived in [`docs/release/m1-progress.md`](docs/release/m1-progress.md). Production launch is still gated by [`docs/release/launch-checklist.md`](docs/release/launch-checklist.md).
 
@@ -18,16 +18,16 @@ Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Deci
 
 ## Phase status
 
-| Phase | Deliverable                                                    | State                                 |
-| ----- | -------------------------------------------------------------- | ------------------------------------- |
-| M2-0  | Plan, spec, decisions, handover files, git identity            | Done                                  |
-| M2-1  | Mockups (app and admin) in new Figma files — **UI checkpoint** | In progress                           |
-| M2-2  | Admin web restyle and the admin features from the designs      | Not started (needs the M2-1 approval) |
-| M2-3  | Family                                                         | Not started                           |
-| M2-4  | Nutrient values                                                | Not started                           |
-| M2-5  | Packs, family-based suggestions, pack reminder notification    | Not started                           |
-| M2-6  | Milk and wallet                                                | Not started                           |
-| M2-7  | Hardening, full verification, release docs                     | Not started                           |
+| Phase | Deliverable                                                    | State                      |
+| ----- | -------------------------------------------------------------- | -------------------------- |
+| M2-0  | Plan, spec, decisions, handover files, git identity            | Done                       |
+| M2-1  | Mockups (app and admin) in new Figma files — **UI checkpoint** | Done (approved 2026-12-12) |
+| M2-2  | Admin web restyle and the admin features from the designs      | Next                       |
+| M2-3  | Family                                                         | Not started                |
+| M2-4  | Nutrient values                                                | Not started                |
+| M2-5  | Packs, family-based suggestions, pack reminder notification    | Not started                |
+| M2-6  | Milk and wallet                                                | Not started                |
+| M2-7  | Hardening, full verification, release docs                     | Not started                |
 
 The user agreed this order on 2026-12-11. Each phase starts with an ADR for its design (next free number: ADR-0018) and its detailed checklist here, and ends with the checks in "Verify the repo" and a commit.
 
@@ -71,7 +71,10 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
   - [x] Admin rev 3 (`docs/ui/m2-admin`): `arw` in `screens.js` (exported in `M2H`) for the highlight chips, the Nutrition legend and the Settings arrows row; Nutrition targets with one row per app age group (Child "Proposed", Teen and Adult "Approved"), milk used for suggestions; `REV` constant in `screens-2.js`.
   - [x] Rendered without page errors (app 28, admin 35 screens), PNGs checked, and the changed flows imported as "… · rev 3" frames: app A–D (`21-2` to `24-2`), admin D (`25-2`) and G (`26-2`). The rev 1 frames that rev 2 replaced were deleted (the user agreed); the rev 2 frames that rev 3 replaced are renamed "… · rev 2 (superseded)" and moved to a second row. Every current frame is in the top row, in flow order, and is labelled with its revision.
   - [x] `docs/ui/design-system.md` › "Release m2 designs" updated for rev 3 (arrow and suggestion rules, links).
-- [ ] 1.7 Review 3: the user reviews the rev 3 frames (links in `docs/ui/design-system.md` › "Release m2 designs"). Apply any changes as rev 4 the same way, then record the approval here.
+- [x] 1.7 Review 3 (2026-12-12): the user accepted rev 3 and answered the last questions. **M2-1 is approved**; after review 2 the user had said "first make mockups with these changes i will review then you are good after this".
+  - [x] Decisions 91–93: Child amount 250 g vegetables, 100 g fruit and 500 ml milk; age groups start at 1 year (Child 1–12, no group for babies under 1); Book milk offers the closest one-size bookings. Spec §3.3, §5.6 and §6.10 updated; the three open rows closed.
+  - [x] Rev 4: app A (Child 1–12 years) and admin G (Child 1–12, all three amounts "Approved", notes) rendered without page errors and imported (`30-2`, `28-2`).
+  - [x] Figma clean-up (user approved): every older frame deleted. Each file now has one frame per flow in flow order (app 5, admin 8), named with the revision in which the flow last changed. `docs/ui/design-system.md` › "Release m2 designs (approved 2026-12-12)" lists them.
 
 ## M2-2 to M2-7 (outline; each phase adds its detailed checklist when it starts)
 
@@ -87,26 +90,22 @@ The mockups are HTML in the repo, built with the m1 components and styles, rende
 
 ## In progress / partially done
 
-- **M2-1** (started 2026-12-11): rev 3 of the mockups is built, committed and imported into Figma (checklist 1.6). Waiting for the user's review 3 (1.7); after approval the user lets building start. No app or admin code has changed for m2.
+- **M2-1** is done (approved 2026-12-12). No app or admin code has changed for m2 yet; M2-2 is next.
 - **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
 - **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …` (jobs separated by spaces; a comma-joined list is read as one job with a broken id) and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev N`); bump `REV` in both `screens-2.js` files first. Keep the layout: current frames in the top row in flow order, superseded frames in a second row. Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
 
 ## Next actions
 
-1. Review 3: the user reviews the rev 3 frames (links in `docs/ui/design-system.md` › "Release m2 designs") and answers the open questions below. Apply any changes as rev 4, the same way as checklist 1.6. Record the answers as decisions and the approval in checklist 1.7.
-2. After approval, start M2-2 with ADR-0018 (admin restyle and the new admin features). Read `apps/admin-web/AGENTS.md` before writing any admin code.
+1. Start M2-2 (admin web restyle and the admin features from the designs). First read `apps/admin-web/AGENTS.md` and the Next.js docs it points to, then write ADR-0018 and the detailed M2-2 checklist in this file.
+2. Build M2-2 step by step to the approved designs (`docs/ui/admin-mockups/` for m1 pages, `docs/ui/m2-admin/` for m2 pages), keeping roles, routes and test ids; run the checks in "Verify the repo" and commit at the end of the phase.
 
 ## Open questions for the user
 
 Raise these during the mockup review if they're still open; record the answers as decisions.
 
-Reviews 1 and 2 answered the earlier questions (decisions 77–90). Still open:
+The three mockup reviews answered the earlier questions (decisions 77–93). Still open (none blocks M2-2):
 
-- **Child amount:** which single daily amount for every child? The mockups propose 250 g vegetables and 100 g fruit (milk 500 ml), the only values inside both of the user's ranges for 1–6 years (150–250 g, 75–100 g) and 7–12 years (250–300 g, 100 g).
-- **Babies under 1:** NIN amounts start at 1 year, but the Child group starts at 0. Let customers mark a member as under 1 so they're left out of suggestions, or count every child the same (the mockups do)?
-- **Milk suggestion rounding:** when the suggestion doesn't match a bottle size (1.6 L), Book milk offers the closest one-size bookings below and above (3 × 500 ml or 1 × 2 L). Keep that?
-- **Figma clean-up:** may the superseded rev 2 frames (second row) be deleted?
 - **Milk products:** milk types, exact bottle sizes between 500 ml and 2 L (mockups: 500 ml, 1 L, 2 L), prices and the dairy supplier.
 - **Pack pricing:** any rule beyond the sum of item prices (decision 67), such as discounts or a minimum value.
 - **Highlight rule:** the "High in …" thresholds and the disclaimer text (DEV in the mockups).
@@ -190,3 +189,6 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
   - Decisions 87–90 (one Child amount, double-chevron arrows with a grey "low", milk suggestions, NIN clearances by the founders); spec §3.3, §4.6, §5.6 and §6.10 updated.
   - App and admin mockups rev 3 rendered without page errors (28 and 35 screens). App A–D and admin D and G imported as "… · rev 3" frames (`21-2` to `24-2`; `25-2`, `26-2`).
   - Figma: the five superseded rev 1 frames in each file deleted (user approved); replaced rev 2 frames renamed and moved to a second row. `docs/ui/design-system.md` updated. Waiting for review 3.
+- **2026-12-12:** Review 3 applied as rev 4; **M2-1 done and approved** (checklist 1.7).
+  - Decisions 91–93 (Child amount, age groups from 1 year, closest milk bookings); spec §3.3, §5.6 and §6.10.
+  - App A and admin G re-rendered (no page errors) and imported (`30-2`, `28-2`); every older Figma frame deleted. `docs/ui/design-system.md` › "Release m2 designs (approved 2026-12-12)".

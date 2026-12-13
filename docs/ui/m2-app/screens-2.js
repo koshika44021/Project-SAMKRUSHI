@@ -1,4 +1,4 @@
-/* SAMKRUSHI release m2 — Android app mockups, part 2 (flows C–E) and the board. Rev 3: review 2 applied.
+/* SAMKRUSHI release m2 — Android app mockups, part 2 (flows C–E) and the board. Rev 4: review 3 applied.
  * Uses the m1 helpers and the m2 helpers from part 1 (window.M2A). Sample content only. */
 (() => {
   const {
@@ -23,7 +23,7 @@
   } = window.M2A;
   const { homeHeaderSeg, pcN } = window.M2A;
   const FLOWS = window.M2AF;
-  const REV = 'rev 3';
+  const REV = 'rev 4';
 
   /* ================= M2-C · NUTRIENT VALUES (product detail) ================= */
   const v5 = nv('carrot', 500);

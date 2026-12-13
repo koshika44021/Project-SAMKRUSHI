@@ -24,7 +24,7 @@
     newTag,
     list,
   } = window.M2H;
-  const REV = 'rev 3';
+  const REV = 'rev 4';
   const FLOWS = window.M2F;
 
   /* ================= M2-E · PROCUREMENT & INVENTORY ================= */
@@ -1067,11 +1067,11 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
           ['Age group', '#Vegetables', '#Fruit', '#Milk', 'Status', ''],
           [
             [
-              '<b>Child</b> · 0–12 years',
+              '<b>Child</b> · 1–12 years',
               '<b class="mono">250 g</b>',
               '<b class="mono">100 g</b>',
               '<b class="mono">500 ml</b>',
-              pill('Proposed', 'warn'),
+              pill('Approved', 'ok'),
               pen(),
             ],
             [
@@ -1092,7 +1092,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
             ],
           ],
         ) +
-          `<div style="padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px">${note('Every child counts the same amount (decision 87). Proposed: 250 g vegetables and 100 g fruit, the values inside both of your ranges for 1–6 years (150–250 g, 75–100 g) and 7–12 years (250–300 g, 100 g). Babies under 1 aren’t counted.')}${note('Milk suggestions add up each member’s amount (decision 89). For 2 adults, 1 teen and 1 child that is 1.6 L a day.')}</div>`,
+          `<div style="padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px">${note('Age groups start at 1 year, and every child counts the same amount (decisions 87, 91, 92).')}${note('Milk suggestions add up each member’s amount (decision 89). For 2 adults, 1 teen and 1 child that is 1.6 L a day. Book milk offers the closest bookings with one bottle size (decision 93).')}</div>`,
       ),
       card(
         'Nutrient highlights',
@@ -1214,7 +1214,7 @@ ${card('Problems', '2 open', '', list([prob('bell', '3 push notifications failed
 
   FLOWS.push([
     'M2-G · Admin',
-    'System health gains the m2 jobs. Settings gains Packs and Nutrition targets, and Fees & limits gains pack and milk rules. Nutrition targets has one daily amount per age group: every child counts the same (decision 87), and the milk amounts drive milk suggestions (decision 89).',
+    'System health gains the m2 jobs. Settings gains Packs and Nutrition targets, and Fees & limits gains pack and milk rules. Nutrition targets has one approved daily amount per age group, from 1 year: every child counts the same (decisions 87, 91, 92), and the milk amounts drive milk suggestions (decision 89).',
     [
       ['System health', health],
       ['Settings · fees & limits', feesSettings],

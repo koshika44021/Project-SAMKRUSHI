@@ -6,6 +6,7 @@
  * high/low arrows, Packs | Milk switch on Home, wallet usable for packs.
  * Rev 3 (2026-12-12): double-chevron arrows (green = high in, neutral grey = low in), one daily amount for
  * every child, milk suggestions from the NIN milk amounts (Family, Home · Milk, Book milk).
+ * Rev 4 (2026-12-12): age groups start at 1 year (Child 1–12).
  * Every name, price, nutrient value, date and code is sample content. "Today" is Fri 11 Dec 2026
  * (My milk, the wallet and the milk delivery: Mon 14 Dec). */
 (() => {
@@ -437,7 +438,7 @@
 
   /* ================= M2-A · FAMILY ================= */
   const AGES = [
-    ['baby', 'Child', '0–12 years'],
+    ['baby', 'Child', '1–12 years'],
     ['smile', 'Teen', '13–18 years'],
     ['user', 'Adult', 'Above 18 years'],
   ];
@@ -475,7 +476,7 @@
         '',
       )}</div><div style="background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin-top:10px"><div class="muted" style="font-size:11px">Suggested for your family</div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:2px"><span>3-day pack</span><b>4.4 kg vegetables · 1.2 kg fruit</b></div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:2px"><span style="display:flex;align-items:center;gap:4px">${J('milk', 13, DEEP, 2.2)}Milk</span><b>1.6 L a day</b></div></div>`,
   )}
-  <div class="card" style="overflow:hidden;margin-top:8px">${mem('PR', 'Priya', true, 'Adult · above 18 years', true)}${mem('RR', 'Ravi', false, 'Adult · above 18 years')}${mem('M3', 'Member 3', false, 'Teen · 13–18 years')}${mem('M4', 'Member 4', false, 'Child · 0–12 years')}</div>
+  <div class="card" style="overflow:hidden;margin-top:8px">${mem('PR', 'Priya', true, 'Adult · above 18 years', true)}${mem('RR', 'Ravi', false, 'Adult · above 18 years')}${mem('M3', 'Member 3', false, 'Teen · 13–18 years')}${mem('M4', 'Member 4', false, 'Child · 1–12 years')}</div>
   <div class="btn outline" style="margin-top:8px;font-size:14px">${J('userPlus', 18)} Add a family member <span class="muted" style="font-size:11.5px;font-weight:500">4 of 10</span></div>
   <div class="src" style="margin:10px 6px">${I('info', 13, 'rgba(0,0,0,.5)')}<span>Suggestions use NIN reference amounts for each age group. They're a guide, not diet advice.</span></div>
 </div>${navEnd('Family')}`,
@@ -494,7 +495,7 @@
 
   FLOWS.push([
     'M2-A · Family',
-    'Fifth tab. Each member has an optional name (default "Member N") and an age group: Child 0–12, Teen 13–18, Adult above 18 (decision 83). Every child counts the same daily amount (decision 87), and suggestions cover milk too (decision 89). The account holder is Member 1. Only the customer sees this data.',
+    'Fifth tab. Each member has an optional name (default "Member N") and an age group: Child 1–12, Teen 13–18, Adult above 18 (decisions 83, 92). Every child counts the same daily amount (decisions 87, 91), and suggestions cover milk too (decision 89). The account holder is Member 1. Only the customer sees this data.',
     [
       ['Family — first visit', famFirst],
       ['Family — members', famList],
