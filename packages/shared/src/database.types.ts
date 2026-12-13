@@ -3651,6 +3651,8 @@ export type Database = {
       customer_withdraw_account_deletion: { Args: { p_request_id?: string }; Returns: Json };
       dashboard_overview: { Args: { p_business_date: string }; Returns: Json };
       dashboard_procurement_widgets: { Args: Record<PropertyKey, never>; Returns: Json };
+      dashboard_recent_updates: { Args: { p_limit?: number }; Returns: Json };
+      dashboard_supply_series: { Args: { p_days: number; p_end_date: string }; Returns: Json };
       get_customer_app_config: { Args: Record<PropertyKey, never>; Returns: Json };
       get_delivery_slots: {
         Args: { p_days?: number; p_from?: string; p_zone_id: string };

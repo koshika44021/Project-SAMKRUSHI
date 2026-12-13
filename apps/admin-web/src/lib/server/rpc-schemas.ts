@@ -227,6 +227,34 @@ export const adminSearchSchema = z.object({
 });
 export type AdminSearchResult = z.infer<typeof adminSearchSchema>;
 
+/** dashboard_supply_series (ADR-0018 §7): kg per business date; count units apart. */
+export const supplySeriesSchema = z.object({
+  endDate: z.string(),
+  days: z.number().int(),
+  points: z.array(
+    z.object({
+      date: z.string(),
+      kg: qty,
+      other: z.array(z.object({ unit: z.string(), quantity: qty })),
+    }),
+  ),
+});
+export type SupplySeries = z.infer<typeof supplySeriesSchema>;
+
+/** dashboard_recent_updates (ADR-0018 §7): who, what and when; never before or after values. */
+export const recentUpdatesSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    at: z.string(),
+    actorName: z.string(),
+    entityType: z.string(),
+    entityId: z.string(),
+    action: z.enum(['insert', 'update', 'delete']),
+    label: z.string().nullable(),
+  }),
+);
+export type RecentUpdate = z.infer<typeof recentUpdatesSchema>[number];
+
 /** Customer state for staff (ADR-0018 §5). */
 export const CUSTOMER_STATUSES = ['active', 'deletion_requested', 'deleted'] as const;
 const customerStatusSchema = z.enum(CUSTOMER_STATUSES);

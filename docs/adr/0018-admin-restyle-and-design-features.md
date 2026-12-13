@@ -91,6 +91,11 @@ The admin app is Next.js 16 (App Router) with Tailwind CSS v4. Pages build their
 - The greeting uses the staff member's first name and the IST time of day. The date chips set the business date the page shows.
 - **Supply chart:** `dashboard_supply_series(p_end_date, p_days)` (8 or 30 days) adds up farmer-confirmed supply per business date for products sold by weight, in kilograms, shown as tonnes from 1,000 kg. Weights can't be added across units, so products sold by piece or bunch are counted separately in the tooltip.
 - **Recent updates:** `dashboard_recent_updates(p_limit)` returns a safe view of recent audit events: time, actor name, entity type, action and a label. It covers only the entity types the caller can view and never includes old or new values. This is the explicit, scoped delegation that ADR-0005 rule 6 requires; the full Audit history stays super_admin-only.
+- _Amended 2026-12-13 (as built in step 2.6):_
+  - The date chips are Today and the next two business dates, plus the selected date when it is another one (`?date=`). The page still opens on today. "Add supply" shows for the roles that manage supply.
+  - The chart ends at the selected date; 8 or 30 days (`?days=30`). It counts active records with a quantity above zero, as the "supply records" KPI does. Mass units are converted to kg (500 g counts as 0.5 kg); each count unit (bunch, piece) is totalled on its own and shown in the bar's tooltip.
+  - The feed shows changes made by staff only, so orders that customers place in the app don't flood it. Entity types by role: supply (supply roles), farmers, products, purchase orders, goods receipts and operations exceptions (inventory roles), orders, payment exceptions and refunds (payment roles), support chats and account deletion requests (support roles), and staff, settings and policies (super_admin). The label is the record's current name or number (no amounts or quantities; deletion requests have no label).
+  - The design's "Needs attention" card holds the supply alerts the page already had (zero supply, expired and inactive records, inactive farmers with supply); "Recent updates" replaces the "Recent supply updates" list.
 
 ### 8. Settings editors
 
