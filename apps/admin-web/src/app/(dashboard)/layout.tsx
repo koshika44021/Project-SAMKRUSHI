@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icons';
 import { Avatar } from '@/components/ui/primitives';
 import { requireStaff } from '@/lib/auth/session';
 import { signOut } from '../(auth)/login/actions';
+import { GlobalSearch } from './_search/global-search';
 import { type NavGroup, type NavItem, NavLinks } from './nav-links';
 import { ShellFrame } from './shell-frame';
 
@@ -221,14 +222,21 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   );
 
   const header = (
-    <div className="ml-auto flex items-center gap-3.5">
-      <div className="flex h-10 items-center gap-2 rounded-xl border border-brand/40 bg-tint px-3.5 text-[12.5px]">
-        <Icon name="calendar" size={16} className="text-brand-deep" />
-        <span className="hidden text-ink-2 sm:inline">Business date</span>
-        <time dateTime={businessDate} data-testid="header-business-date" className="font-semibold">
-          {formatBusinessDate(businessDate)}
-        </time>
-        <span className="text-ink-3">IST</span>
+    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+      <GlobalSearch />
+      <div className="ml-auto flex items-center gap-3.5">
+        <div className="flex h-10 items-center gap-2 rounded-xl border border-brand/40 bg-tint px-3.5 text-[12.5px]">
+          <Icon name="calendar" size={16} className="text-brand-deep" />
+          <span className="hidden text-ink-2 sm:inline">Business date</span>
+          <time
+            dateTime={businessDate}
+            data-testid="header-business-date"
+            className="font-semibold"
+          >
+            {formatBusinessDate(businessDate)}
+          </time>
+          <span className="text-ink-3">IST</span>
+        </div>
       </div>
     </div>
   );

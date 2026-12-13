@@ -181,3 +181,48 @@ export const staffListSchema = z.array(
   }),
 );
 export type StaffListItem = z.infer<typeof staffListSchema>[number];
+
+/** admin_search (ADR-0018 §4): a group is null when the caller's roles may not see it. */
+export const adminSearchSchema = z.object({
+  query: z.string(),
+  farmers: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        code: z.string(),
+        status: z.string(),
+        location: z.string(),
+        phone: z.string().nullable(),
+      }),
+    )
+    .nullable(),
+  products: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        code: z.string(),
+        localName: z.string().nullable(),
+        baseUnit: z.string(),
+        isActive: z.boolean(),
+      }),
+    )
+    .nullable(),
+  orders: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        orderNumber: z.string(),
+        status: z.string(),
+        totalPaise: z.number().int(),
+        deliveryDate: z.string(),
+        customerName: z.string().nullable(),
+      }),
+    )
+    .nullable(),
+  customers: z
+    .array(z.object({ id: z.uuid(), name: z.string().nullable(), phone: z.string().nullable() }))
+    .nullable(),
+});
+export type AdminSearchResult = z.infer<typeof adminSearchSchema>;

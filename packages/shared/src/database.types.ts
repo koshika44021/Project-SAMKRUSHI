@@ -3369,6 +3369,7 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string; p_request_id?: string };
         Returns: Json;
       };
+      admin_search: { Args: { p_query: string }; Returns: Json };
       admin_set_batch_status: {
         Args: {
           p_batch_id: string;
