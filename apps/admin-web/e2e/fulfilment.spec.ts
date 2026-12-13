@@ -91,7 +91,7 @@ test.describe('rider route', () => {
     await expect(page.getByText(/That code doesn't match/)).toBeVisible();
     await page.getByTestId('rider-code').fill(code);
     await page.getByTestId('rider-deliver').click();
-    await expect(page.getByText('Delivered ✓')).toBeVisible();
+    await expect(page.getByTestId('rider-delivered')).toContainText(/^Delivered · Today, /);
     expect((await waitForOrder(order.orderId, (o) => o.status === 'delivered')).status).toBe(
       'delivered',
     );

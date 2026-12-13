@@ -8,12 +8,26 @@ import {
 } from '@samkrushi/shared';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { CodeInput } from '@/components/ui/client';
+import { Icon } from '@/components/ui/icons';
+import { buttonClass, cx } from '@/components/ui/primitives';
 import { confirmDelivery, markFailed, markOutForDelivery } from '../actions';
 
 type Result = { ok: boolean; message?: string; error?: { message: string } };
 
-/** Stop actions (design 15). Every outcome is decided by the server. */
-export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
+const PRIMARY = buttonClass('primary', 'w-full', 'lg');
+// The design's secondary button with deep orange text; `!` because the variant sets the ink colour.
+const SECONDARY = buttonClass('secondary', 'w-full text-brand-deep!', 'lg');
+
+/** Stop actions (m1 design 15). Every outcome is decided by the server. */
+export function RiderStop({
+  delivery,
+  deliveredLabel,
+}: {
+  delivery: RiderDelivery;
+  /** "Today, 7:12 am", formatted on the server. */
+  deliveredLabel: string | null;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -39,31 +53,34 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
 
   if (delivery.status === 'delivered') {
     return (
-      <p className="mt-6 rounded-xl bg-tint-2 p-4 text-center font-semibold text-brand-deep">
-        Delivered ✓
+      <p
+        className="flex items-center justify-center gap-2 rounded-2xl bg-tint-2 p-4 text-center font-semibold text-brand-deep"
+        data-testid="rider-delivered"
+      >
+        <Icon name="check" size={18} strokeWidth={2.6} />
+        Delivered{deliveredLabel ? ` · ${deliveredLabel}` : ''}
       </p>
     );
   }
   if (delivery.status === 'failed') {
     return (
-      <p className="mt-6 rounded-xl bg-tint p-4 text-center text-brand-deep">
+      <p className="rounded-2xl bg-tint p-4 text-center text-[13px] text-brand-deep">
         Not delivered: {delivery.failedReason}. Dispatch will reassign or return it.
       </p>
     );
   }
 
-  const primary =
-    'w-full rounded-2xl bg-brand py-4 text-lg font-semibold text-white disabled:opacity-60';
-  const secondary =
-    'w-full rounded-2xl border border-line-2 bg-white py-4 text-lg font-semibold text-brand-deep';
-
   if (delivery.status === 'assigned') {
     return (
-      <div className="mt-auto space-y-3 pt-6">
-        {error ? <p className="text-sm text-brand-deep">{error}</p> : null}
+      <div className="mt-auto flex flex-col gap-3 pt-6">
+        {error ? (
+          <p className="text-sm text-brand-deep" role="alert">
+            {error}
+          </p>
+        ) : null}
         <button
           type="button"
-          className={primary}
+          className={PRIMARY}
           disabled={pending}
           onClick={() => run(() => markOutForDelivery(delivery.assignmentId))}
           data-testid="rider-start"
@@ -82,114 +99,134 @@ export function RiderStop({ delivery }: { delivery: RiderDelivery }) {
     }
   })();
 
-  return (
-    <div className="mt-6 flex flex-1 flex-col">
-      {!failing ? (
-        <>
-          <label htmlFor="delivery-code" className="text-lg font-semibold">
-            Enter delivery code
-          </label>
-          <p className="text-sm text-ink-3">Ask the customer for the code in their app.</p>
-          <input
-            id="delivery-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className="mt-3 w-full rounded-2xl border-2 border-brand/50 bg-white p-4 text-center text-3xl font-bold tracking-[0.6em]"
-            data-testid="rider-code"
-          />
-          {delivery.codDuePaise > 0 ? (
-            <div className="mt-4 flex items-center justify-between rounded-2xl border border-line bg-white p-4">
-              <label htmlFor="cash" className="text-sm">
-                Cash collected (due {formatInr(delivery.codDuePaise)})
-              </label>
+  if (failing) {
+    return (
+      <div className="mt-3 flex flex-1 flex-col">
+        <p className="text-[15px] font-semibold">Why couldn&apos;t you deliver?</p>
+        <div className="mt-3 flex flex-col gap-2">
+          {DELIVERY_FAILURE_REASONS.map((r) => (
+            <label
+              key={r}
+              className={cx(
+                'flex items-center gap-2.5 rounded-xl border bg-white p-3 text-[13px]',
+                reason === r ? 'border-brand' : 'border-line',
+              )}
+            >
               <input
-                id="cash"
-                inputMode="decimal"
-                value={cash}
-                onChange={(e) => setCash(e.target.value)}
-                className="w-28 rounded-xl border border-line-2 p-2 text-right font-semibold"
-                data-testid="rider-cash"
+                type="radio"
+                name="reason"
+                checked={reason === r}
+                onChange={() => setReason(r)}
+                className="size-4 accent-brand"
               />
-            </div>
-          ) : null}
-          {error ? (
-            <p className="mt-3 text-sm text-brand-deep" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="mt-auto space-y-3 pt-6">
-            <button
-              type="button"
-              className={primary}
-              disabled={pending || code.length < 4}
-              onClick={() =>
-                run(() =>
-                  confirmDelivery({
-                    assignmentId: delivery.assignmentId,
-                    code,
-                    codCollectedPaise: delivery.codDuePaise > 0 ? cashPaise : null,
-                  }),
-                )
-              }
-              data-testid="rider-deliver"
-            >
-              Mark delivered
-            </button>
-            <button
-              type="button"
-              className={secondary}
-              onClick={() => setFailing(true)}
-              data-testid="rider-fail"
-            >
-              Couldn&apos;t deliver
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="text-lg font-semibold">Why couldn&apos;t you deliver?</p>
-          <div className="mt-3 space-y-2">
-            {DELIVERY_FAILURE_REASONS.map((r) => (
-              <label
-                key={r}
-                className="flex items-center gap-2 rounded-xl border border-line bg-white p-3 text-sm"
-              >
-                <input
-                  type="radio"
-                  name="reason"
-                  checked={reason === r}
-                  onChange={() => setReason(r)}
-                />
-                {r}
-              </label>
-            ))}
+              {r}
+            </label>
+          ))}
+          <input
+            aria-label="Other reason"
+            placeholder="Other reason"
+            className="h-11 w-full rounded-xl border border-line-2 bg-white px-3 text-base focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none"
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+        {error ? (
+          <p className="mt-3 text-sm text-brand-deep" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="mt-auto flex flex-col gap-2.5 pt-6">
+          <button
+            type="button"
+            className={PRIMARY}
+            disabled={pending}
+            onClick={() => run(() => markFailed({ assignmentId: delivery.assignmentId, reason }))}
+            data-testid="rider-fail-confirm"
+          >
+            Confirm not delivered
+          </button>
+          <button type="button" className={SECONDARY} onClick={() => setFailing(false)}>
+            Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 flex flex-1 flex-col gap-3">
+      <div>
+        <label htmlFor="delivery-code" className="block text-[15px] font-semibold">
+          Enter delivery code
+        </label>
+        <p id="delivery-code-help" className="mt-0.5 text-[12.5px] text-ink-2">
+          Ask the customer for the code in their app.
+        </p>
+      </div>
+      <CodeInput
+        id="delivery-code"
+        length={4}
+        maxLength={6}
+        size="lg"
+        highlight="empty"
+        value={code}
+        onChange={setCode}
+        describedBy="delivery-code-help"
+        testId="rider-code"
+      />
+      {delivery.codDuePaise > 0 ? (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-3.5 py-3">
+          <label htmlFor="cash" className="text-[13px]">
+            Cash collected
+          </label>
+          <span className="flex h-[38px] w-[120px] items-center gap-1 rounded-[11px] border border-line-2 bg-white px-3 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+            <span className="text-ink-3">₹</span>
             <input
-              aria-label="Other reason"
-              placeholder="Other reason"
-              className="w-full rounded-xl border border-line-2 p-3 text-sm"
-              onChange={(e) => setReason(e.target.value)}
+              id="cash"
+              inputMode="decimal"
+              value={cash}
+              onChange={(e) => setCash(e.target.value)}
+              aria-describedby="cash-due"
+              className="w-full min-w-0 bg-transparent text-right text-base font-semibold outline-none"
+              data-testid="rider-cash"
             />
-          </div>
-          {error ? <p className="mt-3 text-sm text-brand-deep">{error}</p> : null}
-          <div className="mt-auto space-y-3 pt-6">
-            <button
-              type="button"
-              className={primary}
-              disabled={pending}
-              onClick={() => run(() => markFailed({ assignmentId: delivery.assignmentId, reason }))}
-              data-testid="rider-fail-confirm"
-            >
-              Confirm not delivered
-            </button>
-            <button type="button" className={secondary} onClick={() => setFailing(false)}>
-              Back
-            </button>
-          </div>
-        </>
-      )}
+          </span>
+          <span id="cash-due" className="sr-only">
+            Due {formatInr(delivery.codDuePaise)}
+          </span>
+        </div>
+      ) : null}
+      {error ? (
+        <p className="text-sm text-brand-deep" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-auto flex flex-col gap-2.5 pt-6">
+        <button
+          type="button"
+          className={PRIMARY}
+          disabled={pending || code.length < 4}
+          onClick={() =>
+            run(() =>
+              confirmDelivery({
+                assignmentId: delivery.assignmentId,
+                code,
+                codCollectedPaise: delivery.codDuePaise > 0 ? cashPaise : null,
+              }),
+            )
+          }
+          data-testid="rider-deliver"
+        >
+          Mark delivered
+        </button>
+        <button
+          type="button"
+          className={SECONDARY}
+          onClick={() => setFailing(true)}
+          data-testid="rider-fail"
+        >
+          Couldn&apos;t deliver
+        </button>
+      </div>
     </div>
   );
 }

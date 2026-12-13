@@ -41,6 +41,21 @@ export type CheckoutSessionView =
       storeName: string | null;
       /** Customer's sign-in phone (E.164) for Razorpay `prefill.contact` only. */
       prefillContact?: string | null;
+      // Added by migration 20261213170000. Optional so the page still opens the payment if a
+      // database without them answers; it then counts from `expiresAt` and shows the amount only.
+      /** Seconds left on the stock and slot hold, by the database clock. */
+      holdSeconds?: number;
+      /** The summary card. */
+      itemCount?: number;
+      deliveryDate?: string;
+      /** "HH:MM" (IST wall clock). */
+      slotStartsAt?: string;
+      slotEndsAt?: string;
+      subtotalPaise?: number;
+      discountPaise?: number;
+      deliveryFeePaise?: number;
+      /** Exclusive tax only; inclusive tax is inside the prices. */
+      taxPaise?: number;
     }
   | {
       state: 'invalid' | 'used' | 'expired' | 'paid_or_closed' | 'unavailable';

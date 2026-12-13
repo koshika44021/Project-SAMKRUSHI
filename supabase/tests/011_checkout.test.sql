@@ -223,6 +223,24 @@ select is(tests.ctx('opened') ->> 'prefillContact', '+919999960001',
 select is(tests.ctx('opened') ->> 'state', 'ready', 'the payment page exchanges the token');
 select is((tests.ctx('opened') ->> 'amountPaise')::bigint, 13000::bigint, 'the page gets the server amount');
 select is(tests.ctx('opened') ->> 'providerOrderId', 'order_P6TEST0001', 'and the server-created provider order');
+-- The summary card (ADR-0018 §11): items, delivery date and window, and the order's money lines.
+select is((tests.ctx('opened') ->> 'itemCount')::int,
+  (select sum(i.quantity)::int from public.order_items i where i.order_id = (tests.ctx('o1') #>> '{order,id}')::uuid),
+  'the page gets the item count');
+select ok(tests.ctx('opened') ->> 'deliveryDate' = (select o.delivery_date::text from public.orders o
+    where o.id = (tests.ctx('o1') #>> '{order,id}')::uuid)
+  and tests.ctx('opened') ->> 'slotStartsAt' ~ '^\d{2}:\d{2}$'
+  and tests.ctx('opened') ->> 'slotEndsAt' ~ '^\d{2}:\d{2}$',
+  'and the delivery date and window');
+select is((tests.ctx('opened') ->> 'subtotalPaise')::bigint - (tests.ctx('opened') ->> 'discountPaise')::bigint
+          + (tests.ctx('opened') ->> 'deliveryFeePaise')::bigint + (tests.ctx('opened') ->> 'taxPaise')::bigint,
+  (tests.ctx('opened') ->> 'amountPaise')::bigint, 'the money lines add up to the amount charged');
+select is((tests.ctx('opened') ->> 'deliveryFeePaise')::bigint,
+  (select o.delivery_fee_paise from public.orders o where o.id = (tests.ctx('o1') #>> '{order,id}')::uuid),
+  'the delivery fee is the order''s');
+select ok((tests.ctx('opened') ->> 'holdSeconds')::int between 1
+    and ceil(extract(epoch from ((tests.ctx('opened') ->> 'expiresAt')::timestamptz - now())))::int,
+  'and the seconds left on the hold, by the database clock');
 select is(public.service_open_checkout_session(tests.ctx('session') ->> 'token') ->> 'state', 'used', 'tokens are single-use');
 select is(public.service_open_checkout_session(repeat('a', 64)) ->> 'state', 'invalid', 'unknown tokens are invalid');
 

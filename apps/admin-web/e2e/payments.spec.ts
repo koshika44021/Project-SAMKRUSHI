@@ -38,7 +38,11 @@ test.describe('hosted payment page (public)', () => {
     const path = new URL(order.paymentUrl).pathname;
     await page.goto(path);
     await expect(page.getByTestId('pay-amount')).toHaveText('₹85.00');
-    await expect(page.getByText(`Order ${order.orderNumber}`)).toBeVisible();
+    await expect(page.getByText(`Order #${order.orderNumber}`)).toBeVisible();
+    // The summary card and the hold countdown (ADR-0018 §11).
+    await expect(page.getByTestId('pay-summary')).toContainText(/^1 item · \w{3}, \d{1,2} \w{3}, /);
+    await expect(page.getByText('Items total')).toBeVisible();
+    await expect(page.getByTestId('pay-hold')).toContainText(/held for \d+:\d{2} more minutes/);
     await expect(page.getByText('DEV payment simulator')).toBeVisible();
     await expectAppReturn(page, () => page.getByTestId('sim-pay-success').click(), 'success');
     expect(

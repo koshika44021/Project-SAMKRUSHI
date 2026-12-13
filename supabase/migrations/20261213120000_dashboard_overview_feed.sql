@@ -155,7 +155,7 @@ set search_path = ''
 as $$
 declare
   v_limit integer := least(50, greatest(1, coalesce(p_limit, 10)));
-  v_types text[] := '{}';
+  v_types text[] := '{}'::text[];
 begin
   if not private.is_dashboard_staff() then
     raise exception 'not authorized' using errcode = 'PT403';
