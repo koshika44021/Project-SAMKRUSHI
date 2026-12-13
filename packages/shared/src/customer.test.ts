@@ -5,11 +5,13 @@ import {
   otpVerifySchema,
   phoneSignInSchema,
   profileUpdateSchema,
+  deliveriesPausedSchema,
   deliverySlotSaveSchema,
   readAppConfig,
   saveAddressRequestSchema,
   storeDisplayNameSchema,
   supportContactsSchema,
+  zonePinSchema,
 } from './customer.ts';
 
 describe('delivery slot editor (ADR-0018 §8)', () => {
@@ -38,6 +40,36 @@ describe('delivery slot editor (ADR-0018 §8)', () => {
     expect(issues({ cutoffDate: '2026-12-15', cutoffTime: '06:30' })).toEqual(['cutoffTime']);
     expect(issues({ capacity: '-1' })).toEqual(['capacity']);
     expect(issues({ reason: '' })).toEqual(['reason']);
+  });
+});
+
+describe('zones and pausing (ADR-0018 §8)', () => {
+  const zoneId = '00000000-0000-4000-8000-000000000001';
+
+  it('checks PIN codes', () => {
+    expect(zonePinSchema.parse({ zoneId, pinCode: ' 500081 ', reason: 'DEV pin' }).pinCode).toBe(
+      '500081',
+    );
+    expect(zonePinSchema.safeParse({ zoneId, pinCode: '050081', reason: 'DEV pin' }).success).toBe(
+      false,
+    );
+    expect(zonePinSchema.safeParse({ zoneId, pinCode: '50008', reason: 'DEV pin' }).success).toBe(
+      false,
+    );
+  });
+
+  it('needs the customer message to pause, not to resume', () => {
+    const base = { zoneId: null, reason: 'DEV weather' };
+    expect(deliveriesPausedSchema.safeParse({ ...base, paused: true, message: '' }).success).toBe(
+      false,
+    );
+    expect(
+      deliveriesPausedSchema.safeParse({ ...base, paused: true, message: 'Closed for rain' })
+        .success,
+    ).toBe(true);
+    expect(deliveriesPausedSchema.safeParse({ ...base, paused: false, message: '' }).success).toBe(
+      true,
+    );
   });
 });
 

@@ -18,6 +18,12 @@ export default async function SettingsLayout({ children }: { children: ReactNode
       visible: capabilities.manageCheckoutSettings(roles),
     },
     {
+      href: '/settings/zones',
+      label: 'Service zones & PINs',
+      icon: 'pin',
+      visible: capabilities.manageDeliverySettings(roles),
+    },
+    {
       href: '/settings/slots',
       label: 'Delivery slots',
       icon: 'clock',
@@ -34,6 +40,12 @@ export default async function SettingsLayout({ children }: { children: ReactNode
       label: 'Policies',
       icon: 'file',
       visible: capabilities.managePolicies(roles),
+    },
+    {
+      href: '/settings/pause',
+      label: 'Pause deliveries',
+      icon: 'pause',
+      visible: capabilities.manageDeliverySettings(roles),
     },
   ];
   const items = sections

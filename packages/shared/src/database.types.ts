@@ -3086,6 +3086,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_add_zone_pin: {
+        Args: { p_pin_code: string; p_reason: string; p_request_id?: string; p_zone_id: string };
+        Returns: Json;
+      };
       admin_adjust_stock: {
         Args: {
           p_batch_id: string;
@@ -3311,6 +3315,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_list_zones: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_mark_notifications_seen: { Args: { p_as_of: string }; Returns: string };
       admin_pack_order: {
         Args: {
@@ -3374,6 +3379,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_remove_zone_pin: {
+        Args: { p_pin_code: string; p_reason: string; p_request_id?: string };
+        Returns: Json;
+      };
+      admin_rename_zone: {
+        Args: {
+          p_expected_version: number;
+          p_name: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_zone_id: string;
+        };
+        Returns: Json;
+      };
       admin_reply_support_ticket: {
         Args: { p_body: string; p_internal?: boolean; p_request_id?: string; p_ticket_id: string };
         Returns: Json;
@@ -3431,6 +3450,16 @@ export type Database = {
           p_reason: string;
           p_request_id?: string;
           p_status: Database['public']['Enums']['batch_status'];
+        };
+        Returns: Json;
+      };
+      admin_set_deliveries_paused: {
+        Args: {
+          p_message: string;
+          p_paused: boolean;
+          p_reason: string;
+          p_request_id?: string;
+          p_zone_id: string;
         };
         Returns: Json;
       };

@@ -482,6 +482,37 @@ export async function devZone(): Promise<{ id: string; name: string }> {
   return { id: data?.id ?? '', name: data?.name ?? '' };
 }
 
+const SETTINGS_ZONE = { code: 'E2E-ZONE-SET', name: 'E2E Settings Zone' };
+
+/** A zone of its own for the zone and pause tests: no slots, never used by checkout. */
+export async function settingsZone(): Promise<{ id: string; code: string; name: string }> {
+  const { data: found } = await admin
+    .from('service_zones')
+    .select('id, code, name')
+    .eq('code', SETTINGS_ZONE.code)
+    .maybeSingle();
+  if (found) return found;
+  const { data } = ok(
+    await admin
+      .from('service_zones')
+      .insert({ ...SETTINGS_ZONE, status: 'active', is_test: true })
+      .select('id, code, name')
+      .single(),
+  );
+  return { id: data?.id ?? '', code: SETTINGS_ZONE.code, name: SETTINGS_ZONE.name };
+}
+
+/** Puts the settings zone back: its name, taking orders, no PINs. */
+export async function resetSettingsZone(id: string): Promise<void> {
+  ok(
+    await admin
+      .from('service_zones')
+      .update({ name: SETTINGS_ZONE.name, status: 'active', suspension_message: null })
+      .eq('id', id),
+  );
+  ok(await admin.from('zone_pin_codes').update({ is_active: false }).eq('zone_id', id));
+}
+
 /** Removes the slots a Settings test added on its own far-future date (best effort). */
 export async function removeSlots(zoneId: string, date: string): Promise<void> {
   await admin.from('delivery_slots').delete().eq('zone_id', zoneId).eq('slot_date', date);

@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { devZone, removeSlots, restoreSetting, settingValue } from './checkout-fixture';
+import {
+  devZone,
+  removeSlots,
+  resetSettingsZone,
+  restoreSetting,
+  settingsZone,
+  settingValue,
+} from './checkout-fixture';
 import { runId, storageStateFor } from './fixtures';
 
 // M2-2 step 2.7 (ADR-0018 §8): the Settings sections and Store & contacts. The test puts the
@@ -76,9 +83,13 @@ test.describe('operations: delivery slots', () => {
         .getByRole('navigation', { name: 'Main' })
         .getByRole('link', { name: 'Settings', exact: true })
         .click();
-      await expect(page).toHaveURL(/\/settings\/slots/);
+      await expect(page).toHaveURL(/\/settings\/zones$/);
       const sections = page.getByRole('navigation', { name: 'Settings' });
-      await expect(sections.getByRole('link')).toHaveText(['Delivery slots']);
+      await expect(sections.getByRole('link')).toHaveText([
+        'Service zones & PINs',
+        'Delivery slots',
+        'Pause deliveries',
+      ]);
 
       await page.goto(`/settings/slots?zone=${zone.id}&date=${date}`);
       const card = page.getByTestId('delivery-slots');
@@ -111,6 +122,62 @@ test.describe('operations: delivery slots', () => {
       await expect(row).toContainText('Closed');
     } finally {
       await removeSlots(zone.id, date);
+    }
+  });
+});
+
+test.describe('operations: zones and pausing', () => {
+  test.use({ storageState: storageStateFor('ops') });
+
+  test('renames a zone, adds and removes a PIN, pauses and resumes the zone', async ({ page }) => {
+    const zone = await settingsZone();
+    const pin = `99959${Math.floor(Math.random() * 10)}`;
+    try {
+      await page.goto('/settings/zones');
+      const card = page.getByTestId(`zone-${zone.code}`);
+      await card.getByRole('button', { name: 'Rename' }).click();
+      const drawer = page.getByRole('dialog');
+      await drawer.getByLabel('Zone name').fill(`${zone.name} ${runId}`);
+      await drawer.getByLabel('Reason for the change').fill('E2E rename');
+      await drawer.getByRole('button', { name: 'Save name' }).click();
+      await expect(drawer).toBeHidden();
+      await expect(card.getByRole('heading', { name: `${zone.name} ${runId}` })).toBeVisible();
+
+      const add = page.getByTestId(`add-pin-${zone.code}`);
+      await add.getByLabel('New PIN code').fill(pin);
+      await add.getByLabel('Reason').fill('E2E pin');
+      await add.getByRole('button', { name: 'Add PIN' }).click();
+      await expect(page.getByTestId(`pins-${zone.code}`)).toContainText(pin);
+      await add.getByLabel('New PIN code').fill(pin);
+      await add.getByLabel('Reason').fill('E2E pin again');
+      await add.getByRole('button', { name: 'Add PIN' }).click();
+      await expect(add.getByText('This PIN is already in this zone')).toBeVisible();
+
+      await card.getByRole('button', { name: `Remove PIN ${pin}` }).click();
+      await drawer.getByLabel('Reason for the change').fill('E2E pin out');
+      await drawer.getByRole('button', { name: 'Remove PIN' }).click();
+      await expect(drawer).toBeHidden();
+      await expect(card.getByRole('button', { name: `Remove PIN ${pin}` })).toHaveCount(0);
+
+      await page.goto('/settings/pause');
+      const row = page.getByTestId(`pause-zone-${zone.code}`);
+      await row.getByRole('button', { name: 'Pause' }).click();
+      await drawer.getByLabel('Reason for the change').fill('E2E pause');
+      await drawer.getByRole('button', { name: 'Pause deliveries' }).click();
+      await expect(drawer.getByText(/Write the message customers see/)).toBeVisible();
+      await drawer.getByLabel('Message for customers').fill('E2E: no deliveries today');
+      await drawer.getByRole('button', { name: 'Pause deliveries' }).click();
+      await expect(drawer).toBeHidden();
+      await expect(row).toContainText('Paused');
+      await expect(row).toContainText('E2E: no deliveries today');
+
+      await row.getByRole('button', { name: 'Resume' }).click();
+      await drawer.getByLabel('Reason for the change').fill('E2E resume');
+      await drawer.getByRole('button', { name: 'Resume deliveries' }).click();
+      await expect(drawer).toBeHidden();
+      await expect(row).toContainText('Taking orders');
+    } finally {
+      await resetSettingsZone(zone.id);
     }
   });
 });

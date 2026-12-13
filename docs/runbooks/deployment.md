@@ -86,6 +86,7 @@ Do staging first, end to end, then repeat for production.
 4. **Settings the migrations don't create** (they come only from the dev seed, which never runs on a hosted project):
    - In the admin (**Settings › Fees & limits**, super_admin, with a reason): `checkout.quote_ttl_seconds`, `payment.status_check_min_interval_seconds`, `notification.sms_templates`.
    - In the admin (**Settings › Store & contacts**, super_admin, with a reason; since M2-2): the store name (`store.display_name`) and the support phone, email and hours (`support.contacts`). Both are created as customer-visible.
+   - **Delivery area:** create each service zone with SQL (`insert into public.service_zones (code, name) values ('<CODE>', '<founder-approved name>');`; the change is audited). Then add its PIN codes in **Settings › Service zones & PINs** and its slots in **Settings › Delivery slots** (super_admin or operations, with a reason). **Settings › Pause deliveries** pauses one zone or all of them with a message for customers.
    - With SQL (no admin editor yet; the change is audited): `app.min_supported_version` (`{"android": "0.1.0", "ios": "0.1.0"}`), `customer.max_addresses`. For example:
 
      ```sql

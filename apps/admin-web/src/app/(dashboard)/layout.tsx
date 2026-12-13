@@ -182,7 +182,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           href: capabilities.manageCheckoutSettings(roles)
             ? '/settings/store'
             : capabilities.manageDeliverySettings(roles)
-              ? '/settings/slots'
+              ? '/settings/zones'
               : '/settings/policies',
           label: 'Settings',
           icon: 'settings',

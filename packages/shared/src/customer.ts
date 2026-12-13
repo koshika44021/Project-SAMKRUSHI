@@ -218,6 +218,36 @@ export const deliverySlotSaveSchema = z
   });
 export type DeliverySlotSave = z.output<typeof deliverySlotSaveSchema>;
 
+/** Staff zone editor and pausing (ADR-0018 §8). The database re-checks every rule. */
+export const zoneRenameSchema = z.object({
+  zoneId: z.uuid(),
+  name: z.string().trim().min(2, 'Use at least 2 characters').max(120, 'Use up to 120 characters'),
+  expectedVersion: z.coerce.number().int().min(1),
+  reason: reasonSchema,
+});
+
+export const zonePinSchema = z.object({
+  zoneId: z.uuid(),
+  pinCode: z
+    .string()
+    .trim()
+    .regex(/^[1-9]\d{5}$/, 'A PIN code has 6 digits and doesn’t start with 0'),
+  reason: reasonSchema,
+});
+
+export const deliveriesPausedSchema = z
+  .object({
+    /** null pauses or resumes every zone. */
+    zoneId: z.uuid().nullable(),
+    paused: z.boolean(),
+    message: z.string().trim().max(300, 'Use up to 300 characters'),
+    reason: reasonSchema,
+  })
+  .refine((v) => !v.paused || v.message.length >= 3, {
+    path: ['message'],
+    message: 'Write the message customers see (at least 3 characters)',
+  });
+
 // ------------------------------------------------------------ sign-in (OTP)
 export const phoneSignInSchema = z.object({ phone: indianMobileSchema });
 export const otpVerifySchema = z.object({

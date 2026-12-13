@@ -288,6 +288,22 @@ export const deliverySlotListSchema = z.object({
 export type DeliverySlotList = z.infer<typeof deliverySlotListSchema>;
 export type DeliverySlotRow = DeliverySlotList['slots'][number];
 
+/** admin_list_zones (ADR-0018 §8): zones with active PINs, pause state and open slots. */
+export const zoneListSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    code: z.string(),
+    name: z.string(),
+    status: z.enum(['active', 'suspended']),
+    suspensionMessage: z.string().nullable(),
+    isTest: z.boolean(),
+    version: z.number().int(),
+    pins: z.array(z.string()),
+    openSlots: z.number().int(),
+  }),
+);
+export type ZoneRow = z.infer<typeof zoneListSchema>[number];
+
 /** Customer state for staff (ADR-0018 §5). */
 export const CUSTOMER_STATUSES = ['active', 'deletion_requested', 'deleted'] as const;
 const customerStatusSchema = z.enum(CUSTOMER_STATUSES);
