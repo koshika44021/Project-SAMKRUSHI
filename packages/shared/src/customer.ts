@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { indianMobileSchema } from './phone.ts';
+import { indianMobileSchema, normalizeIndianMobile } from './phone.ts';
 import { businessDateSchema } from './time.ts';
 
 /**
@@ -45,6 +45,43 @@ export const homeBannerSchema = z.object({
     .optional(),
 });
 export type HomeBanner = z.infer<typeof homeBannerSchema>;
+
+/**
+ * Store & contacts (ADR-0018 §8): the store name and support contacts customers see. Staff
+ * edit them in admin Settings; the database re-checks the same rules (valid_store_setting).
+ */
+export const storeDisplayNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Use at least 2 characters')
+  .max(60, 'Use up to 60 characters');
+
+export const supportContactsSchema = z.object({
+  // An Indian mobile in any common form, or another number in E.164 (for example a landline).
+  phone: z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      const mobile = normalizeIndianMobile(value);
+      const compact = value.replace(/[\s\-().]/g, '');
+      const e164 = mobile ?? (/^\+[1-9]\d{7,14}$/.test(compact) ? compact : null);
+      if (!e164) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Enter a 10-digit mobile number or a number starting with +',
+        });
+        return z.NEVER;
+      }
+      return e164;
+    }),
+  email: z
+    .string()
+    .trim()
+    .max(254, 'Use up to 254 characters')
+    .pipe(z.email('Enter an email address')),
+  hours: z.string().trim().min(3, 'Say when support answers').max(120, 'Use up to 120 characters'),
+});
+export type SupportContacts = z.output<typeof supportContactsSchema>;
 
 export interface CustomerAppConfig {
   storeDisplayName: string | null;

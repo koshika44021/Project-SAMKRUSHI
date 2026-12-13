@@ -11,7 +11,6 @@ import {
   Card,
   EmptyState,
   formatDateTimeIst,
-  PageHeader,
   Table,
   Td,
   Th,
@@ -44,11 +43,13 @@ export default async function PoliciesPage() {
 
   return (
     <>
-      <PageHeader
-        title="Policies"
-        breadcrumb={[{ label: 'Admin' }, { label: 'Settings' }, { label: 'Policies' }]}
-        description="Text shown on the public legal pages and linked from the app. Publish only founder/legal-approved wording."
-      />
+      <div>
+        <h2 className="text-lg font-semibold text-ink">Policies</h2>
+        <p className="text-[12.5px] text-ink-2">
+          Text shown on the public legal pages and linked from the app. Publish only
+          founder/legal-approved wording.
+        </p>
+      </div>
       {error ? <Alert tone="danger">Policies could not be loaded.</Alert> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="In effect">

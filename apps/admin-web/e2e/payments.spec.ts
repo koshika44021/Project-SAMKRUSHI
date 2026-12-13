@@ -145,7 +145,7 @@ test.describe('super admin', () => {
 
   test('edits a checkout setting with a reason; invalid values are rejected', async ({ page }) => {
     await page.goto('/settings/checkout');
-    await expect(page.getByRole('heading', { name: 'Checkout settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fees & limits' })).toBeVisible();
     const fee = page.getByTestId('setting-checkout-delivery-fee');
     await expect(fee).toHaveValue(/"amountPaise": 5000/);
     const reason = page.getByTestId('setting-reason-checkout-delivery-fee');

@@ -1,11 +1,11 @@
 import { CHECKOUT_SETTING_KEYS, CHECKOUT_SETTINGS } from '@samkrushi/shared';
 import type { Metadata } from 'next';
-import { Alert, Card, formatDateTimeIst, PageHeader } from '@/components/ui/primitives';
+import { Alert, Card, formatDateTimeIst } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { CheckoutSettingEditor } from '../../_payments/buttons';
 
-export const metadata: Metadata = { title: 'Checkout settings' };
+export const metadata: Metadata = { title: 'Fees & limits' };
 
 /**
  * Checkout settings (business decision 36, master §13.14): every checkout,
@@ -24,11 +24,14 @@ export default async function CheckoutSettingsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Checkout settings"
-        breadcrumb={[{ label: 'Admin' }, { label: 'Settings' }, { label: 'Fees & limits' }]}
-        description="Values marked PROTOTYPE were approved for the prototype on 2026-12-02 and need founder confirmation before production. Checkout stops (fails closed) if a required setting is missing."
-      />
+      <div>
+        <h2 className="text-lg font-semibold text-ink">Fees &amp; limits</h2>
+        <p className="text-[12.5px] text-ink-2">
+          Checkout settings. Values marked PROTOTYPE were approved for the prototype on 2026-12-02
+          and need founder confirmation before production. Checkout stops (fails closed) if a
+          required setting is missing.
+        </p>
+      </div>
       {error ? <Alert tone="danger">Settings could not be loaded.</Alert> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         {CHECKOUT_SETTING_KEYS.map((key) => {

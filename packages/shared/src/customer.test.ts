@@ -7,7 +7,44 @@ import {
   profileUpdateSchema,
   readAppConfig,
   saveAddressRequestSchema,
+  storeDisplayNameSchema,
+  supportContactsSchema,
 } from './customer.ts';
+
+describe('store settings (ADR-0018 §8)', () => {
+  it('trims the store name and bounds its length', () => {
+    expect(storeDisplayNameSchema.parse('  SAMKRUSHI  ')).toBe('SAMKRUSHI');
+    expect(storeDisplayNameSchema.safeParse('S').success).toBe(false);
+    expect(storeDisplayNameSchema.safeParse('x'.repeat(61)).success).toBe(false);
+  });
+
+  it('normalises the support phone and checks the email and hours', () => {
+    const parsed = supportContactsSchema.parse({
+      phone: '99999 99992',
+      email: ' help@example.invalid ',
+      hours: ' 7 AM to 7 PM ',
+    });
+    expect(parsed).toEqual({
+      phone: '+919999999992',
+      email: 'help@example.invalid',
+      hours: '7 AM to 7 PM',
+    });
+    expect(
+      supportContactsSchema.parse({ phone: '+91 40 1234 5678', email: 'a@b.in', hours: '24x7' })
+        .phone,
+    ).toBe('+914012345678');
+    expect(
+      supportContactsSchema.safeParse({ phone: '12345', email: 'a@b.in', hours: '24x7' }).success,
+    ).toBe(false);
+    expect(
+      supportContactsSchema.safeParse({ phone: '9999999992', email: 'nope', hours: '24x7' })
+        .success,
+    ).toBe(false);
+    expect(
+      supportContactsSchema.safeParse({ phone: '9999999992', email: 'a@b.in', hours: '' }).success,
+    ).toBe(false);
+  });
+});
 
 const address = {
   recipientName: 'DEV Recipient',

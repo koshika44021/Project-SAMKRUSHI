@@ -84,12 +84,13 @@ Do staging first, end to end, then repeat for production.
 2. **Auth:** phone sign-in with an SMS provider for OTPs (Supabase Auth › Providers › Phone); disable email sign-up for customers; set the password policy (lower, upper, digit; minimum 12) for staff; site URL = admin domain.
 3. **Schema:** run `deploy.yml` (or locally `supabase link --project-ref <ref>` then `supabase db push`). Never run the dev seed (`supabase/seed/*`) on a hosted project.
 4. **Settings the migrations don't create** (they come only from the dev seed, which never runs on a hosted project):
-   - In the admin (**Checkout settings**, super_admin, with a reason): `checkout.quote_ttl_seconds`, `payment.status_check_min_interval_seconds`, `notification.sms_templates`.
-   - With SQL (no admin editor yet; the change is audited): `store.display_name`, `support.contacts` (`{"phone", "email", "hours"}`), `app.min_supported_version` (`{"android": "0.1.0", "ios": "0.1.0"}`), `customer.max_addresses`. For example:
+   - In the admin (**Settings › Fees & limits**, super_admin, with a reason): `checkout.quote_ttl_seconds`, `payment.status_check_min_interval_seconds`, `notification.sms_templates`.
+   - In the admin (**Settings › Store & contacts**, super_admin, with a reason; since M2-2): the store name (`store.display_name`) and the support phone, email and hours (`support.contacts`). Both are created as customer-visible.
+   - With SQL (no admin editor yet; the change is audited): `app.min_supported_version` (`{"android": "0.1.0", "ios": "0.1.0"}`), `customer.max_addresses`. For example:
 
      ```sql
      insert into public.app_settings (key, value, description, is_customer_visible)
-     values ('support.contacts', '{"phone": "...", "email": "...", "hours": "..."}', 'Founder-approved support contacts', true)
+     values ('customer.max_addresses', '<founder-approved number>', 'Founder-approved address limit', true)
      on conflict (key) do update set value = excluded.value;
      ```
 

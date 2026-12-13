@@ -467,6 +467,22 @@ export async function clearJobRun(id: string): Promise<void> {
   ok(await admin.from('scheduled_job_runs').update({ status: 'succeeded' }).eq('id', id));
 }
 
+/** A setting's current value (Settings tests restore what they change). */
+export async function settingValue(key: string): Promise<unknown> {
+  const { data } = ok(await admin.from('app_settings').select('value').eq('key', key).single());
+  return data?.value ?? null;
+}
+
+/** Puts a setting back to the value it had before a test changed it. */
+export async function restoreSetting(key: string, value: unknown): Promise<void> {
+  ok(
+    await admin
+      .from('app_settings')
+      .update({ value: value as never })
+      .eq('key', key),
+  );
+}
+
 export async function deletionState(userId: string) {
   const [{ data: request }, { data: profile }] = await Promise.all([
     admin
