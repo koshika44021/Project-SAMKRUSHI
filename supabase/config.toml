@@ -510,6 +510,18 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+# M2-3 family members (ADR-0019): customer functions, the caller's JWT is
+# checked inside the function and the database acts on auth.uid() only.
+[functions.save-family-member]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.remove-family-member]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 # Phase 6 checkout and payments (ADR-0014). Customer functions verify the
 # caller's JWT inside the function (getUser) and run the database functions
 # with that JWT. create-refund requires a finance/super_admin JWT (checked in
