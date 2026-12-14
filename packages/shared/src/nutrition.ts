@@ -247,6 +247,70 @@ export function productNutritionFromRow(
   };
 }
 
+// ------------------------------------------------------------ dashboard
+/** Energy shown in the app for an IFCT value in kJ (the database rule: kJ ÷ 4.184, one decimal). */
+export function kcalFromKj(kj: number): number {
+  return Math.round((kj / 4.184) * 10) / 10;
+}
+
+/** Labels required on a supplier label (the database checks the same). */
+export const LABEL_REQUIRED: readonly NutrientKey[] = [
+  'energyKcal',
+  'proteinG',
+  'fatG',
+  'carbohydrateG',
+];
+
+const labelValueSchema = z
+  .string()
+  .trim()
+  .regex(/^(\d+(\.\d+)?)?$/, 'Enter a number');
+
+/** The edit drawer's save (ADR-0020 §7): weights, then the values, then the approval. */
+export const adminNutritionSaveSchema = z
+  .object({
+    productId: z.uuid(),
+    /** Version of the product's values, or null when it has none yet. */
+    expectedVersion: z.int().min(1).nullable(),
+    source: z.enum(NUTRITION_SOURCES),
+    ifctCode: z
+      .string()
+      .regex(/^[A-Z][0-9]{3}$/)
+      .nullable(),
+    /** Supplier label values per 100 g; empty means not on the label. */
+    values: z.partialRecord(z.enum(NUTRIENT_KEYS), labelValueSchema).nullable(),
+    /** False when the values are unchanged (approve or save weights only). */
+    saveValues: z.boolean(),
+    approve: z.boolean(),
+    weights: z
+      .array(
+        z.object({
+          skuId: z.uuid(),
+          expectedVersion: z.int().min(1),
+          grams: z
+            .string()
+            .trim()
+            .regex(/^\d{1,6}(\.\d)?$/, 'Enter the weight in grams, with at most one decimal')
+            .nullable(),
+        }),
+      )
+      .max(20),
+    reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(500),
+  })
+  .superRefine((value, ctx) => {
+    if (value.source === 'ifct_2017' && !value.ifctCode) {
+      ctx.addIssue({ code: 'custom', path: ['ifctCode'], message: 'Choose an IFCT food' });
+    }
+    if (value.source === 'supplier_label' && value.saveValues) {
+      for (const key of LABEL_REQUIRED) {
+        if (!value.values?.[key]) {
+          ctx.addIssue({ code: 'custom', path: [key], message: 'Enter this value from the label' });
+        }
+      }
+    }
+  });
+export type AdminNutritionSave = z.input<typeof adminNutritionSaveSchema>;
+
 /** Columns the catalog functions select from `product_nutrition`. */
 export const NUTRITION_SELECT = `status, source, ifct_code, data_version, ${NUTRIENT_KEYS.map(
   (key) => NUTRIENTS[key].column,

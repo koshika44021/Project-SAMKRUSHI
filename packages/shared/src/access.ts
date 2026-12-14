@@ -60,6 +60,9 @@ export const capabilities = {
   manageSupply: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'operations_admin']),
   viewCatalog: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin', 'support_agent', 'viewer']),
+  /** Nutrient values and size weights (ADR-0020 §7): the admin nutrition RPCs. */
+  manageNutrition: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin']),
   /** Procurement, receiving, batches, exceptions (ADR-0012): finance reads costs. */
   viewInventory: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin']),

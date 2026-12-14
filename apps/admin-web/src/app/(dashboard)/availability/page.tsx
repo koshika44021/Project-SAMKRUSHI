@@ -11,6 +11,7 @@ import {
   formatDateTimeIst,
   PageHeader,
   Pagination,
+  Segmented,
   Table,
   Td,
   Th,
@@ -26,6 +27,19 @@ import { SupplyRowActions } from './supply-row-actions';
 export const metadata: Metadata = { title: 'Products & Availability' };
 
 const STATUS_TONE = { available: 'success', limited: 'warning', unavailable: 'neutral' } as const;
+
+/** Availability | Nutrition (design 13). */
+function ViewSwitch() {
+  return (
+    <Segmented
+      label="Products & availability views"
+      items={[
+        { href: '/availability', label: 'Availability', active: true },
+        { href: '/availability/nutrition', label: 'Nutrition' },
+      ]}
+    />
+  );
+}
 
 export default async function AvailabilityPage({
   searchParams,
@@ -63,6 +77,7 @@ export default async function AvailabilityPage({
           title="Products"
           breadcrumb={[{ label: 'Catalog & supply' }, { label: 'Products & availability' }]}
           description="Predefined catalog. Farmer supply is not visible for your role."
+          actions={<ViewSwitch />}
         />
         <Card flush>
           <Table caption="Catalog" bare>
@@ -118,14 +133,17 @@ export default async function AvailabilityPage({
         breadcrumb={[{ label: 'Catalog & supply' }, { label: 'Products & availability' }]}
         description="Farmer-confirmed supply and the resulting sellable quantity per product. Not warehouse stock."
         actions={
-          manageSupply ? (
-            <Link
-              href={`/availability/supply/new?date=${selected}` as Route}
-              className={buttonClass('primary')}
-            >
-              Add farmer-confirmed supply
-            </Link>
-          ) : null
+          <>
+            <ViewSwitch />
+            {manageSupply ? (
+              <Link
+                href={`/availability/supply/new?date=${selected}` as Route}
+                className={buttonClass('primary')}
+              >
+                Add farmer-confirmed supply
+              </Link>
+            ) : null}
+          </>
         }
       />
       <BusinessDatePicker selected={selected} today={today} />

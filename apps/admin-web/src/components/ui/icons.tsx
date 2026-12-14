@@ -135,6 +135,9 @@ const ICONS = {
   clock: [c('12', '12', '10'), p('M12 6v6l4 2')],
   plus: [p('M5 12h14'), p('M12 5v14')],
   chevronDown: [p('m6 9 6 6 6-6')],
+  // Nutrient highlight arrows (decision 88: Lucide chevrons-up and chevrons-down).
+  chevronsUp: [p('m17 11-5-5-5 5'), p('m17 18-5-5-5 5')],
+  chevronsDown: [p('m7 6 5 5 5-5'), p('m7 13 5 5 5-5')],
   chevronRight: [p('m9 18 6-6-6-6')],
   chevronLeft: [p('m15 18-6-6 6-6')],
   x: [p('M18 6 6 18'), p('m6 6 12 12')],
