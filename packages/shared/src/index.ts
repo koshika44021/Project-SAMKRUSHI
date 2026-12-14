@@ -6,6 +6,7 @@ export * from './checkout.ts';
 export * from './csv.ts';
 export * from './customer.ts';
 export * from './error-reporting.ts';
+export * from './family.ts';
 export * from './farmer.ts';
 export * from './fulfilment.ts';
 export * from './image-metadata.ts';

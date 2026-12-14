@@ -91,6 +91,7 @@ insert into public.customer_addresses (user_id, recipient_name, contact_phone, l
   select user_id, 'RM Customer', '+919900001111', 'RM line one', 'RM Locality', 'RM City', 'RM State', '999801', 'serviceable',
          '00000000-0000-0000-0000-0000000000d1', true
   from actors where label = 'customer';
+-- M2-3: the customer's profile above already added its Member 1 (household_members).
 
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
@@ -135,6 +136,8 @@ from (values
   ('zone_pin_codes',              '{super_admin,operations_admin,dispatch_admin}'),
   ('delivery_slots',              '{super_admin,operations_admin,dispatch_admin}'),
   ('customer_addresses',          '{customer}'),
+  -- Family members (ADR-0019): the owner only; no staff role reads them.
+  ('household_members',           '{customer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -219,7 +222,11 @@ cross join (values
   ($$update public.delivery_slots set capacity = 0$$),
   ($$update public.customer_addresses set line1 = 'Hacked'$$),
   ($$insert into public.customer_addresses (user_id, recipient_name, contact_phone, line1, locality, city, state, pin_code, serviceability) values (auth.uid(), 'X', '+919900002222', 'X line', 'X loc', 'X city', 'X st', '999801', 'not_serviceable')$$),
-  ($$update public.categories set name = 'Hacked'$$)
+  ($$update public.categories set name = 'Hacked'$$),
+  -- Family members (ADR-0019): only through the customer RPCs.
+  ($$update public.household_members set display_name = 'Hacked'$$),
+  ($$insert into public.household_members (user_id, age_group) values (auth.uid(), 'adult')$$),
+  ($$delete from public.household_members$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text

@@ -802,6 +802,40 @@ export type Database = {
           },
         ];
       };
+      household_members: {
+        Row: {
+          age_group: Database['public']['Enums']['age_group'] | null;
+          created_at: string;
+          display_name: string | null;
+          id: string;
+          is_account_holder: boolean;
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          age_group?: Database['public']['Enums']['age_group'] | null;
+          created_at?: string;
+          display_name?: string | null;
+          id?: string;
+          is_account_holder?: boolean;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          age_group?: Database['public']['Enums']['age_group'] | null;
+          created_at?: string;
+          display_name?: string | null;
+          id?: string;
+          is_account_holder?: boolean;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       inventory_movements: {
         Row: {
           batch_id: string;
@@ -3676,6 +3710,10 @@ export type Database = {
         Args: { p_content_type: string; p_size_bytes: number };
         Returns: Json;
       };
+      customer_remove_household_member: {
+        Args: { p_expected_version: number; p_member_id: string; p_request_id?: string };
+        Returns: Json;
+      };
       customer_request_account_deletion: {
         Args: { p_reason?: string; p_request_id?: string };
         Returns: Json;
@@ -3697,6 +3735,16 @@ export type Database = {
           p_recipient_name: string;
           p_request_id?: string;
           p_state: string;
+        };
+        Returns: Json;
+      };
+      customer_save_household_member: {
+        Args: {
+          p_age_group: Database['public']['Enums']['age_group'];
+          p_display_name: string;
+          p_expected_version: number;
+          p_member_id: string;
+          p_request_id?: string;
         };
         Returns: Json;
       };
@@ -3895,6 +3943,7 @@ export type Database = {
     Enums: {
       account_deletion_status: 'requested' | 'processing' | 'completed' | 'rejected' | 'withdrawn';
       address_label: 'home' | 'work' | 'other';
+      age_group: 'child' | 'teen' | 'adult';
       app_role:
         | 'customer'
         | 'super_admin'
@@ -4095,6 +4144,7 @@ export const Constants = {
     Enums: {
       account_deletion_status: ['requested', 'processing', 'completed', 'rejected', 'withdrawn'],
       address_label: ['home', 'work', 'other'],
+      age_group: ['child', 'teen', 'adult'],
       app_role: [
         'customer',
         'super_admin',
