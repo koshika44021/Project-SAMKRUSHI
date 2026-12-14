@@ -23,13 +23,13 @@ Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Deci
 | M2-0  | Plan, spec, decisions, handover files, git identity            | Done                       |
 | M2-1  | Mockups (app and admin) in new Figma files — **UI checkpoint** | Done (approved 2026-12-12) |
 | M2-2  | Admin web restyle and the admin features from the designs      | Done (2026-12-14)          |
-| M2-3  | Family                                                         | Not started                |
+| M2-3  | Family                                                         | In progress (ADR-0019)     |
 | M2-4  | Nutrient values                                                | Not started                |
 | M2-5  | Packs, family-based suggestions, pack reminder notification    | Not started                |
 | M2-6  | Milk and wallet                                                | Not started                |
 | M2-7  | Hardening, full verification, release docs                     | Not started                |
 
-The user agreed this order on 2026-12-11. Each phase starts with an ADR for its design (next free number: ADR-0019) and its detailed checklist here, and ends with the checks in "Verify the repo" and a commit.
+The user agreed this order on 2026-12-11. Each phase starts with an ADR for its design (next free number: ADR-0020) and its detailed checklist here, and ends with the checks in "Verify the repo" and a commit.
 
 ## Rules for m2 (summary; `AGENTS.md` has the full list)
 
@@ -130,9 +130,18 @@ Design: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md). Referenc
   - Advisor fix: migration `20261214090000_categories_select_policy.sql` replaces the two overlapping `authenticated` SELECT policies on `categories` with `categories_anon_select` (active rows) and one `categories_select` (active rows, or every row for staff who read the catalog). Access is unchanged; pgTAP `010_customer_browse` checks anon, customer, staff and the single policy.
   - Docs: `docs/specs/SAMKRUSHI_WEB_ADMIN_SPEC.md` v1.2 (amendments table, §2 navigation, §3 role rows for slots and zones and for Customers, §4 header features, §5 Overview, §12 Customers, §14 rider route, §15 payments hub and payment page, §16 Settings sections, §17 audit); runbooks: the settings page is "Settings › Fees & limits" (payments, notifications, fulfilment), contacts in Store & contacts (reports, support), deletions under Customers (support, incidents), slots, zones and pausing in Settings (fulfilment).
 
-## M2-3 to M2-7 (outline; each phase adds its detailed checklist when it starts)
+## M2-3 checklist: Family
 
-- **M2-3 Family.** `household_members` table (owner-only RLS, audit, role-matrix row), Member 1 created automatically, limit 10 as a setting, removal with account deletion; shared Zod contracts; Family tab and the 5-tab bottom bar; pgTAP, integration, mobile unit and Maestro tests.
+Design: [ADR-0019](docs/adr/0019-family-members.md). Designs: the Family flow in `docs/ui/m2-app/` (renders `out/01`–`04`). M2 spec §3; decisions 64, 83, 92. Commit after each step.
+
+- [x] 3.0 ADR-0019 and this checklist (2026-12-14).
+- [ ] 3.1 Database: enum `age_group`, table `household_members` (owner-only RLS, column grants, version, redacted audit, role-matrix row), Member 1 from the profile trigger plus a backfill, setting `family.max_members` (10, customer-visible), RPCs `customer_save_household_member` and `customer_remove_household_member`, deletion when the profile is anonymised; pgTAP; DB types; shared contracts `family.ts` with unit tests.
+- [ ] 3.2 Edge Functions `save-family-member` and `remove-family-member` (config.toml entries), integration tests.
+- [ ] 3.3 App: 5-tab bottom bar, Family tab (signed out, first visit, members, add or edit sheet, remove with confirmation), data hooks, mobile unit tests.
+- [ ] 3.4 Maestro flow (add, edit, remove a member), launch-checklist privacy item, docs (Android app spec, runbook note), phase checks, commit.
+
+## M2-4 to M2-7 (outline; each phase adds its detailed checklist when it starts)
+
 - **M2-4 Nutrient values.** IFCT 2017 import script and dev seed for the DEV catalog; nutrition per product per 100 g edible portion (IFCT code, source, status) with a staff editor and approval; net weight per SKU for scaling; app highlights banner, all-nutrients dropdown, citation and disclaimer.
 - **M2-5 Packs.** Pack types as settings; one list per pack type in the cart; pack checkboxes at checkout; price = sum of items; quote, order and reservation changes; packs shown in orders, picking and dispatch; family-based suggestions; reminder push when a pack's days are over.
 - **M2-6 Milk and wallet.** Milk products and daily limits in the dashboard; booking window to the same date next month; bottle size and quantity per date; midnight cutoff before each delivery date; upfront Razorpay payment; cancelled days credited to the wallet; wallet ledger; deliveries by the same riders with the 4-digit code.
@@ -141,14 +150,15 @@ Design: [ADR-0018](docs/adr/0018-admin-restyle-and-design-features.md). Referenc
 ## In progress / partially done
 
 - **M2-1** is done (approved 2026-12-12).
-- **M2-2** is done (2026-12-14; ADR-0018, steps 2.1 to 2.10 committed). **M2-3 (Family)** is next and not started: no ADR, checklist or code yet. The local stack is running (Docker, Supabase with migration 20261213160000 applied). The user accepted the ADR-0018 defaults on 2026-12-13 (Customers roles, kg-only supply chart, building the extra design pages) and chose what the header Help button opens (decision 94; the real number is an open decision).
+- **M2-2** is done (2026-12-14; ADR-0018, steps 2.1 to 2.10 committed).
+- **M2-3 (Family)** started 2026-12-14 with ADR-0019 and the checklist above; step 3.1 (database and shared contracts) is next. The local stack is running (Docker, Supabase with migration 20261213160000 applied). The user accepted the ADR-0018 defaults on 2026-12-13 (Customers roles, kg-only supply chart, building the extra design pages) and chose what the header Help button opens (decision 94; the real number is an open decision).
 - **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
 - **How to render:** `MOCKUP_DIR=m2-app` (or `m2-admin`) `pnpm exec node docs/ui/mockups/tools/render.mjs`, which writes PNGs to `docs/ui/<dir>/out/` (git-ignored). On Windows PowerShell set `$env:MOCKUP_DIR` first.
 - **How to import into Figma** (after rendering checks): serve `docs/ui` with `python -m http.server 5178 --bind 127.0.0.1 --directory docs/ui`; for each flow call the Figma MCP `generate_figma_design` with the file key (no node id), then run `MOCKUP_DIR=<dir> node docs/ui/mockups/tools/capture.mjs <promptId> <flow>:<captureId> …` (jobs separated by spaces; a comma-joined list is read as one job with a broken id) and poll the capture id until it completes. Each flow arrives as a new frame on the file's only page, named after the page title (`<flow title> · rev N`); bump `REV` in both `screens-2.js` files first. Keep the layout: current frames in the top row in flow order, superseded frames in a second row. Captures don't use the View-seat read quota (20 reads a month; 2 used). The Figma MCP `use_figma` tool (plugin API) worked on these files for renaming frames and editing text (2026-12-12); whether it counts against the read quota is unknown.
 
 ## Next actions
 
-1. Start M2-3 (Family, M2 spec §3; designs: the Family flow in `docs/ui/m2-app/`): write ADR-0019 (the `household_members` table and its owner-only RLS, audit, role-matrix row, Member 1 created automatically, the `family.max_members` setting, removal with account deletion, the customer API and shared Zod contracts) and the M2-3 checklist here, then build it phase by phase with pgTAP, integration, mobile unit and Maestro tests.
+1. M2-3 step 3.1 (database and shared contracts, ADR-0019 §1–3), then 3.2 to 3.4 in the M2-3 checklist.
 2. Open for the user (no M2-3 blocker): "Keep me signed in" and "Current password" (see Open questions), the tech support number (decision 94), and the System health scheduled-jobs table (needs a job-list RPC).
 
 ## Open questions for the user
@@ -262,5 +272,6 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
 - **2026-12-13:** M2-2 step 2.8: Payments & refunds hub (migration `20261213160000_payments_hub_lists.sql`, pgTAP `022_payments_hub`; `/payments`, `/payments/refunds`; `payments-hub.spec.ts`) and the pager fix. ADR-0018 §9 amended. db:test 22/22 files (1,837 tests), db:lint, db:types:check, workspace typecheck, lint, unit, build; admin E2E 82/82.
 - **2026-12-13:** M2-2 step 2.9 part 1: sign-in, change password, no access, legal pages, Contact and delete account restyled to the designs (`src/components/brand.tsx`, `public-nav.tsx`, `IconInput`, `CodeInput`, `useCountdown`; shared `staffPasswordChecks`; format helpers with unit tests); the progress bar now draws its fill as an SVG width because the CSP blocked the style width. ADR-0018 §11 added. Lint, typecheck, admin unit 21, shared unit 193, workspace typecheck, build; admin E2E 82/82.
 - **2026-12-13:** M2-2 step 2.9 part 2, which completes 2.9: the hosted payment page (migration `20261213170000_payment_page_summary.sql` with the summary fields and `holdSeconds`; pgTAP `011_checkout`; the m2 card, hold countdown and button) and the rider list and stop (m1 designs 14–15). ADR-0018 §11 extended. db:test 22/22 files (1,842 tests), db:lint, db:types:check, lint, typecheck, admin unit 21, build; admin E2E 82/82.
+- **2026-12-14:** M2-3 started: [ADR-0019](docs/adr/0019-family-members.md) (owner-only `household_members` with redacted audit, Member 1 from the profile trigger, `family.max_members`, customer RPCs and Edge Functions, deletion with the account, the Family tab) and the M2-3 checklist.
 - **2026-12-14:** M2-2 step 2.10; **M2-2 done**. Phase checks on a reset database (check, build, db:test 22/22 files, db:lint, db:types:check, advisors with no issues after migration `20261214090000_categories_select_policy.sql`, integration 9/9 files, admin E2E 82/82, restore drill); WEB_ADMIN spec v1.2 and runbook updates for the M2-2 pages.
 - **2026-12-14:** M2-2 step 2.2 part 3, which completes 2.2: list pages in flush cards with tabs, toolbars and pagers (Receiving, Purchase orders, Inventory, Audit with an event drawer, Staff with the Add staff modal, Reports and Expenses with the report list, System health, Policies, Availability), forms in sections (farmer, supply, purchase order, receive goods; new `FormCard`, `FormSection`, `FormActions`), detail headers; `initials()` fix; dialogs get accessible names. Lint, typecheck, admin unit 24, build; admin E2E 82/82.
