@@ -2,7 +2,17 @@ import { catalogProductSchema, type CatalogSku } from '@samkrushi/shared';
 import { useQueries } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Info, Search, Share2, ShoppingBag, Sun, Truck } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  Search,
+  Share2,
+  ShoppingBag,
+  Sun,
+  Truck,
+} from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
   FlatList,
@@ -16,6 +26,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { Dots, SectionHeader, Skeleton, StateView } from '@/components/blocks';
+import {
+  AboutValuesSheet,
+  AllNutrients,
+  HighlightRow,
+  KeyNutrientTags,
+  NutritionNote,
+  skuNutrition,
+} from '@/components/nutrition';
 import { AddControl, ProductCard } from '@/components/product-card';
 import { Button, Card, Icon, IconBox, RoundButton, T, Tag } from '@/components/ui';
 import { queryKeys, useCatalog, useProductDetail } from '@/features/data/queries';
@@ -45,6 +63,8 @@ export default function ProductScreen() {
     product?.skus.find((s) => s.maxOrderable > 0) ??
     product?.skus[0];
   const skuId = sku?.skuId ?? null;
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const values = product ? skuNutrition(product, sku) : null;
   const inCart = useCartStore((s) => s.cart.lines.find((l) => l.skuId === skuId)?.quantity ?? 0);
   const add = useCartStore((s) => s.add);
   const soldOut = product ? product.availabilityStatus === 'unavailable' : false;
@@ -263,6 +283,12 @@ export default function ProductScreen() {
               ? [sku?.label, product.category.name].filter(Boolean).join(' · ')
               : (product.localName ?? '')}
           </T>
+          {values && !soldOut ? (
+            <>
+              <KeyNutrientTags amounts={values.amounts} />
+              <HighlightRow highlights={values.highlights} />
+            </>
+          ) : null}
 
           {soldOut ? (
             <>
@@ -319,44 +345,21 @@ export default function ProductScreen() {
             </>
           ) : (
             <>
-              <T size={16} weight="semibold" style={{ marginTop: 20, marginBottom: 12 }}>
-                Select pack size
-              </T>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {product.skus.map((s) => {
-                  const on = s.skuId === skuId;
-                  const off = s.maxOrderable === 0;
-                  return (
-                    <Pressable
-                      key={s.skuId}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on, disabled: off }}
-                      disabled={off}
-                      onPress={() => setSkuId(s.skuId)}
-                      style={[
-                        styles.pack,
-                        on ? styles.packOn : null,
-                        off ? { opacity: 0.5 } : null,
-                      ]}
-                      testID={`pack-${s.skuCode}`}
-                    >
-                      {s.availabilityStatus === 'limited' ? (
-                        <View style={styles.packBadge}>
-                          <T size={11} weight="semibold" color={colors.pure}>
-                            Only {s.maxOrderable} left
-                          </T>
-                        </View>
-                      ) : null}
-                      <T size={15} weight="semibold">
-                        {s.label}
-                      </T>
-                      <T size={15} weight="bold">
-                        {off ? 'Sold out' : rupees(s.pricePaise)}
-                      </T>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {sku ? <SizeSelect skus={product.skus} selected={sku} onSelect={setSkuId} /> : null}
+              {values && sku ? (
+                <>
+                  <AllNutrients
+                    amounts={values.amounts}
+                    highlights={values.highlights}
+                    sizeLabel={sku.label}
+                  />
+                  <NutritionNote
+                    nutrition={values.nutrition}
+                    sizeLabel={sku.label}
+                    onAbout={() => setAboutOpen(true)}
+                  />
+                </>
+              ) : null}
               {delivery.dayText && delivery.slot ? (
                 <Card style={{ marginTop: 18 }}>
                   <View style={styles.infoRow}>
@@ -468,12 +471,129 @@ export default function ProductScreen() {
           </>
         ) : null}
       </View>
+      <AboutValuesSheet visible={aboutOpen} onClose={() => setAboutOpen(false)} />
+    </View>
+  );
+}
+
+/** "₹60 per kg" for sizes sold by weight. */
+function perKg(sku: CatalogSku): string | null {
+  if (!sku.netGrams || sku.netGramsApprox) return null;
+  const grams = Number(sku.netGrams);
+  return grams > 0 ? `${rupees(Math.round((sku.pricePaise * 1000) / grams))} per kg` : null;
+}
+
+/** Size dropdown (design 17, decision 85): replaces the size boxes; sold-out sizes can't be picked. */
+function SizeSelect({
+  skus,
+  selected,
+  onSelect,
+}: {
+  skus: CatalogSku[];
+  selected: CatalogSku;
+  onSelect: (skuId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const unit = perKg(selected);
+  return (
+    <View style={{ marginTop: 14 }}>
+      <View style={styles.sizeRow}>
+        <T size={13} color={colors.ink2}>
+          Size
+        </T>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Size ${selected.label}, ${rupees(selected.pricePaise)}. Change size`}
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((v) => !v)}
+          style={styles.sizeButton}
+          testID="size-select"
+        >
+          <T size={15} weight="semibold">
+            {`${selected.label} · ${rupees(selected.pricePaise)}`}
+          </T>
+          <Icon as={open ? ChevronUp : ChevronDown} size={18} />
+        </Pressable>
+        <View style={{ flex: 1 }} />
+        {unit ? (
+          <T size={12.5} color={colors.ink2}>
+            {unit}
+          </T>
+        ) : null}
+      </View>
+      {open ? (
+        <View accessibilityRole="radiogroup" style={styles.sizeMenu}>
+          {skus.map((s, index) => {
+            const on = s.skuId === selected.skuId;
+            const off = s.maxOrderable === 0;
+            return (
+              <Pressable
+                key={s.skuId}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on, disabled: off }}
+                disabled={off}
+                onPress={() => {
+                  onSelect(s.skuId);
+                  setOpen(false);
+                }}
+                style={[
+                  styles.sizeOption,
+                  index ? styles.sizeLine : null,
+                  on ? { backgroundColor: colors.tint } : null,
+                  off ? { opacity: 0.5 } : null,
+                ]}
+                testID={`pack-${s.skuCode}`}
+              >
+                <T size={14} weight={on ? 'semibold' : 'medium'} style={{ flex: 1 }}>
+                  {s.label}
+                </T>
+                {s.availabilityStatus === 'limited' && !off ? (
+                  <T size={11.5} weight="semibold" color={colors.deep}>
+                    {`Only ${s.maxOrderable} left`}
+                  </T>
+                ) : null}
+                <T size={14} weight="bold">
+                  {off ? 'Sold out' : rupees(s.pricePaise)}
+                </T>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
+  sizeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sizeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.orange,
+    backgroundColor: colors.tint,
+  },
+  sizeMenu: {
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 14,
+    backgroundColor: colors.pure,
+    overflow: 'hidden',
+  },
+  sizeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  sizeLine: { borderTopWidth: 1, borderTopColor: colors.line },
   heroBar: {
     position: 'absolute',
     left: 16,
@@ -528,26 +648,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.line,
     backgroundColor: colors.pure,
-  },
-  pack: {
-    width: '31%',
-    minWidth: 96,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.pure,
-  },
-  packOn: { borderColor: colors.orange, borderWidth: 2, backgroundColor: colors.tint },
-  packBadge: {
-    position: 'absolute',
-    top: -10,
-    right: 8,
-    backgroundColor: colors.ink,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
   },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   foot: {

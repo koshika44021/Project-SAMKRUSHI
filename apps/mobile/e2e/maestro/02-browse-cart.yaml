@@ -47,7 +47,8 @@ tags: [phase5]
     visible:
       id: product-detail
     timeout: 20000
-- assertVisible: Select pack size
+- assertVisible:
+    id: size-select
 - tapOn:
     id: add-to-cart
 - back

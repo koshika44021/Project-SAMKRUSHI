@@ -7,6 +7,7 @@ import { rupees } from '@/lib/format';
 import { isPhoto, resolveImageUrl } from '@/lib/images';
 import { useCartStore } from '@/store/cart-store';
 import { colors, radius, shadow } from '@/theme/tokens';
+import { CardNutrition } from './nutrition';
 import { Icon, T, Tag } from './ui';
 
 /** First orderable pack, else the first pack (shown as out of stock). */
@@ -159,6 +160,7 @@ export function ProductCard({
         <T size={13} weight="medium" numberOfLines={2} style={styles.name}>
           {product.name}
         </T>
+        <CardNutrition product={product} sku={sku} />
         {limited ? (
           <T size={11} weight="semibold" color={colors.deep} style={{ marginTop: 4 }}>
             Only {sku.maxOrderable} left

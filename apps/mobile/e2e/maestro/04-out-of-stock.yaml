@@ -24,4 +24,5 @@ tags: [phase5]
     visible:
       id: add-to-cart
     timeout: 20000
-- assertVisible: Select pack size
+- assertVisible:
+    id: size-select

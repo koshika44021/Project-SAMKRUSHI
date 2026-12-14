@@ -80,7 +80,7 @@ Not used: the lower "Source" tier, sugars and sodium (not stored) and vitamin B1
 ### 6. Display in the app (flow C)
 
 - **Product detail:** the key values (energy, protein, carbs, fibre) as small tags under the name, for the selected size; the highlights row; the size dropdown instead of size boxes (decision 85); "All nutrients" opens a grid of the 13 values ("—" where not reported); the citation and disclaimer line with "About these values", which opens the sheet from design 18.
-- **Cards and rows:** product cards (Home, Categories, Search, listings) show the key values and up to three highlights in small type. Cart and order rows show one line: energy, protein and the first highlight. Packs and suggestions get the same line in M2-5.
+- **Cards and rows:** product cards (Home, Categories, Search, listings) show the key values and up to three highlights in small type. Cart, pack and order rows get one line (energy, protein and the first highlight) with the M2-5 pack screens, which restyle those rows and add the data they need (amended 2026-12-14).
 - **Citation:** "IFCT 2017 (ICMR–NIN), per 100 g of the raw edible part, shown for <size>" for IFCT values, and "Supplier label" for label values.
 - **Disclaimer (DEV until approved):** the designs' text, "A guide only, not medical advice", and the five rows of the "About these values" sheet.
 - A product without approved values shows none of this.

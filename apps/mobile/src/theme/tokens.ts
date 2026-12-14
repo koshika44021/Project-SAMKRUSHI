@@ -19,6 +19,8 @@ export const colors = {
   disabled: '#F3DDCD',
   dim: 'rgba(0,0,0,0.45)',
   focusRing: 'rgba(249,128,41,0.14)',
+  /** "High in" arrows only (decision 88). */
+  up: '#15803D',
 } as const;
 
 export const gradients = {
