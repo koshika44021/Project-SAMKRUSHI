@@ -28,6 +28,7 @@
     "dev:checkout": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-checkout.mjs",
     "dev:fulfil": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-fulfil.mjs",
     "dev:storefront": "node --env-file-if-exists=apps/admin-web/.env.local scripts/dev-storefront.mjs",
+    "dev:ifct": "node --env-file-if-exists=apps/admin-web/.env.local scripts/ifct-import.mjs",
     "bootstrap:super-admin": "node --env-file-if-exists=apps/admin-web/.env.local scripts/bootstrap-super-admin.mjs",
     "test:integration": "turbo run test:integration"
   },
@@ -39,11 +40,13 @@
     }
   },
   "devDependencies": {
+    "@ifct2017/compositions": "2.0.9",
+    "@ifct2017/representations": "2.0.11",
+    "@supabase/supabase-js": "catalog:",
     "prettier": "catalog:",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "3.2.0",
     "turbo": "^2.11.13",
-    "typescript": "catalog:",
-    "@supabase/supabase-js": "catalog:"
+    "typescript": "catalog:"
   }
 }
