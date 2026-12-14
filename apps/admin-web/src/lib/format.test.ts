@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { formatBusinessDay, formatCountdown, formatPhone, formatSlotWindow } from './format';
+import {
+  formatBusinessDay,
+  formatCountdown,
+  formatPhone,
+  formatSlotWindow,
+  initials,
+} from './format';
+
+describe('initials', () => {
+  it('takes the first letters of the first and last words', () => {
+    expect(initials('Ravi Teja')).toBe('RT');
+    expect(initials('Anil Kumar Reddy')).toBe('AR');
+    expect(initials('  lakshmi  ')).toBe('L');
+  });
+
+  it('skips brackets and marks before a word', () => {
+    expect(initials('E2E P7 Farmer (DEV)')).toBe('ED');
+    expect(initials('"Sowmya" K.')).toBe('SK');
+  });
+
+  it('falls back to a question mark', () => {
+    expect(initials('')).toBe('?');
+    expect(initials('(—)')).toBe('?');
+  });
+});
 
 describe('formatPhone', () => {
   it('groups Indian mobile numbers and leaves others as given', () => {

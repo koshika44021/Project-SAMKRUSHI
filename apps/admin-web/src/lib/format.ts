@@ -1,5 +1,19 @@
 import { BUSINESS_TIME_ZONE } from '@samkrushi/shared';
 
+/**
+ * Avatar letters: the first letter of the first and last words ("Ravi Teja" → "RT"). Brackets and
+ * other marks before a word are skipped, so DEV names such as "E2E Farmer (DEV)" give "ED".
+ */
+export function initials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.replace(/^[^\p{L}\p{N}]+/u, ''))
+    .filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
+  return letters.map((part) => part?.charAt(0).toUpperCase() ?? '').join('') || '?';
+}
+
 /** "+919876543210" → "+91 98765 43210" (Indian mobile numbers); other numbers stay as given. */
 export function formatPhone(e164: string): string {
   const india = /^\+91(\d{5})(\d{5})$/.exec(e164);

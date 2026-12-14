@@ -3,12 +3,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PHOTO_UPLOAD_RULES, supplyCreateSchema } from '@samkrushi/shared';
 import type { Route } from 'next';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { SubmitButton } from '@/components/ui/client';
-import { Alert, Field, inputClass } from '@/components/ui/primitives';
+import {
+  Alert,
+  buttonClass,
+  Field,
+  FormActions,
+  FormCard,
+  FormSection,
+  formGridClass,
+  inputClass,
+} from '@/components/ui/primitives';
 import { createSupply } from '../../actions';
 
 type Values = z.input<typeof supplyCreateSchema>;
@@ -97,117 +107,149 @@ export function SupplyForm({
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-2xl space-y-4">
+    <form onSubmit={onSubmit} noValidate className="flex max-w-[760px] flex-col gap-4">
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
-      <Field
-        label="Farmer"
-        htmlFor="supplierId"
-        error={errors.supplierId?.message}
-        required
-        {...(farmerListTruncated ? { hint: 'Showing the first 100 active farmers.' } : {})}
-      >
-        <select id="supplierId" className={inputClass} {...register('supplierId')}>
-          <option value="">Select an active farmer</option>
-          {farmers.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Catalog product" htmlFor="productId" error={errors.productId?.message} required>
-        <select id="productId" className={inputClass} {...register('productId')}>
-          <option value="">Select a product</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label} ({p.baseUnit})
-            </option>
-          ))}
-        </select>
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field
-          label="Business date"
-          htmlFor="businessDate"
-          error={errors.businessDate?.message}
-          required
+      <FormCard>
+        <FormSection
+          title="Farmer and product"
+          description="Only active farmers and catalog products."
         >
-          <input
-            id="businessDate"
-            type="date"
-            min={today}
-            className={inputClass}
-            {...register('businessDate')}
-          />
-        </Field>
-        <Field
-          label="Quantity"
-          htmlFor="quantity"
-          error={errors.quantity?.message}
-          required
-          {...(product
-            ? { hint: `Up to ${product.precision} decimal places in ${product.baseUnit}` }
-            : {})}
+          <div className={formGridClass}>
+            <Field
+              label="Farmer"
+              htmlFor="supplierId"
+              error={errors.supplierId?.message}
+              required
+              {...(farmerListTruncated ? { hint: 'Showing the first 100 active farmers.' } : {})}
+            >
+              <select id="supplierId" className={inputClass} {...register('supplierId')}>
+                <option value="">Select an active farmer</option>
+                {farmers.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label="Catalog product"
+              htmlFor="productId"
+              error={errors.productId?.message}
+              required
+            >
+              <select id="productId" className={inputClass} {...register('productId')}>
+                <option value="">Select a product</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} ({p.baseUnit})
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </FormSection>
+        <FormSection
+          title="Quantity"
+          description="For one business date, in the product's unit or one that converts to it."
         >
-          <input
-            id="quantity"
-            inputMode="decimal"
-            className={inputClass}
-            {...register('quantity')}
-          />
-        </Field>
-        <Field label="Unit" htmlFor="entryUnit" error={errors.entryUnit?.message}>
-          <select
-            id="entryUnit"
-            className={inputClass}
-            disabled={!product}
-            {...register('entryUnit', { setValueAs: (v: string) => v || undefined })}
-          >
-            {entryUnits.map((u) => (
-              <option key={u.code} value={u.code}>
-                {u.code}
-                {u.code === product?.baseUnit ? ' (base unit)' : ''}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <Field
-        label="How was this confirmed?"
-        htmlFor="confirmationSource"
-        error={errors.confirmationSource?.message}
-        required
-      >
-        <select id="confirmationSource" className={inputClass} {...register('confirmationSource')}>
-          <option value="">Select a confirmation source</option>
-          {sources.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Note" htmlFor="note" error={errors.note?.message}>
-        <textarea id="note" rows={2} className={inputClass} {...register('note')} />
-      </Field>
-      <p className="text-xs text-ink-3">
-        You are recorded as the confirming staff member, with the current time.
-      </p>
-      <Field
-        label="Evidence photo (optional)"
-        htmlFor="evidence"
-        error={evidenceError ?? undefined}
-        hint={`JPEG, PNG or WebP up to ${PHOTO_UPLOAD_RULES.maxBytes / (1024 * 1024)} MB, e.g. a photo of the farmer's message. Stored privately.`}
-      >
-        <input
-          id="evidence"
-          name="evidence"
-          type="file"
-          accept={PHOTO_UPLOAD_RULES.allowedMimeTypes.join(',')}
-          className="block text-sm"
-        />
-      </Field>
-      <SubmitButton pending={pending}>Record supply</SubmitButton>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field
+              label="Business date"
+              htmlFor="businessDate"
+              error={errors.businessDate?.message}
+              required
+            >
+              <input
+                id="businessDate"
+                type="date"
+                min={today}
+                className={inputClass}
+                {...register('businessDate')}
+              />
+            </Field>
+            <Field
+              label="Quantity"
+              htmlFor="quantity"
+              error={errors.quantity?.message}
+              required
+              {...(product
+                ? { hint: `Up to ${product.precision} decimal places in ${product.baseUnit}` }
+                : {})}
+            >
+              <input
+                id="quantity"
+                inputMode="decimal"
+                className={inputClass}
+                {...register('quantity')}
+              />
+            </Field>
+            <Field label="Unit" htmlFor="entryUnit" error={errors.entryUnit?.message}>
+              <select
+                id="entryUnit"
+                className={inputClass}
+                disabled={!product}
+                {...register('entryUnit', { setValueAs: (v: string) => v || undefined })}
+              >
+                {entryUnits.map((u) => (
+                  <option key={u.code} value={u.code}>
+                    {u.code}
+                    {u.code === product?.baseUnit ? ' (base unit)' : ''}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </FormSection>
+        <FormSection
+          title="Confirmation"
+          description="You are recorded as the confirming staff member, with the current time."
+        >
+          <div className="flex flex-col gap-4">
+            <Field
+              label="How was this confirmed?"
+              htmlFor="confirmationSource"
+              error={errors.confirmationSource?.message}
+              required
+            >
+              <select
+                id="confirmationSource"
+                className={inputClass}
+                {...register('confirmationSource')}
+              >
+                <option value="">Select a confirmation source</option>
+                {sources.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Note" htmlFor="note" error={errors.note?.message}>
+              <textarea id="note" rows={2} className={inputClass} {...register('note')} />
+            </Field>
+            <Field
+              label="Evidence photo (optional)"
+              htmlFor="evidence"
+              error={evidenceError ?? undefined}
+              hint={`JPEG, PNG or WebP up to ${PHOTO_UPLOAD_RULES.maxBytes / (1024 * 1024)} MB, e.g. a photo of the farmer's message. Stored privately.`}
+            >
+              <input
+                id="evidence"
+                name="evidence"
+                type="file"
+                accept={PHOTO_UPLOAD_RULES.allowedMimeTypes.join(',')}
+                className="block text-sm"
+              />
+            </Field>
+          </div>
+        </FormSection>
+        <FormActions>
+          <Link href={'/availability' as Route} className={buttonClass('secondary')}>
+            Cancel
+          </Link>
+          <SubmitButton pending={pending}>Record supply</SubmitButton>
+        </FormActions>
+      </FormCard>
     </form>
   );
 }

@@ -1,7 +1,10 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from 'react';
+import { initials } from '@/lib/format';
 import { Icon, type IconName } from './icons';
+
+export { initials };
 
 /**
  * Small, dependency-free UI primitives (Tailwind), styled to the admin designs
@@ -80,6 +83,46 @@ export function IconInput({
       />
       <input className={cx(inputClass, 'pl-9', end ? 'pr-11' : undefined, className)} {...props} />
       {end ? <div className="absolute inset-y-0 right-1.5 flex items-center">{end}</div> : null}
+    </div>
+  );
+}
+
+/** A form in one card, split into sections (design `.fsec`). Put form-level alerts above it. */
+export function FormCard({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cx('overflow-hidden rounded-2xl border border-line bg-white', className)}>
+      {children}
+    </div>
+  );
+}
+
+/** One `.fsec` section: a 14 px title, a short description and the fields. */
+export function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-t border-line px-[22px] py-5 first:border-t-0">
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      {description ? <p className="mt-0.5 text-xs text-ink-2">{description}</p> : null}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+/** Two columns of fields (design `.fgrid`). */
+export const formGridClass = 'grid gap-x-[18px] gap-y-4 sm:grid-cols-2';
+
+/** The buttons at the foot of a FormCard (design `.df`). */
+export function FormActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-head px-[22px] py-4">
+      {children}
     </div>
   );
 }
@@ -567,12 +610,6 @@ const AVATAR_TONES: Record<AvatarTone, string> = {
   light: 'bg-tint-2 text-brand-deep',
   dark: 'bg-ink text-white',
 };
-
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
-  return letters.map((part) => part?.charAt(0).toUpperCase() ?? '').join('') || '?';
-}
 
 export function Avatar({
   name,

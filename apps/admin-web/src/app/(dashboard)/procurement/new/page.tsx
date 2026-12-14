@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Alert, Card, PageHeader } from '@/components/ui/primitives';
+import { Alert, PageHeader } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { resolveBusinessDate } from '@/lib/server/business-date';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -31,29 +31,31 @@ export default async function NewPurchaseOrderPage() {
     <>
       <PageHeader
         title="New purchase order"
-        breadcrumb={[{ label: 'Procurement', href: '/procurement' }, { label: 'New' }]}
-        description="Quantities are in each product's base unit. Agreed costs are optional and recorded per order."
+        breadcrumb={[
+          { label: 'Operations' },
+          { label: 'Procurement', href: '/procurement' },
+          { label: 'New purchase order' },
+        ]}
+        description="Raising a PO never changes stock. Stock is created only when goods are received and accepted."
       />
-      <Card>
-        {suppliers.error || products.error ? (
-          <Alert tone="danger">Farmers or products could not be loaded. Reload the page.</Alert>
-        ) : (
-          <PurchaseOrderForm
-            defaultExpectedDate={today}
-            suppliers={(suppliers.data ?? []).map((s) => ({
-              id: s.id,
-              name: s.name,
-              supplierCode: s.supplier_code,
-            }))}
-            products={(products.data ?? []).map((p) => ({
-              id: p.id,
-              name: p.name,
-              productCode: p.product_code,
-              baseUnit: p.base_unit,
-            }))}
-          />
-        )}
-      </Card>
+      {suppliers.error || products.error ? (
+        <Alert tone="danger">Farmers or products could not be loaded. Reload the page.</Alert>
+      ) : (
+        <PurchaseOrderForm
+          defaultExpectedDate={today}
+          suppliers={(suppliers.data ?? []).map((s) => ({
+            id: s.id,
+            name: s.name,
+            supplierCode: s.supplier_code,
+          }))}
+          products={(products.data ?? []).map((p) => ({
+            id: p.id,
+            name: p.name,
+            productCode: p.product_code,
+            baseUnit: p.base_unit,
+          }))}
+        />
+      )}
     </>
   );
 }

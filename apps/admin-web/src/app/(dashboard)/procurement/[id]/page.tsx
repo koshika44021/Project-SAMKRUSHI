@@ -42,15 +42,12 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
     <>
       <PageHeader
         title={po.poNumber}
-        breadcrumb={[{ label: 'Procurement', href: '/procurement' }, { label: po.poNumber }]}
-        description={
-          <>
-            {po.supplierName} ({po.supplierCode}) · expected {formatBusinessDate(po.expectedDate)} ·{' '}
-            <span data-testid="po-status">
-              <PoStatusBadge status={po.status} />
-            </span>
-          </>
-        }
+        breadcrumb={[
+          { label: 'Operations' },
+          { label: 'Procurement', href: '/procurement' },
+          { label: po.poNumber },
+        ]}
+        description={`${po.supplierName} (${po.supplierCode}) · expected ${formatBusinessDate(po.expectedDate)}`}
         actions={
           manage ? (
             <>
@@ -64,6 +61,16 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
           ) : null
         }
       />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-2">
+        <span data-testid="po-status">
+          <PoStatusBadge status={po.status} />
+        </span>
+        <span>
+          {po.lines.length} {po.lines.length === 1 ? 'line' : 'lines'} · created{' '}
+          {formatDateTimeIst(po.createdAt)}
+        </span>
+      </div>
 
       {po.status === 'cancelled' ? (
         <div className="mb-4">
@@ -80,53 +87,56 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         </div>
       ) : null}
 
-      <div className="space-y-6">
-        <Table caption="Purchase order lines">
-          <thead>
-            <tr>
-              <Th>#</Th>
-              <Th>Product</Th>
-              <Th>Ordered</Th>
-              <Th>Received</Th>
-              <Th>Accepted</Th>
-              <Th>Rejected / damaged</Th>
-              <Th>Remaining</Th>
-              <Th>Agreed cost</Th>
-              <Th>Supply link</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {po.lines.map((line) => (
-              <tr key={line.id}>
-                <Td>{line.lineNumber}</Td>
-                <Td>
-                  {line.productName} <span className="text-xs text-ink-3">{line.productCode}</span>
-                </Td>
-                <Td>
-                  {line.orderedQuantity} {line.unit}
-                </Td>
-                <Td>
-                  {line.receivedQuantity} {line.unit}
-                </Td>
-                <Td>
-                  {line.acceptedQuantity} {line.unit}
-                </Td>
-                <Td>
-                  {line.rejectedQuantity} / {line.damagedQuantity} {line.unit}
-                </Td>
-                <Td>
-                  {line.remainingQuantity} {line.unit}
-                </Td>
-                <Td>{formatUnitCost(line.agreedUnitCostPaise, line.unit)}</Td>
-                <Td className="text-xs text-ink-3">
-                  {line.supplyBusinessDate
-                    ? `Farmer supply for ${formatBusinessDate(line.supplyBusinessDate)}`
-                    : '—'}
-                </Td>
+      <div className="flex flex-col gap-[18px]">
+        <Card title="Lines" description="Quantities in each product's base unit." flush>
+          <Table caption="Purchase order lines" bare>
+            <thead>
+              <tr>
+                <Th>#</Th>
+                <Th>Product</Th>
+                <Th>Ordered</Th>
+                <Th>Received</Th>
+                <Th>Accepted</Th>
+                <Th>Rejected / damaged</Th>
+                <Th>Remaining</Th>
+                <Th>Agreed cost</Th>
+                <Th>Supply link</Th>
               </tr>
-            ))}
-          </tbody>
-        </Table>
+            </thead>
+            <tbody>
+              {po.lines.map((line) => (
+                <tr key={line.id}>
+                  <Td className="text-ink-3 tabular-nums">{line.lineNumber}</Td>
+                  <Td>
+                    <span className="block font-semibold">{line.productName}</span>
+                    <span className="block text-[11.5px] text-ink-3">{line.productCode}</span>
+                  </Td>
+                  <Td>
+                    {line.orderedQuantity} {line.unit}
+                  </Td>
+                  <Td>
+                    {line.receivedQuantity} {line.unit}
+                  </Td>
+                  <Td>
+                    {line.acceptedQuantity} {line.unit}
+                  </Td>
+                  <Td>
+                    {line.rejectedQuantity} / {line.damagedQuantity} {line.unit}
+                  </Td>
+                  <Td>
+                    {line.remainingQuantity} {line.unit}
+                  </Td>
+                  <Td>{formatUnitCost(line.agreedUnitCostPaise, line.unit)}</Td>
+                  <Td className="text-xs text-ink-3">
+                    {line.supplyBusinessDate
+                      ? `Farmer supply for ${formatBusinessDate(line.supplyBusinessDate)}`
+                      : '—'}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
 
         {po.notes ? (
           <Card title="Notes">
@@ -143,7 +153,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                 <li key={r.id} className="flex items-center justify-between py-2">
                   <Link
                     href={`/receiving/${r.id}` as Route}
-                    className="font-medium text-brand-700 hover:underline"
+                    className="font-semibold hover:underline"
                   >
                     {r.receiptNumber}
                   </Link>

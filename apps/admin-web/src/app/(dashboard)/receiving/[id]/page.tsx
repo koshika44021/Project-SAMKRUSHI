@@ -36,23 +36,31 @@ export default async function GoodsReceiptPage({ params }: { params: Promise<{ i
     <>
       <PageHeader
         title={r.receiptNumber}
-        breadcrumb={[{ label: 'Goods receiving', href: '/receiving' }, { label: r.receiptNumber }]}
-        description={
-          <>
-            <Link href={`/procurement/${r.poId}` as Route} className="hover:underline">
-              {r.poNumber}
-            </Link>{' '}
-            · {r.supplierName} ({r.supplierCode}) · received {formatDateTimeIst(r.receivedAt)} by{' '}
-            {r.receivedByName ?? '—'} ·{' '}
-            <span data-testid="receipt-status">
-              <ReceiptStatusBadge status={r.status} />
-            </span>
-          </>
-        }
+        breadcrumb={[
+          { label: 'Operations' },
+          { label: 'Receiving & quality', href: '/receiving' },
+          { label: r.receiptNumber },
+        ]}
+        description={`${r.supplierName} (${r.supplierCode}) · received ${formatDateTimeIst(r.receivedAt)} by ${r.receivedByName ?? '—'}`}
         actions={
           manage && r.status === 'draft' ? <ReceiptActions id={r.id} version={r.version} /> : null
         }
       />
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-2">
+        <span data-testid="receipt-status">
+          <ReceiptStatusBadge status={r.status} />
+        </span>
+        <span>
+          Against{' '}
+          <Link
+            href={`/procurement/${r.poId}` as Route}
+            className="font-semibold text-ink hover:underline"
+          >
+            {r.poNumber}
+          </Link>{' '}
+          · {r.lines.length} {r.lines.length === 1 ? 'line' : 'lines'}
+        </span>
+      </div>
       {r.status === 'draft' ? (
         <div className="mb-4">
           <Alert tone="warning" title="Draft — not yet stock">
@@ -75,88 +83,94 @@ export default async function GoodsReceiptPage({ params }: { params: Promise<{ i
         </div>
       ) : null}
 
-      <Table caption="Receipt lines">
-        <thead>
-          <tr>
-            <Th>Product</Th>
-            <Th>Received</Th>
-            <Th>Accepted</Th>
-            <Th>Rejected</Th>
-            <Th>Damaged</Th>
-            <Th>Quality</Th>
-            <Th>Lot / harvest</Th>
-            <Th>Evidence</Th>
-            <Th>Batch</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {r.lines.map((line) => (
-            <tr key={line.id}>
-              <Td>{line.productName}</Td>
-              <Td>
-                {line.receivedQuantity} {line.unit}
-              </Td>
-              <Td>
-                {line.acceptedQuantity} {line.unit}
-              </Td>
-              <Td>
-                {line.rejectedQuantity} {line.unit}
-              </Td>
-              <Td>
-                {line.damagedQuantity} {line.unit}
-              </Td>
-              <Td>
-                {line.qualityGrade ?? '—'}
-                {line.qualityNotes ? (
-                  <span className="block text-xs text-ink-3">{line.qualityNotes}</span>
-                ) : null}
-              </Td>
-              <Td className="text-xs">
-                {line.lotCode ?? '—'}
-                {line.harvestDate ? (
-                  <span className="block text-ink-3">
-                    harvest {formatBusinessDate(line.harvestDate)}
-                  </span>
-                ) : null}
-              </Td>
-              <Td className="text-xs">
-                {line.hasEvidence ? (
-                  manage ? (
-                    <a
-                      href={`/receiving/evidence/${line.id}`}
-                      target="_blank"
-                      rel="noopener"
-                      className="text-brand-700 hover:underline"
-                    >
-                      View evidence
-                    </a>
-                  ) : (
-                    'Evidence attached'
-                  )
-                ) : (
-                  '—'
-                )}
-              </Td>
-              <Td>
-                {line.batchId ? (
-                  <Link
-                    href={`/inventory/batches/${line.batchId}` as Route}
-                    className="text-brand-700 hover:underline"
-                  >
-                    {line.batchCode}
-                  </Link>
-                ) : (
-                  <span className="text-xs text-ink-3">
-                    {r.status === 'posted' ? 'No accepted stock' : '—'}
-                  </span>
-                )}
-              </Td>
+      <Card
+        title="Lines"
+        description="Accepted + rejected + damaged = received. Posting creates a batch per accepted line."
+        flush
+      >
+        <Table caption="Receipt lines" bare>
+          <thead>
+            <tr>
+              <Th>Product</Th>
+              <Th>Received</Th>
+              <Th>Accepted</Th>
+              <Th>Rejected</Th>
+              <Th>Damaged</Th>
+              <Th>Quality</Th>
+              <Th>Lot / harvest</Th>
+              <Th>Evidence</Th>
+              <Th>Batch</Th>
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {r.lines.map((line) => (
+              <tr key={line.id}>
+                <Td className="font-semibold">{line.productName}</Td>
+                <Td>
+                  {line.receivedQuantity} {line.unit}
+                </Td>
+                <Td>
+                  {line.acceptedQuantity} {line.unit}
+                </Td>
+                <Td>
+                  {line.rejectedQuantity} {line.unit}
+                </Td>
+                <Td>
+                  {line.damagedQuantity} {line.unit}
+                </Td>
+                <Td>
+                  {line.qualityGrade ?? '—'}
+                  {line.qualityNotes ? (
+                    <span className="block text-xs text-ink-3">{line.qualityNotes}</span>
+                  ) : null}
+                </Td>
+                <Td className="text-xs">
+                  {line.lotCode ?? '—'}
+                  {line.harvestDate ? (
+                    <span className="block text-ink-3">
+                      harvest {formatBusinessDate(line.harvestDate)}
+                    </span>
+                  ) : null}
+                </Td>
+                <Td className="text-xs">
+                  {line.hasEvidence ? (
+                    manage ? (
+                      <a
+                        href={`/receiving/evidence/${line.id}`}
+                        target="_blank"
+                        rel="noopener"
+                        className="font-semibold text-brand-deep hover:underline"
+                      >
+                        View evidence
+                      </a>
+                    ) : (
+                      'Evidence attached'
+                    )
+                  ) : (
+                    '—'
+                  )}
+                </Td>
+                <Td>
+                  {line.batchId ? (
+                    <Link
+                      href={`/inventory/batches/${line.batchId}` as Route}
+                      className="font-semibold hover:underline"
+                    >
+                      {line.batchCode}
+                    </Link>
+                  ) : (
+                    <span className="text-xs text-ink-3">
+                      {r.status === 'posted' ? 'No accepted stock' : '—'}
+                    </span>
+                  )}
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
       {r.notes ? (
-        <Card title="Notes" className="mt-6">
+        <Card title="Notes" className="mt-[18px]">
           <p className="text-sm whitespace-pre-wrap">{r.notes}</p>
         </Card>
       ) : null}

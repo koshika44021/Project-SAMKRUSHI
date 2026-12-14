@@ -3,14 +3,20 @@ import type { Metadata } from 'next';
 import {
   Alert,
   buttonClass,
+  Card,
   EmptyState,
-  formatDateTimeIst,
-  inputClass,
   PageHeader,
   Pagination,
+  Table,
+  Td,
+  Th,
+  Toolbar,
+  toolbarInputClass,
+  Who,
 } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { ActionPill, type AuditField, AuditEventDetail } from './event-detail';
 
 export const metadata: Metadata = { title: 'Audit History' };
 
@@ -42,18 +48,49 @@ type Search = {
 /** IST calendar day → UTC instant bounds. */
 const istStart = (date: string) => `${date}T00:00:00+05:30`;
 
-function JsonBlock({ label, value }: { label: string; value: unknown }) {
+const WHEN = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+const WHEN_FULL = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+const MAX_VALUE = 200;
+function show(value: unknown): string | null {
   if (value === null || value === undefined) return null;
-  return (
-    <details className="text-xs">
-      <summary className="cursor-pointer text-ink-2">{label}</summary>
-      <pre className="mt-1 max-h-64 overflow-auto rounded bg-head p-2">
-        {JSON.stringify(value, null, 2)}
-      </pre>
-    </details>
-  );
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE)}…` : text;
 }
 
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+/** The fields an event changed: every field of an insert or delete, the differing ones otherwise. */
+function changedFields(before: unknown, after: unknown): AuditField[] {
+  const b = asRecord(before);
+  const a = asRecord(after);
+  const keys = [...new Set([...Object.keys(b ?? {}), ...Object.keys(a ?? {})])].sort();
+  return keys
+    .filter((key) => !b || !a || JSON.stringify(b[key]) !== JSON.stringify(a[key]))
+    .map((key) => ({ field: key, before: show(b?.[key]), after: show(a?.[key]) }));
+}
+
+/** Audit history (m1 design 19): filters, the events table and an event detail drawer. */
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireCapability('viewAudit');
   const raw = await searchParams;
@@ -108,100 +145,144 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Audit history"
         breadcrumb={[{ label: 'Admin' }, { label: 'Audit history' }]}
-        description="Append-only record of every important change. Phone numbers are masked; private keys are redacted."
+        description="Append-only record of every important change. Visible to super admins only; phone numbers are masked and private keys redacted."
       />
-      <form
-        method="get"
-        className="mb-4 grid gap-2 rounded-lg border border-line bg-white p-3 sm:grid-cols-6"
-      >
-        <select
-          name="entity"
-          defaultValue={raw.entity ?? ''}
-          aria-label="Entity"
-          className={inputClass}
-        >
-          <option value="">All entities</option>
-          {ENTITY_TYPES.map((e) => (
-            <option key={e} value={e}>
-              {e}
-            </option>
-          ))}
-        </select>
-        <input
-          name="entityId"
-          defaultValue={raw.entityId}
-          placeholder="Entity ID"
-          aria-label="Entity ID"
-          className={inputClass}
-        />
-        <input
-          name="action"
-          defaultValue={raw.action}
-          placeholder="Action (e.g. update)"
-          aria-label="Action"
-          className={inputClass}
-        />
-        <input
-          name="from"
-          type="date"
-          defaultValue={raw.from}
-          aria-label="From (IST)"
-          className={inputClass}
-        />
-        <input
-          name="to"
-          type="date"
-          defaultValue={raw.to}
-          aria-label="To (IST)"
-          className={inputClass}
-        />
-        <button type="submit" className={buttonClass('secondary')}>
-          Filter
-        </button>
-      </form>
+      <Card flush>
+        <form method="get">
+          <Toolbar>
+            <select
+              name="entity"
+              defaultValue={raw.entity ?? ''}
+              aria-label="Entity"
+              className={toolbarInputClass}
+            >
+              <option value="">Entity: Any</option>
+              {ENTITY_TYPES.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+            <input
+              name="action"
+              defaultValue={raw.action}
+              placeholder="Action, e.g. update"
+              aria-label="Action"
+              className={`${toolbarInputClass} w-44`}
+            />
+            <input
+              name="from"
+              type="date"
+              defaultValue={raw.from}
+              aria-label="From (IST)"
+              className={toolbarInputClass}
+            />
+            <input
+              name="to"
+              type="date"
+              defaultValue={raw.to}
+              aria-label="To (IST)"
+              className={toolbarInputClass}
+            />
+            <input
+              name="entityId"
+              defaultValue={raw.entityId}
+              placeholder="Entity ID"
+              aria-label="Entity ID"
+              className={`${toolbarInputClass} min-w-48 flex-1`}
+            />
+            <button type="submit" className={buttonClass('secondary')}>
+              Apply
+            </button>
+          </Toolbar>
+        </form>
 
-      {error ? (
-        <Alert tone="danger">Audit history could not be loaded.</Alert>
-      ) : !rows?.length ? (
-        <EmptyState title="No audit entries match these filters" />
-      ) : (
-        <>
-          <ol className="space-y-2" data-testid="audit-list">
-            {rows.map((r) => (
-              <li key={r.id} className="rounded-lg border border-line bg-white p-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                  <span>
-                    <span className="font-mono text-xs font-semibold">{r.action}</span>{' '}
-                    <span className="text-ink-3">
-                      {r.entity_type} · <span className="font-mono text-xs">{r.entity_id}</span>
-                    </span>
-                  </span>
-                  <span className="text-xs text-ink-3">{formatDateTimeIst(r.occurred_at)}</span>
-                </div>
-                <p className="mt-1 text-sm">
-                  {r.actor_user_id ? (nameById.get(r.actor_user_id) ?? r.actor_user_id) : 'System'}
-                  {r.actor_role ? <span className="text-ink-3"> as {r.actor_role}</span> : null}
-                  <span className="text-ink-3"> · {r.source}</span>
-                  {r.reason ? <span> · “{r.reason}”</span> : null}
-                </p>
-                {r.request_id ? (
-                  <p className="font-mono text-xs text-ink-3">request {r.request_id}</p>
-                ) : null}
-                <div className="mt-1 grid gap-2 sm:grid-cols-2">
-                  <JsonBlock label="Before" value={r.before_data} />
-                  <JsonBlock label="After" value={r.after_data} />
-                </div>
-              </li>
-            ))}
-          </ol>
-          <Pagination
-            page={page}
-            totalPages={Math.ceil(totalItems / PAGE_SIZE)}
-            totalItems={totalItems}
-            hrefFor={hrefFor}
-          />
-        </>
-      )}
+        {error ? (
+          <div className="p-4">
+            <Alert tone="danger">Audit history could not be loaded.</Alert>
+          </div>
+        ) : !rows?.length ? (
+          <div className="p-4">
+            <EmptyState title="No audit entries match these filters" />
+          </div>
+        ) : (
+          <>
+            <Table caption="Audit events" bare>
+              <thead>
+                <tr>
+                  <Th>When</Th>
+                  <Th>Actor</Th>
+                  <Th>Action</Th>
+                  <Th>Entity</Th>
+                  <Th>Reason</Th>
+                  <Th>Request</Th>
+                  <Th>
+                    <span className="sr-only">Details</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody data-testid="audit-list">
+                {rows.map((r) => {
+                  // Staff by name; customers have no staff name, so their id stays in the drawer.
+                  const actorName = r.actor_user_id
+                    ? (nameById.get(r.actor_user_id) ??
+                      (r.actor_role === 'customer'
+                        ? 'Customer'
+                        : `${r.actor_user_id.slice(0, 8)}…`))
+                    : 'System';
+                  const actorRole = r.actor_role ?? r.source;
+                  return (
+                    <tr key={r.id}>
+                      <Td className="font-mono text-xs whitespace-nowrap">
+                        {WHEN.format(new Date(r.occurred_at))}
+                      </Td>
+                      <Td>
+                        <Who name={actorName} sub={actorRole} />
+                      </Td>
+                      <Td>
+                        <ActionPill action={r.action} />
+                      </Td>
+                      <Td>
+                        <span className="block font-medium">{r.entity_type}</span>
+                        <small className="block max-w-[220px] truncate font-mono text-[11px] text-ink-3">
+                          {r.entity_id}
+                        </small>
+                      </Td>
+                      <Td className="max-w-[260px] text-ink-2">
+                        {r.reason ? <span className="line-clamp-2">{r.reason}</span> : '—'}
+                      </Td>
+                      <Td className="max-w-[140px] truncate font-mono text-[11px] text-ink-3">
+                        {r.request_id ?? '—'}
+                      </Td>
+                      <Td className="w-12">
+                        <AuditEventDetail
+                          event={{
+                            action: r.action,
+                            title: `${r.entity_type} · ${r.entity_id}`,
+                            when: WHEN_FULL.format(new Date(r.occurred_at)),
+                            requestId: r.request_id,
+                            actorName,
+                            actorSub: `${actorRole} · source: ${r.source}${r.actor_user_id && !nameById.has(r.actor_user_id) ? ` · user ${r.actor_user_id}` : ''}`,
+                            reason: r.reason,
+                            fields: changedFields(r.before_data, r.after_data),
+                          }}
+                        />
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <Pagination
+              inCard
+              page={page}
+              totalPages={Math.ceil(totalItems / PAGE_SIZE)}
+              totalItems={totalItems}
+              hrefFor={hrefFor}
+            />
+          </>
+        )}
+      </Card>
     </>
   );
 }

@@ -8,11 +8,21 @@ import {
   PHOTO_UPLOAD_RULES,
 } from '@samkrushi/shared';
 import type { Route } from 'next';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { type FieldValues, type Path, type Resolver, useForm } from 'react-hook-form';
 import { SubmitButton } from '@/components/ui/client';
-import { Alert, Field, inputClass } from '@/components/ui/primitives';
+import {
+  Alert,
+  buttonClass,
+  Field,
+  FormActions,
+  FormCard,
+  FormSection,
+  formGridClass,
+  inputClass,
+} from '@/components/ui/primitives';
 import { createFarmer, updateFarmer } from './actions';
 
 export interface FarmerFormDefaults {
@@ -140,133 +150,151 @@ export function FarmerForm({
   );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl space-y-6">
+    <form onSubmit={onSubmit} noValidate className="flex max-w-[880px] flex-col gap-4">
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
 
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-ink">Farmer</legend>
-        {text('name', 'Farmer name')}
-        {text('primaryPhone', 'Primary contact', {
-          type: 'tel',
-          hint: '10-digit Indian mobile number',
-        })}
-        {text('secondaryPhone', 'Secondary contact', {
-          type: 'tel',
-          required: FARMER_FIELD_RULES.secondaryPhoneRequired,
-        })}
-      </fieldset>
-
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-ink">Location</legend>
-        <div className="sm:col-span-2">{text('addressLine', 'Address')}</div>
-        {text('villageLocality', 'Village / locality')}
-        {text('mandal', 'Mandal')}
-        {text('district', 'District')}
-        {text('state', 'State')}
-        {text('pinCode', 'PIN code', { hint: 'Six digits' })}
-      </fieldset>
-
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-ink">Land</legend>
-        {text('landAreaValue', 'Land area', {
-          required: FARMER_FIELD_RULES.landAreaRequired,
-          hint: 'Up to 2 decimal places',
-        })}
-        <Field
-          label="Land area unit"
-          htmlFor="landAreaUnit"
-          error={fieldError('landAreaUnit')}
-          required={FARMER_FIELD_RULES.landAreaRequired}
-        >
-          <select
-            id="landAreaUnit"
-            className={inputClass}
-            {...register('landAreaUnit', { setValueAs: (v: string) => v || null })}
-          >
-            <option value="">Select unit</option>
-            <option value="acre">Acres</option>
-            <option value="hectare">Hectares</option>
-          </select>
-        </Field>
-      </fieldset>
-
-      {mode === 'create' ? (
-        <fieldset className="space-y-4">
-          <legend className="mb-2 text-sm font-semibold text-ink">Photo and status</legend>
-          <Field
-            label="Farmer photo"
-            htmlFor="photo"
-            error={photoError ?? undefined}
-            required={FARMER_FIELD_RULES.photoRequired}
-            hint={`JPEG, PNG or WebP, up to ${PHOTO_UPLOAD_RULES.maxBytes / (1024 * 1024)} MB. Stored privately; location metadata is removed.`}
-          >
-            <input
-              id="photo"
-              name="photo"
-              type="file"
-              accept={PHOTO_UPLOAD_RULES.allowedMimeTypes.join(',')}
-              className="block text-sm"
-            />
-          </Field>
-          <Field label="Initial status" htmlFor="status" error={fieldError('status')}>
-            <select id="status" className={inputClass} {...register('status')}>
-              <option value="active">Active</option>
-              <option value="pending_verification">Pending verification</option>
-            </select>
-          </Field>
-        </fieldset>
-      ) : null}
-
-      <Field label="Notes" htmlFor="notes" error={fieldError('notes')}>
-        <textarea id="notes" rows={3} className={inputClass} {...register('notes')} />
-      </Field>
-
-      {mode === 'edit' ? (
-        <Field
-          label="Reason for change"
-          htmlFor="reason"
-          error={fieldError('reason')}
-          required
-          hint="Recorded in the audit history."
-        >
-          <input id="reason" className={inputClass} {...register('reason')} />
-        </Field>
-      ) : null}
-
-      {duplicates ? (
-        <Alert tone="warning" title="This phone number is already used by another farmer">
-          <ul className="mt-1 list-disc pl-5">
-            {duplicates.map((d) => (
-              <li key={d.supplierCode}>
-                {d.supplierCode} · {d.name} · {d.phone}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2">
-            Records are never merged. If the shared number is legitimate, give a reason to continue.
-          </p>
-          <div className="mt-2">
-            <Field
-              label="Reason for shared phone"
-              htmlFor="duplicatePhoneReason"
-              error={fieldError('duplicatePhoneReason')}
-              required
-            >
-              <input
-                id="duplicatePhoneReason"
-                className={inputClass}
-                {...register('duplicatePhoneReason')}
-              />
-            </Field>
+      <FormCard>
+        <FormSection title="Identity" description="How this farmer appears across SAMKRUSHI.">
+          <div className={formGridClass}>
+            {text('name', 'Farmer name')}
+            {mode === 'create' ? (
+              <Field label="Initial status" htmlFor="status" error={fieldError('status')}>
+                <select id="status" className={inputClass} {...register('status')}>
+                  <option value="active">Active</option>
+                  <option value="pending_verification">Pending verification</option>
+                </select>
+              </Field>
+            ) : null}
+            {mode === 'create' ? (
+              <div className="sm:col-span-2">
+                <Field
+                  label="Farmer photo"
+                  htmlFor="photo"
+                  error={photoError ?? undefined}
+                  required={FARMER_FIELD_RULES.photoRequired}
+                  hint={`JPEG, PNG or WebP, up to ${PHOTO_UPLOAD_RULES.maxBytes / (1024 * 1024)} MB. Stored privately; location metadata is removed.`}
+                >
+                  <input
+                    id="photo"
+                    name="photo"
+                    type="file"
+                    accept={PHOTO_UPLOAD_RULES.allowedMimeTypes.join(',')}
+                    className="block text-sm"
+                  />
+                </Field>
+              </div>
+            ) : null}
           </div>
-        </Alert>
-      ) : null}
+        </FormSection>
 
-      <div className="flex gap-2">
-        <SubmitButton pending={pending}>
-          {mode === 'create' ? 'Register farmer' : 'Save changes'}
-        </SubmitButton>
-      </div>
+        <FormSection title="Contact" description="Phone numbers are checked for duplicates.">
+          <div className={formGridClass}>
+            {text('primaryPhone', 'Primary contact', {
+              type: 'tel',
+              hint: '10-digit Indian mobile number',
+            })}
+            {text('secondaryPhone', 'Secondary contact', {
+              type: 'tel',
+              required: FARMER_FIELD_RULES.secondaryPhoneRequired,
+            })}
+          </div>
+          {duplicates ? (
+            <div className="mt-4">
+              <Alert tone="warning" title="This phone number is already used by another farmer">
+                <ul className="mt-1 list-disc pl-5">
+                  {duplicates.map((d) => (
+                    <li key={d.supplierCode}>
+                      {d.supplierCode} · {d.name} · {d.phone}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2">
+                  Records are never merged. If the shared number is legitimate, give a reason to
+                  continue.
+                </p>
+                <div className="mt-2">
+                  <Field
+                    label="Reason for shared phone"
+                    htmlFor="duplicatePhoneReason"
+                    error={fieldError('duplicatePhoneReason')}
+                    required
+                  >
+                    <input
+                      id="duplicatePhoneReason"
+                      className={inputClass}
+                      {...register('duplicatePhoneReason')}
+                    />
+                  </Field>
+                </div>
+              </Alert>
+            </div>
+          ) : null}
+        </FormSection>
+
+        <FormSection title="Location" description="Village and mandal help plan collection routes.">
+          <div className={formGridClass}>
+            <div className="sm:col-span-2">{text('addressLine', 'Address')}</div>
+            {text('villageLocality', 'Village / locality')}
+            {text('mandal', 'Mandal')}
+            {text('district', 'District')}
+            {text('state', 'State')}
+            {text('pinCode', 'PIN code', { hint: 'Six digits' })}
+          </div>
+        </FormSection>
+
+        <FormSection
+          title="Farm"
+          description="Which farm fields are mandatory is still a founder decision; the marked ones are required for now."
+        >
+          <div className={formGridClass}>
+            {text('landAreaValue', 'Land area', {
+              required: FARMER_FIELD_RULES.landAreaRequired,
+              hint: 'Up to 2 decimal places',
+            })}
+            <Field
+              label="Land area unit"
+              htmlFor="landAreaUnit"
+              error={fieldError('landAreaUnit')}
+              required={FARMER_FIELD_RULES.landAreaRequired}
+            >
+              <select
+                id="landAreaUnit"
+                className={inputClass}
+                {...register('landAreaUnit', { setValueAs: (v: string) => v || null })}
+              >
+                <option value="">Select unit</option>
+                <option value="acre">Acres</option>
+                <option value="hectare">Hectares</option>
+              </select>
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Notes" htmlFor="notes" error={fieldError('notes')}>
+                <textarea id="notes" rows={3} className={inputClass} {...register('notes')} />
+              </Field>
+            </div>
+          </div>
+        </FormSection>
+
+        {mode === 'edit' ? (
+          <FormSection title="Reason" description="Recorded in the audit history.">
+            <Field label="Reason for change" htmlFor="reason" error={fieldError('reason')} required>
+              <input id="reason" className={inputClass} {...register('reason')} />
+            </Field>
+          </FormSection>
+        ) : null}
+
+        <FormActions>
+          <Link
+            href={(mode === 'create' ? '/farmers' : `/farmers/${defaults.id ?? ''}`) as Route}
+            className={buttonClass('secondary')}
+          >
+            Cancel
+          </Link>
+          <SubmitButton pending={pending}>
+            {mode === 'create' ? 'Register farmer' : 'Save changes'}
+          </SubmitButton>
+        </FormActions>
+      </FormCard>
     </form>
   );
 }

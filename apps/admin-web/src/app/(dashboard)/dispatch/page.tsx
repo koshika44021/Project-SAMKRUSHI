@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { BusinessDatePicker } from '@/components/business-date-picker';
 import { Alert, Badge, formatDateTimeIst, PageHeader } from '@/components/ui/primitives';
 import { can, requireCapability } from '@/lib/auth/session';
+import { initials } from '@/lib/format';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { AssignRiderButton, ReturnOrderButton } from '../_fulfilment/buttons';
 
@@ -30,13 +31,6 @@ interface BoardOrder {
     failedAt: string | null;
   } | null;
 }
-
-const initials = (name: string | null) =>
-  (name ?? '?')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
 
 /**
  * Dispatch board (WEB_ADMIN §14, design 13): packed orders by date and slot.
@@ -115,7 +109,7 @@ export default async function DispatchPage({
             className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-tint-2 text-[11px] font-semibold text-brand-deep"
             title={o.assignment.riderName ?? ''}
           >
-            {initials(o.assignment.riderName)}
+            {initials(o.assignment.riderName ?? '')}
           </span>
         ) : null}
       </div>

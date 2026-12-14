@@ -6,6 +6,7 @@ import {
   Alert,
   Card,
   formatDateTimeIst,
+  Kpi,
   PageHeader,
   Table,
   Td,
@@ -18,17 +19,6 @@ import { BatchActions } from '../../../_inventory/action-buttons';
 import { BatchStatusBadge, formatUnitCost } from '../../../_inventory/status';
 
 export const metadata: Metadata = { title: 'Batch' };
-
-function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
-  return (
-    <div className="rounded-lg border border-line bg-white p-3">
-      <p className="text-xs font-medium text-ink-3 uppercase">{label}</p>
-      <p className="mt-1 text-lg font-semibold" data-testid={testId}>
-        {value}
-      </p>
-    </div>
-  );
-}
 
 export default async function BatchPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireCapability('viewInventory');
@@ -46,48 +36,62 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
     <>
       <PageHeader
         title={b.batchCode}
-        breadcrumb={[{ label: 'Inventory & batches', href: '/inventory' }, { label: b.batchCode }]}
-        description={
-          <>
-            {b.productName} · {b.supplierName} ({b.supplierCode}) · receipt{' '}
-            <Link href={`/receiving/${b.receiptId}` as Route} className="hover:underline">
-              {b.receiptNumber}
-            </Link>{' '}
-            ·{' '}
-            <span data-testid="batch-status">
-              <BatchStatusBadge status={b.status} />
-            </span>
-          </>
-        }
+        breadcrumb={[
+          { label: 'Operations' },
+          { label: 'Inventory & batches', href: '/inventory' },
+          { label: b.batchCode },
+        ]}
+        description={`${b.productName} · ${b.supplierName} (${b.supplierCode})`}
         actions={
           can(session, 'manageInventory') ? (
             <BatchActions batchId={b.id} version={b.version} status={b.status} unit={b.unit} />
           ) : null
         }
       />
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-2">
+        <span data-testid="batch-status">
+          <BatchStatusBadge status={b.status} />
+        </span>
+        <span>
+          From receipt{' '}
+          <Link
+            href={`/receiving/${b.receiptId}` as Route}
+            className="font-semibold text-ink hover:underline"
+          >
+            {b.receiptNumber}
+          </Link>{' '}
+          · received {formatDateTimeIst(b.receivedAt)}
+        </span>
+      </div>
       {b.statusReason && b.status !== 'active' ? (
         <div className="mb-4">
           <Alert tone={b.status === 'recalled' ? 'danger' : 'warning'}>{b.statusReason}</Alert>
         </div>
       ) : null}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Initial (accepted)" value={`${b.initialQuantity} ${b.unit}`} />
-        <Stat label="On hand" value={`${b.onHand} ${b.unit}`} testId="batch-on-hand" />
-        <Stat label="Reserved" value={`${b.reserved} ${b.unit}`} />
-        <Stat label="Available" value={`${b.available} ${b.unit}`} testId="batch-available" />
-        <Stat label="Agreed cost" value={formatUnitCost(b.unitCostPaise, b.unit)} />
+      <div className="mb-[18px] grid gap-[18px] sm:grid-cols-2 xl:grid-cols-5">
+        <Kpi
+          label="Initial (accepted)"
+          icon="clipboardCheck"
+          value={`${b.initialQuantity} ${b.unit}`}
+        />
+        <Kpi label="On hand" icon="layers" value={`${b.onHand} ${b.unit}`} testId="batch-on-hand" />
+        <Kpi label="Reserved" icon="cart" value={`${b.reserved} ${b.unit}`} />
+        <Kpi
+          label="Available"
+          icon="leaf"
+          value={`${b.available} ${b.unit}`}
+          testId="batch-available"
+        />
+        <Kpi label="Agreed cost" icon="wallet" value={formatUnitCost(b.unitCostPaise, b.unit)} />
       </div>
       <p className="mb-4 text-xs text-ink-3">
-        Received {formatDateTimeIst(b.receivedAt)}
-        {b.harvestDate
-          ? ` · harvest ${formatBusinessDate(b.harvestDate)} (not an expiry date)`
-          : ''}
-        . No sell-by policy applies; allocation is first received, first out.
+        {b.harvestDate ? `Harvest ${formatBusinessDate(b.harvestDate)} (not an expiry date). ` : ''}
+        No sell-by policy applies; allocation is first received, first out.
       </p>
 
-      <Card title="Movement ledger (append-only)">
-        <Table caption="Stock movements">
+      <Card title="Movement ledger" description="Append-only: every change is a new row." flush>
+        <Table caption="Stock movements" bare>
           <thead>
             <tr>
               <Th>When</Th>
@@ -119,7 +123,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
       </Card>
 
       {b.recalls.length ? (
-        <Card title="Recalls" className="mt-6">
+        <Card title="Recalls" className="mt-[18px]">
           <ul className="divide-y divide-line text-sm">
             {b.recalls.map((r) => (
               <li key={r.recallNumber} className="py-2">

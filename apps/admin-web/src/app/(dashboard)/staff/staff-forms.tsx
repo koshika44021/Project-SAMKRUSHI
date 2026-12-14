@@ -13,15 +13,35 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { ConfirmDialog, SubmitButton } from '@/components/ui/client';
-import { Alert, buttonClass, Field, inputClass } from '@/components/ui/primitives';
+import { Alert, buttonClass, Field, inputClass, Note } from '@/components/ui/primitives';
 import { changeStaffRoles, changeStaffStatus, createStaff, resetStaffPassword } from './actions';
 
 /** Riders use the rider route (Phase 7); every other staff role can be assigned now. */
 const ASSIGNABLE_ROLES = STAFF_ROLES;
 
+/** What each role opens, for the role cards (m1 design 18; the capabilities in shared access.ts). */
+const ROLE_HINTS: Record<StaffRole, string> = {
+  super_admin: 'Everything, including staff, settings and audit',
+  operations_admin: 'Farmers, supply, procurement, stock and orders',
+  finance_admin: 'Payments, refunds, COD cash and reports',
+  dispatch_admin: 'Dispatch board and riders',
+  support_agent: 'Support chats and account deletions',
+  rider: 'Their own deliveries on the rider route',
+  viewer: 'Read-only, with masked phone numbers',
+};
+
 type CreateValues = z.input<typeof staffCreateSchema>;
 
-export function CreateStaffForm() {
+/** "Add staff" and the m1 design 18 modal around the create form. */
+export function AddStaffButton() {
+  return (
+    <ConfirmDialog triggerLabel="Add staff" triggerVariant="primary" title="Add staff member">
+      {(close) => <CreateStaffForm onCancel={close} />}
+    </ConfirmDialog>
+  );
+}
+
+export function CreateStaffForm({ onCancel }: { onCancel: () => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
@@ -53,33 +73,43 @@ export function CreateStaffForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-      {message ? (
-        <div className="sm:col-span-2">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      ) : null}
-      <Field label="Full name" htmlFor="fullName" error={errors.fullName?.message} required>
-        <input id="fullName" className={inputClass} {...register('fullName')} />
-      </Field>
-      <Field label="Email (sign-in)" htmlFor="staffEmail" error={errors.email?.message} required>
-        <input
-          id="staffEmail"
-          type="email"
-          autoComplete="off"
-          className={inputClass}
-          {...register('email')}
-        />
-      </Field>
-      <fieldset className="sm:col-span-2">
-        <legend className="text-sm font-medium text-ink-2">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <p className="-mt-1 text-[13px] text-ink-2">They set their own password at first sign-in.</p>
+      {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Full name" htmlFor="fullName" error={errors.fullName?.message} required>
+          <input id="fullName" className={inputClass} {...register('fullName')} />
+        </Field>
+        <Field label="Work email" htmlFor="staffEmail" error={errors.email?.message} required>
+          <input
+            id="staffEmail"
+            type="email"
+            autoComplete="off"
+            className={inputClass}
+            {...register('email')}
+          />
+        </Field>
+      </div>
+      <fieldset>
+        <legend className="mb-1.5 text-xs font-medium text-ink-2">
           Roles <span className="text-brand-deep">*</span>
         </legend>
-        <div className="mt-1 flex flex-wrap gap-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           {ASSIGNABLE_ROLES.map((role) => (
-            <label key={role} className="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" value={role} {...register('roles')} />
-              {ROLE_LABELS[role]}
+            <label
+              key={role}
+              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line-2 bg-white p-3 has-checked:border-brand has-checked:bg-tint"
+            >
+              <input
+                type="checkbox"
+                value={role}
+                className="mt-0.5 size-4 shrink-0 accent-brand"
+                {...register('roles')}
+              />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold">{ROLE_LABELS[role]}</span>
+                <span className="block text-xs text-ink-2">{ROLE_HINTS[role]}</span>
+              </span>
             </label>
           ))}
         </div>
@@ -92,7 +122,7 @@ export function CreateStaffForm() {
         htmlFor="temporaryPassword"
         error={errors.temporaryPassword?.message}
         required
-        hint={`At least ${STAFF_PASSWORD_RULES.minLength} characters with upper and lower case letters and a digit. Must be changed at first sign-in.`}
+        hint={`At least ${STAFF_PASSWORD_RULES.minLength} characters with upper and lower case letters and a digit.`}
       >
         <input
           id="temporaryPassword"
@@ -102,8 +132,14 @@ export function CreateStaffForm() {
           {...register('temporaryPassword')}
         />
       </Field>
-      <div className="flex items-end">
-        <SubmitButton pending={pending}>Create staff account</SubmitButton>
+      <Note icon="key">
+        They must change the temporary password at first sign-in. Share it privately.
+      </Note>
+      <div className="-mx-6 flex justify-end gap-2.5 border-t border-line px-6 pt-4">
+        <button type="button" className={buttonClass('secondary')} onClick={onCancel}>
+          Cancel
+        </button>
+        <SubmitButton pending={pending}>Create account</SubmitButton>
       </div>
     </form>
   );

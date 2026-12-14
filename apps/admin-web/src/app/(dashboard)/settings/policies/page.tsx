@@ -63,7 +63,7 @@ export default async function PoliciesPage() {
                     <span className="font-medium">{POLICY_LABELS[type]}</span>
                     {page ? (
                       <a
-                        className="ml-2 text-xs text-brand-700 hover:underline"
+                        className="ml-2 text-xs font-semibold text-brand-deep hover:underline"
                         href={page}
                         target="_blank"
                         rel="noreferrer"
@@ -88,35 +88,42 @@ export default async function PoliciesPage() {
           <PublishPolicyForm />
         </Card>
       </div>
-      <h2 className="mt-6 mb-2 text-lg font-semibold">History</h2>
-      {rows.length ? (
-        <Table caption="Policy versions">
-          <thead>
-            <tr>
-              <Th>Policy</Th>
-              <Th>Version</Th>
-              <Th>Title</Th>
-              <Th>Status</Th>
-              <Th>Published</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <Td>{POLICY_LABELS[r.policy_type as PublishablePolicy]}</Td>
-                <Td>v{r.version_number}</Td>
-                <Td>{r.title}</Td>
-                <Td>
-                  <Badge tone={r.status === 'published' ? 'success' : 'neutral'}>{r.status}</Badge>
-                </Td>
-                <Td>{formatDateTimeIst(r.published_at)}</Td>
+      <Card title="History" description="Every published version, newest first." flush>
+        {rows.length ? (
+          <Table caption="Policy versions" bare>
+            <thead>
+              <tr>
+                <Th>Policy</Th>
+                <Th>Version</Th>
+                <Th>Title</Th>
+                <Th>Status</Th>
+                <Th>Published</Th>
               </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <EmptyState title="Nothing published yet" />
-      )}
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <Td className="font-semibold">
+                    {POLICY_LABELS[r.policy_type as PublishablePolicy]}
+                  </Td>
+                  <Td className="tabular-nums">v{r.version_number}</Td>
+                  <Td>{r.title}</Td>
+                  <Td>
+                    <Badge tone={r.status === 'published' ? 'success' : 'neutral'}>
+                      {r.status === 'published' ? 'Published' : r.status}
+                    </Badge>
+                  </Td>
+                  <Td className="text-ink-2">{formatDateTimeIst(r.published_at)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <div className="p-4">
+            <EmptyState title="Nothing published yet" />
+          </div>
+        )}
+      </Card>
     </>
   );
 }

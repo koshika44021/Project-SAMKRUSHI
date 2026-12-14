@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { buttonClass, cx } from './primitives';
 
@@ -21,6 +21,8 @@ export function ConfirmDialog({
   onOpenChange?: (open: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // An id from the title would contain spaces, which split aria-labelledby into several ids.
+  const titleId = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = (value: boolean) => {
@@ -42,12 +44,12 @@ export function ConfirmDialog({
       </button>
       <dialog
         ref={ref}
-        aria-labelledby={`${title}-title`}
+        aria-labelledby={titleId}
         onClose={() => setOpen(false)}
         className="m-auto w-full max-w-[520px] rounded-[20px] p-0 shadow-[0_30px_80px_rgba(0,0,0,0.25)] backdrop:bg-black/40"
       >
         <div className="p-6">
-          <h2 id={`${title}-title`} className="text-lg font-semibold text-ink">
+          <h2 id={titleId} className="text-lg font-semibold text-ink">
             {title}
           </h2>
           <div className="mt-3">{open ? children(() => setOpen(false)) : null}</div>
@@ -77,6 +79,7 @@ export function Drawer({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -88,7 +91,7 @@ export function Drawer({
   return (
     <dialog
       ref={ref}
-      aria-labelledby={`${title}-drawer-title`}
+      aria-labelledby={titleId}
       onClose={onClose}
       className="m-0 ml-auto h-full max-h-none w-full max-w-[480px] p-0 shadow-[-20px_0_50px_rgba(0,0,0,0.15)] backdrop:bg-black/40"
     >
@@ -96,7 +99,7 @@ export function Drawer({
         <div className="flex h-full flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
             <div className="min-w-0">
-              <h2 id={`${title}-drawer-title`} className="text-lg font-semibold text-ink">
+              <h2 id={titleId} className="text-lg font-semibold text-ink">
                 {title}
               </h2>
               {description ? (

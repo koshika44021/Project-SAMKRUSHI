@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Alert, Card, PageHeader } from '@/components/ui/primitives';
+import { Alert, PageHeader } from '@/components/ui/primitives';
 import { requireCapability } from '@/lib/auth/session';
 import { purchaseOrderDetailSchema } from '@/lib/server/inventory-schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -32,24 +32,22 @@ export default async function ReceiveGoodsPage({ params }: { params: Promise<{ i
         ]}
         description={`${po.supplierName} (${po.supplierCode})`}
       />
-      <Card>
-        {receivable ? (
-          <GoodsReceiptForm
-            purchaseOrderId={po.id}
-            lines={po.lines.map((line) => ({
-              poLineId: line.id,
-              productName: line.productName,
-              unit: line.unit,
-              orderedQuantity: line.orderedQuantity,
-              remainingQuantity: line.remainingQuantity,
-            }))}
-          />
-        ) : (
-          <Alert tone="warning">
-            Goods can be received only against a sent or partially received purchase order.
-          </Alert>
-        )}
-      </Card>
+      {receivable ? (
+        <GoodsReceiptForm
+          purchaseOrderId={po.id}
+          lines={po.lines.map((line) => ({
+            poLineId: line.id,
+            productName: line.productName,
+            unit: line.unit,
+            orderedQuantity: line.orderedQuantity,
+            remainingQuantity: line.remainingQuantity,
+          }))}
+        />
+      ) : (
+        <Alert tone="warning">
+          Goods can be received only against a sent or partially received purchase order.
+        </Alert>
+      )}
     </>
   );
 }

@@ -9,12 +9,13 @@ import {
   Card,
   EmptyState,
   formatDateTimeIst,
-  inputClass,
   PageHeader,
   Pagination,
   Table,
   Td,
   Th,
+  Toolbar,
+  toolbarInputClass,
 } from '@/components/ui/primitives';
 import { can, requireStaff } from '@/lib/auth/session';
 import { resolveBusinessDate } from '@/lib/server/business-date';
@@ -60,30 +61,36 @@ export default async function AvailabilityPage({
       <>
         <PageHeader
           title="Products"
+          breadcrumb={[{ label: 'Catalog & supply' }, { label: 'Products & availability' }]}
           description="Predefined catalog. Farmer supply is not visible for your role."
         />
-        <Table caption="Catalog">
-          <thead>
-            <tr>
-              <Th>Code</Th>
-              <Th>Product</Th>
-              <Th>Base unit</Th>
-              <Th>Packs</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {(products ?? []).map((p) => (
-              <tr key={p.id}>
-                <Td className="font-mono text-xs">{p.product_code}</Td>
-                <Td>{p.name}</Td>
-                <Td>{p.base_unit}</Td>
-                <Td>
-                  {p.product_skus.map((k) => `${k.label} · ${formatInr(k.price_paise)}`).join('; ')}
-                </Td>
+        <Card flush>
+          <Table caption="Catalog" bare>
+            <thead>
+              <tr>
+                <Th>Product</Th>
+                <Th>Base unit</Th>
+                <Th>Packs</Th>
               </tr>
-            ))}
-          </tbody>
-        </Table>
+            </thead>
+            <tbody>
+              {(products ?? []).map((p) => (
+                <tr key={p.id}>
+                  <Td>
+                    <span className="block font-semibold">{p.name}</span>
+                    <span className="block text-[11.5px] text-ink-3">{p.product_code}</span>
+                  </Td>
+                  <Td>{p.base_unit}</Td>
+                  <Td>
+                    {p.product_skus
+                      .map((k) => `${k.label} · ${formatInr(k.price_paise)}`)
+                      .join('; ')}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
       </>
     );
   }
@@ -128,11 +135,18 @@ export default async function AvailabilityPage({
         </div>
       ) : null}
 
-      <Card title={`Available to list — ${formatBusinessDate(selected)}`} className="mb-6">
+      <Card
+        title={`Available to list — ${formatBusinessDate(selected)}`}
+        description="Each product keeps its own unit."
+        className="mb-[18px]"
+        flush
+      >
         {availabilityError || !avail.success ? (
-          <Alert tone="danger">Availability could not be loaded.</Alert>
+          <div className="p-4">
+            <Alert tone="danger">Availability could not be loaded.</Alert>
+          </div>
         ) : (
-          <Table caption="Availability by product">
+          <Table caption="Availability by product" bare>
             <thead>
               <tr>
                 <Th>Product</Th>
@@ -146,8 +160,8 @@ export default async function AvailabilityPage({
               {avail.data.map((p) => (
                 <tr key={p.productId} data-testid={`availability-${p.productCode}`}>
                   <Td>
-                    {p.name}
-                    <span className="block text-xs text-ink-3">
+                    <span className="block font-semibold">{p.name}</span>
+                    <span className="block text-[11.5px] text-ink-3">
                       {p.categoryName}
                       {p.isListable ? '' : ' · not listable'}
                     </span>
@@ -183,47 +197,51 @@ export default async function AvailabilityPage({
             </tbody>
           </Table>
         )}
-        <p className="mt-2 text-xs text-ink-3">
+        <p className="border-t border-line px-4 py-3 text-xs text-ink-3">
           Sellable quantity = active, unexpired farmer-confirmed supply from active farmers for this
-          date (MVP rule). Each product keeps its own unit.
+          date (MVP rule).
         </p>
       </Card>
 
-      <Card title="Farmer-confirmed supply records">
-        <form method="get" className="mb-3 flex flex-wrap gap-2">
-          <input type="hidden" name="date" value={selected} />
-          <select
-            name="product"
-            defaultValue={raw.product ?? ''}
-            aria-label="Product"
-            className={`${inputClass} w-auto`}
-          >
-            <option value="">All products</option>
-            {(products ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <select
-            name="status"
-            defaultValue={raw.status ?? ''}
-            aria-label="Status"
-            className={`${inputClass} w-auto`}
-          >
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <button type="submit" className={buttonClass('secondary')}>
-            Filter
-          </button>
+      <Card title="Farmer-confirmed supply records" flush>
+        <form method="get">
+          <Toolbar>
+            <input type="hidden" name="date" value={selected} />
+            <select
+              name="product"
+              defaultValue={raw.product ?? ''}
+              aria-label="Product"
+              className={toolbarInputClass}
+            >
+              <option value="">Product: All</option>
+              {(products ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <select
+              name="status"
+              defaultValue={raw.status ?? ''}
+              aria-label="Status"
+              className={toolbarInputClass}
+            >
+              <option value="">Status: Any</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <button type="submit" className={buttonClass('secondary')}>
+              Apply
+            </button>
+          </Toolbar>
         </form>
         {!supplyList.success || supplyList.data.items.length === 0 ? (
-          <EmptyState title="No supply records for this date" />
+          <div className="p-4">
+            <EmptyState title="No supply records for this date" />
+          </div>
         ) : (
           <>
-            <Table caption="Supply records">
+            <Table caption="Supply records" bare>
               <thead>
                 <tr>
                   <Th>Farmer</Th>
@@ -239,10 +257,13 @@ export default async function AvailabilityPage({
                 {supplyList.data.items.map((s) => (
                   <tr key={s.id}>
                     <Td>
-                      <Link className="hover:underline" href={`/farmers/${s.supplierId}` as Route}>
+                      <Link
+                        className="block font-semibold hover:underline"
+                        href={`/farmers/${s.supplierId}` as Route}
+                      >
                         {s.supplierName}
                       </Link>
-                      <span className="block font-mono text-xs text-ink-3">{s.supplierCode}</span>
+                      <span className="block text-[11.5px] text-ink-3">{s.supplierCode}</span>
                     </Td>
                     <Td>{s.productName}</Td>
                     <Td data-testid={`supply-qty-${s.id}`}>
@@ -256,7 +277,7 @@ export default async function AvailabilityPage({
                       {s.hasEvidence ? (
                         manageSupply ? (
                           <a
-                            className="text-xs text-brand-700 hover:underline"
+                            className="text-xs font-semibold text-brand-deep hover:underline"
                             href={`/availability/evidence/${s.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -303,6 +324,7 @@ export default async function AvailabilityPage({
               </tbody>
             </Table>
             <Pagination
+              inCard
               page={supplyList.data.pagination.page}
               totalPages={supplyList.data.pagination.totalPages}
               totalItems={supplyList.data.pagination.totalItems}

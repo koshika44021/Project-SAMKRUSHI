@@ -52,11 +52,12 @@ test.describe('super admin', () => {
     test.setTimeout(120_000); // two browser contexts and several sign-ins
     const email = `new-${runId}@${E2E_DOMAIN}`;
     await page.goto('/staff');
+    await page.getByRole('button', { name: 'Add staff' }).click();
     await page.getByLabel('Full name').fill(`E2E New Staff ${runId}`);
-    await page.getByLabel('Email (sign-in)').fill(email);
+    await page.getByLabel('Work email').fill(email);
     await page.getByLabel('Viewer (read-only)').first().check();
     await page.getByLabel('Temporary password').first().fill(E2E_PASSWORD);
-    await page.getByRole('button', { name: 'Create staff account' }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByText('Staff account created')).toBeVisible();
     await expect(page.getByTestId(`staff-row-${email}`)).toBeVisible();
 
@@ -79,9 +80,20 @@ test.describe('super admin', () => {
     // The previous test created a staff member through the audited RPC.
     await page.goto('/audit?entity=staff_profiles&action=insert');
     await expect(page.getByTestId('audit-list')).toBeVisible();
-    await expect(page.getByTestId('audit-list').getByText('as super_admin').first()).toBeVisible();
+    await expect(
+      page.getByTestId('audit-list').getByText('super_admin', { exact: true }).first(),
+    ).toBeVisible();
     await expect(
       page.getByTestId('audit-list').getByText('staff account created').first(),
     ).toBeVisible();
+    // The event detail drawer lists the fields the insert recorded.
+    await page
+      .getByTestId('audit-list')
+      .getByRole('button', { name: /^Details of .* on staff_profiles/ })
+      .first()
+      .click();
+    const drawer = page.getByRole('dialog');
+    await expect(drawer).toContainText('Reason: staff account created');
+    await expect(drawer).toContainText('full_name');
   });
 });
