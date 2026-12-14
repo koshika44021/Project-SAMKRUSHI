@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { ChevronRight, type LucideIcon, X } from 'lucide-react-native';
 import { type ComponentRef, type ReactNode, type Ref, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   StyleSheet,
@@ -171,7 +172,10 @@ export function CartBar({ subtitle, bottom = 12 }: { subtitle?: string | null; b
   );
 }
 
-/** Bottom sheet: 45 % black dim, 24 px top radius, grabber, title with close. */
+/**
+ * Bottom sheet: 45 % black dim, 24 px top radius, grabber, title with close.
+ * `compact` is the m2 density (decision 86): 17 px title, 14 px side padding.
+ */
 export function Sheet({
   visible,
   onClose,
@@ -179,6 +183,7 @@ export function Sheet({
   subtitle,
   children,
   footer,
+  compact = false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -186,8 +191,10 @@ export function Sheet({
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
+  compact?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const side = compact ? 14 : 16;
   return (
     <Modal
       visible={visible}
@@ -196,32 +203,43 @@ export function Sheet({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <Pressable style={styles.dim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <View style={styles.grabber} />
-        <View style={styles.sheetHead}>
-          <View style={{ flex: 1 }}>
-            <T size={22} weight="bold" accessibilityRole="header">
-              {title}
-            </T>
-            {subtitle ? (
-              <T size={13} color={colors.ink2}>
-                {subtitle}
+      {/* Edge-to-edge windows don't resize for the keyboard, so the sheet moves up itself. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.sheetRoot}>
+        <Pressable style={styles.dim} onPress={onClose} accessibilityLabel="Close" />
+        <View
+          style={[
+            styles.sheet,
+            compact ? { paddingTop: 8 } : null,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
+          <View style={[styles.grabber, compact ? styles.grabberCompact : null]} />
+          <View style={[styles.sheetHead, compact ? styles.sheetHeadCompact : null]}>
+            <View style={{ flex: 1 }}>
+              <T size={compact ? 17 : 22} weight="bold" accessibilityRole="header">
+                {title}
               </T>
-            ) : null}
+              {subtitle ? (
+                <T size={compact ? 12 : 13} color={colors.ink2}>
+                  {subtitle}
+                </T>
+              ) : null}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={onClose}
+              hitSlop={10}
+            >
+              <Icon as={X} size={compact ? 20 : 24} />
+            </Pressable>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            onPress={onClose}
-            hitSlop={10}
-          >
-            <Icon as={X} size={24} />
-          </Pressable>
+          <View style={{ paddingHorizontal: side, flexShrink: 1 }}>{children}</View>
+          {footer ? (
+            <View style={{ paddingHorizontal: side, paddingTop: compact ? 12 : 16 }}>{footer}</View>
+          ) : null}
         </View>
-        <View style={{ paddingHorizontal: 16 }}>{children}</View>
-        {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>{footer}</View> : null}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -286,7 +304,10 @@ export function StateView({
   );
 }
 
-/** Text field (mockups `.field`), with label, focus ring and inline error. */
+/**
+ * Text field (mockups `.field`), with label, focus ring and inline error.
+ * `compact` is the m2 density (decision 86): 46 px high, 14 px text.
+ */
 export function Field({
   label,
   error,
@@ -296,6 +317,7 @@ export function Field({
   style,
   onFocus,
   onBlur,
+  compact = false,
   ref,
   ...props
 }: TextInputProps & {
@@ -304,6 +326,7 @@ export function Field({
   leading?: ReactNode;
   trailing?: ReactNode;
   containerStyle?: ViewStyle;
+  compact?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const [focused, setFocused] = useState(false);
@@ -314,10 +337,17 @@ export function Field({
           {label}
         </T>
       ) : null}
-      <View style={[styles.ring4, focused ? styles.ring4On : null]}>
+      <View
+        style={[
+          styles.ring4,
+          compact ? { borderRadius: 16 } : null,
+          focused ? styles.ring4On : null,
+        ]}
+      >
         <View
           style={[
             styles.field,
+            compact ? styles.fieldCompact : null,
             focused ? styles.fieldFocus : null,
             error ? { borderColor: colors.deep } : null,
           ]}
@@ -336,7 +366,7 @@ export function Field({
               setFocused(false);
               onBlur?.(e);
             }}
-            style={[styles.input, style]}
+            style={[styles.input, compact ? { fontSize: 14 } : null, style]}
           />
           {trailing}
         </View>
@@ -533,12 +563,10 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 11,
   },
+  sheetRoot: { flex: 1, justifyContent: 'flex-end' },
   dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.dim },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    maxHeight: '100%',
     backgroundColor: colors.white,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
@@ -552,12 +580,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.15)',
     marginBottom: 14,
   },
+  grabberCompact: { width: 36, backgroundColor: 'rgba(0,0,0,0.18)', marginBottom: 10 },
   sheetHead: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingHorizontal: 16,
     marginBottom: 16,
   },
+  sheetHeadCompact: { alignItems: 'center', paddingHorizontal: 14, marginBottom: 12 },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   ring: {
     width: 120,
@@ -589,6 +619,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
   },
+  fieldCompact: { height: 46, borderRadius: 12 },
   fieldFocus: { borderWidth: 2, borderColor: colors.orange },
   input: { flex: 1, fontFamily: font.medium, fontSize: 15, color: colors.ink, paddingVertical: 0 },
   bn: { height: 168, borderRadius: radius.card, overflow: 'hidden' },

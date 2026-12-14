@@ -53,6 +53,7 @@ type ButtonVariant = 'primary' | 'dark' | 'outline' | 'ghost';
 export function Button({
   label,
   variant = 'primary',
+  compact = false,
   disabled,
   loading,
   icon,
@@ -62,6 +63,8 @@ export function Button({
 }: Omit<PressableProps, 'style' | 'children'> & {
   label: string;
   variant?: ButtonVariant;
+  /** Compact density for m2 screens (decision 86): 44 px high, 15 px label. */
+  compact?: boolean;
   loading?: boolean;
   icon?: ReactNode;
   trailing?: ReactNode;
@@ -92,13 +95,14 @@ export function Button({
       {...props}
       style={({ pressed }) => [
         styles.btn,
+        compact ? styles.btnCompact : null,
         { backgroundColor: bg, opacity: pressed ? 0.88 : 1 },
         variant === 'outline' && !off ? styles.outline : null,
         style,
       ]}
     >
       {loading ? <ActivityIndicator color={colors.pure} /> : icon}
-      <T size={16} weight="semibold" color={fg}>
+      <T size={compact ? 15 : 16} weight="semibold" color={fg}>
         {label}
       </T>
       {trailing}
@@ -241,6 +245,7 @@ export const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
   },
+  btnCompact: { height: 44, borderRadius: 12 },
   outline: { borderWidth: 1.5, borderColor: colors.line },
   round: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   abar: {

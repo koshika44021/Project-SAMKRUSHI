@@ -1,0 +1,138 @@
+# M2-3 Family (M2 spec §3, ADR-0019; designs m2-app 01–04): the tab signed
+# out, sign-in from it and back, Member 1's age group on the first visit,
+# then a member added without a name ("Member 2"), changed (name and age
+# group) and removed after the confirmation. The flow removes what it adds,
+# so it can run again; Member 1 keeps its age group after the first run.
+appId: com.example.samkrushi.dev
+name: Family members
+tags: [m2-3]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+- tapOn:
+    id: tab-family
+- extendedWaitUntil:
+    visible: Add your family
+    timeout: 20000
+- assertVisible: Shop for the whole household.
+- tapOn:
+    id: family-signin
+- tapOn:
+    id: login-phone
+- inputText: '9999900002'
+- hideKeyboard
+- tapOn:
+    id: login-get-otp
+- extendedWaitUntil:
+    visible: Verify your number
+    timeout: 20000
+- inputText: '123456'
+# Back on Family after sign-in.
+- extendedWaitUntil:
+    visible:
+      id: family-add
+    timeout: 30000
+# Members left by an interrupted earlier run.
+- repeat:
+    times: 10
+    while:
+      visible:
+        id: family-member-2
+    commands:
+      - tapOn:
+          id: family-member-2
+      - tapOn:
+          id: member-remove
+      - tapOn:
+          id: member-remove-confirm
+      - waitForAnimationToEnd
+# Design 01: Member 1 picks an age group (first run only).
+- runFlow:
+    when:
+      visible: Which age group are you in?
+    commands:
+      - assertVisible: Age group not chosen yet
+      - assertVisible: .*Only you can see this.*
+      - tapOn:
+          id: family-age-adult
+# Design 02: the family card and the members list.
+- extendedWaitUntil:
+    visible: Your family
+    timeout: 20000
+- assertVisible: 1 member
+- assertVisible: 1 adult
+- assertVisible: 1 of 10
+- assertVisible: .*NIN reference amounts.*
+# Design 03: add a member without a name.
+- tapOn:
+    id: family-add
+- extendedWaitUntil:
+    visible: Pick an age group. The name is optional.
+    timeout: 10000
+- assertVisible: Leave it empty and we.ll call them Member 2.
+- tapOn:
+    id: member-age-child
+- tapOn:
+    id: member-save
+- extendedWaitUntil:
+    visible: Member 2
+    timeout: 20000
+- assertVisible: 2 members
+- assertVisible: 1 child
+- assertVisible: Child . 1.12 years
+- assertVisible: 2 of 10
+# Change the name and the age group.
+- tapOn:
+    id: family-member-2
+- extendedWaitUntil:
+    visible: Edit family member
+    timeout: 10000
+- tapOn:
+    id: member-name
+- inputText: Maestro Teen
+- hideKeyboard
+- tapOn:
+    id: member-age-teen
+- tapOn:
+    id: member-save
+- extendedWaitUntil:
+    visible: Maestro Teen
+    timeout: 20000
+- assertVisible: Teen . 13.18 years
+- assertVisible: 1 teen
+- assertNotVisible: 1 child
+# Remove the member, after the confirmation.
+- tapOn:
+    id: family-member-2
+- tapOn:
+    id: member-remove
+- assertVisible: Remove Maestro Teen\?
+- tapOn:
+    id: member-remove-confirm
+- extendedWaitUntil:
+    notVisible: Maestro Teen
+    timeout: 20000
+- assertVisible: 1 member
+# Member 1 can't be removed.
+- tapOn:
+    id: family-member-1
+- extendedWaitUntil:
+    visible: Edit family member
+    timeout: 10000
+- assertNotVisible:
+    id: member-remove
+- back
+# Log out, like the other flows.
+- tapOn:
+    id: tab-account
+- scrollUntilVisible:
+    element:
+      id: account-logout
+    direction: DOWN
+- tapOn:
+    id: account-logout
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: Log in or sign up
+    timeout: 30000

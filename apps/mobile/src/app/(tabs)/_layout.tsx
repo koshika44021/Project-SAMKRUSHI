@@ -1,6 +1,13 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import { House, LayoutGrid, type LucideIcon, ReceiptIndianRupee, User } from 'lucide-react-native';
+import {
+  House,
+  LayoutGrid,
+  type LucideIcon,
+  ReceiptIndianRupee,
+  User,
+  Users,
+} from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CartBar } from '@/components/blocks';
@@ -12,6 +19,7 @@ const TABS: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: 'Home', icon: House },
   categories: { label: 'Categories', icon: LayoutGrid },
   orders: { label: 'Orders', icon: ReceiptIndianRupee },
+  family: { label: 'Family', icon: Users },
   account: { label: 'Account', icon: User },
 };
 const CART_BAR_TABS = new Set(['index', 'categories']);
@@ -54,6 +62,7 @@ function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                 size={11}
                 weight={focused ? 'semibold' : 'medium'}
                 color={focused ? colors.ink : colors.ink2}
+                numberOfLines={1}
               >
                 {tab.label}
               </T>
@@ -74,6 +83,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="categories" />
       <Tabs.Screen name="orders" />
+      <Tabs.Screen name="family" />
       <Tabs.Screen name="account" />
     </Tabs>
   );

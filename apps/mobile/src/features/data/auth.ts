@@ -77,6 +77,7 @@ export function useCustomerCacheGuard(): void {
         void queryClient.resetQueries({ queryKey: ['support-tickets'] });
         void queryClient.resetQueries({ queryKey: ['support-ticket'] });
         void queryClient.resetQueries({ queryKey: ['account-deletion'] });
+        void queryClient.resetQueries({ queryKey: ['family'] });
       }
       lastUser.current = userId;
     });
