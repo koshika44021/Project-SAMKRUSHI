@@ -18,12 +18,13 @@ Design: [ADR-0016](../adr/0016-customer-orders-support-deletion-cod.md). Contrac
 - Set the status (open, waiting on customer, resolved, closed) and assign a ticket to yourself or another agent. A customer reply reopens a resolved ticket; a closed ticket takes no more replies, so close only when nothing is left to do.
 - Photos open through a short-lived link (60 seconds). Don't download or forward them.
 - Support can't change payments. For a refund or cancellation, open the linked order and ask operations or finance.
+- **Family members** (release m2, ADR-0019) are visible only to the customer: no staff role can see their names or age groups, and the audit history leaves them out. If a customer asks about them, point them to the app's Family tab, where they can change or remove members (Member 1, the customer, stays). Deleting the account removes them.
 
 ## Account deletion requests (support agents, super_admin)
 
 1. The customer re-verifies the phone with a code (app, or the public page `/delete-account`) and asks. Open orders or pending refunds block the request.
 2. **Customers › Account deletions** lists requests (the sidebar's Customers item shows how many are waiting). Approve only when the row says "No open orders or refunds"; the database checks again.
-3. Approving removes the name, phone, email, addresses, support photos and message text, then closes sign-in. Orders, payments and refunds stay, without personal details.
+3. Approving removes the name, phone, email, addresses, family members, support photos and message text, then closes sign-in. Orders, payments and refunds stay, without personal details.
 4. If a step fails after the data was removed (photos or sign-in), the row stays **Processing**. Use **Finish** to retry.
 5. Reject with a note the customer can read (for example, an unresolved dispute).
 

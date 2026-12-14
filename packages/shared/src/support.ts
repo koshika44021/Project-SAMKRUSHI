@@ -199,7 +199,7 @@ export const DELETION_BLOCKER_MESSAGES: Record<DeletionBlocker, string> = {
 
 /** What happens to the data (decision 46), shown before the customer confirms. */
 export const ACCOUNT_DELETION_EXPLANATION = [
-  'Your name, phone number, email, saved addresses and support photos are removed, and you are signed out everywhere.',
+  'Your name, phone number, email, saved addresses, family members and support photos are removed, and you are signed out everywhere.',
   'Order, payment and refund records are kept without your personal details, because the law requires us to keep them.',
   'Our team reviews the request first. You can withdraw it until then.',
 ] as const;

@@ -10,6 +10,7 @@ Master §10 Phase 9, ARCH §14 and §24, ADR-0017. **Production must stay blocke
 - [ ] Company, Telangana/GHMC trade, Shops and Establishments and labour requirements. ARCH §14.3
 - [ ] **Consumer Protection (E-Commerce) Rules:** business details, grievance officer, prices/units/fees shown, complaint process. ARCH §14.4
 - [ ] **DPDP Act:** consent notice, purpose, retention, deletion, grievance contact, breach process. ARCH §14.6
+- [ ] **Family data in the privacy review** (release m2, M2 spec §3, ADR-0019): customers record an optional name and an age group for each family member, children included, to get amount suggestions for packs and milk. Only the customer can see them (no staff role, and the audit history redacts them), and they are deleted with the account. Advisers confirm whether the DPDP rules for children's personal data apply when a parent records them, and the privacy policy, the consent notice and the Play data safety answers ([Play Store guide](play-store.md#data-safety-draft-for-counsel)) cover them.
 - [ ] **Policy text approved** and published from Settings › Policies: privacy, terms, refund, cancellation, delivery. No public page may say "Content pending founder/legal approval". ARCH §14.5
 - [ ] `/contact` business and grievance-officer details (currently pending; needs a small content change once supplied).
 - [ ] Supplier/packing facility agreement (food safety, weighing, damage, liability). ARCH §14.3

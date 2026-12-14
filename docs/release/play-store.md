@@ -44,19 +44,20 @@ Version numbers: `version` in `app.config.ts` is the marketing version (`0.1.0`)
 
 What the app and its backend collect, and why. "Shared" in Google's sense excludes service providers that process data on SAMKRUSHI's behalf (Supabase, Razorpay, Expo/Firebase push, the SMS provider): confirm this reading with counsel.
 
-| Data type (Play category)                  | Collected | Purpose                                       | Optional?         | Notes                                                                         |
-| ------------------------------------------ | --------- | --------------------------------------------- | ----------------- | ----------------------------------------------------------------------------- |
-| Phone number (Personal info)               | Yes       | Account, sign-in, order SMS, delivery contact | Required to order | Sign-in by OTP                                                                |
-| Name (Personal info)                       | Yes       | Account, delivery                             | Required to order |                                                                               |
-| Address (Personal info)                    | Yes       | Delivery                                      | Required to order | Typed by the customer; no GPS location is collected                           |
-| Email address (Personal info)              | Yes       | Account (contact)                             | Optional          | Optional field on the profile; sign-in is by phone                            |
-| Purchase history (Financial info)          | Yes       | Orders, refunds, support                      | Required to order |                                                                               |
-| Payment card / UPI details                 | **No**    |                                               |                   | Entered on Razorpay's page; the app and backend never see them                |
-| In-app messages (Messages › Other)         | Yes       | Customer support                              | Optional          | Support chats                                                                 |
-| Photos (Photos and videos)                 | Yes       | Customer support                              | Optional          | Only photos the customer attaches; system photo picker, no storage permission |
-| Device or other IDs                        | Yes       | Order notifications                           | Optional          | Expo push token, only if notifications are allowed                            |
-| Location, contacts, calendar, audio, files | No        |                                               |                   | Blocked in the manifest                                                       |
-| App activity, analytics, crash logs        | No        |                                               |                   | No analytics SDK in the app                                                   |
+| Data type (Play category)                   | Collected | Purpose                                       | Optional?         | Notes                                                                                                           |
+| ------------------------------------------- | --------- | --------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Phone number (Personal info)                | Yes       | Account, sign-in, order SMS, delivery contact | Required to order | Sign-in by OTP                                                                                                  |
+| Name (Personal info)                        | Yes       | Account, delivery                             | Required to order |                                                                                                                 |
+| Address (Personal info)                     | Yes       | Delivery                                      | Required to order | Typed by the customer; no GPS location is collected                                                             |
+| Email address (Personal info)               | Yes       | Account (contact)                             | Optional          | Optional field on the profile; sign-in is by phone                                                              |
+| Purchase history (Financial info)           | Yes       | Orders, refunds, support                      | Required to order |                                                                                                                 |
+| Payment card / UPI details                  | **No**    |                                               |                   | Entered on Razorpay's page; the app and backend never see them                                                  |
+| Family members (Personal info › Other info) | Yes       | Amount suggestions for packs and milk         | Optional          | Release m2: an optional name and an age group per member; only the customer sees them; deleted with the account |
+| In-app messages (Messages › Other)          | Yes       | Customer support                              | Optional          | Support chats                                                                                                   |
+| Photos (Photos and videos)                  | Yes       | Customer support                              | Optional          | Only photos the customer attaches; system photo picker, no storage permission                                   |
+| Device or other IDs                         | Yes       | Order notifications                           | Optional          | Expo push token, only if notifications are allowed                                                              |
+| Location, contacts, calendar, audio, files  | No        |                                               |                   | Blocked in the manifest                                                                                         |
+| App activity, analytics, crash logs         | No        |                                               |                   | No analytics SDK in the app                                                                                     |
 
 - **Encrypted in transit:** yes (HTTPS only in production).
 - **Deletion:** customers can request deletion in the app and at `/delete-account`; personal details are removed, while orders, payments and refunds are kept without personal details for legal and accounting reasons (decision 46). The privacy policy must say so.

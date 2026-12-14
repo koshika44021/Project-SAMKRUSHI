@@ -73,8 +73,9 @@ export function DecideDeletionButtons({
               }}
             >
               <p className="text-sm text-ink-2">
-                Name, phone, email, addresses and support photos are removed and sign-in is closed.
-                Orders, payments and refunds stay, without personal details. This cannot be undone.
+                Name, phone, email, addresses, family members and support photos are removed and
+                sign-in is closed. Orders, payments and refunds stay, without personal details. This
+                cannot be undone.
               </p>
               {error ? <Alert tone="danger">{error}</Alert> : null}
               <Field label="Note (optional)" htmlFor={`del-note-${deletionId}`}>

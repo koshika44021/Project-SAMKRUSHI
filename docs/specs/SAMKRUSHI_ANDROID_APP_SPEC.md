@@ -7,7 +7,7 @@ One important architecture decision: Android and iOS will have separate build an
 Application: Android customer application\
 Monorepo location: `apps/mobile`\
 Technology: Expo + React Native + TypeScript\
-Version: 1.1 (amended 2026-11-23)\
+Version: 1.2 (amended 2026-12-14)\
 Target market: Hyderabad, Telangana, India\
 Depends on: `docs/specs/SAMKRUSHI_MASTER_MONOREPO_SPEC.md` (governs; ADR-0001)
 
@@ -28,6 +28,16 @@ Founder-approved decisions of 2026-11-23 (see `docs/business-decisions.md`) were
 | Address `locality`; lat/long optional and consent-gated; server serviceability via `save-address` | §4.10 | — |
 | Pending checkout recovery, guest cart revalidation, chunked/encrypted secure session storage | §4.7, §4.14, §5.3, §5.4 | — |
 | Implementation sequence mapped to master phases | §10 | ADR-0001 |
+
+## Amendments v1.2 — 2026-12-14 (release m2)
+
+Release m2 changes from `docs/specs/SAMKRUSHI_M2_SPEC.md`, applied as they are built:
+
+| Change | Sections | ADR |
+|---|---|---|
+| Bottom tab bar Home · Categories · Orders · Family · Account (M2 spec §3) | §3 | ADR-0019 |
+| New Family tab: family members with an optional name and an age group; the customer is Member 1 (M2-3) | §4.23 | ADR-0019 |
+| Account deletion also deletes the family | §4.21, §7 | ADR-0019 |
 
 ## 1. Purpose and application scope
 
@@ -166,6 +176,8 @@ apps/mobile/
 ```
 
 The agent may adapt the exact route structure to the existing repository, but the screen responsibilities and business flows must remain consistent.
+
+**Bottom tab bar (release m2):** Home · Categories · Orders · Family · Account (`apps/mobile/src/app/(tabs)/`). Family needs sign-in; a guest sees a sign-in prompt in the tab (§4.23).
 
 ## 4. Screen-by-screen functional specification
 
@@ -596,6 +608,7 @@ Requirements:
 - Explain approved retention/anonymization rules.
 - Do not claim deletion is complete until backend workflow has completed.
 - Uses `request-account-deletion`. The public web page `/delete-account` is the store-required fallback (master §13.8).
+- Deletion also removes the customer's family members (§4.23, ADR-0019), and the explanation says so.
 
 ### 4.22 Delivery OTP display (master Phase 7)
 
@@ -608,6 +621,18 @@ Purpose: give the customer the one-time code that the rider enters as proof of d
 - Never put the code in push notifications, lock-screen text, logs or analytics. Do not cache it beyond the screen session.
 - After delivery is confirmed, refresh order state from `get-order-status`.
 - Additional channels (such as SMS) and the code length/expiry are founder decisions held as server settings.
+
+### 4.23 Family (release m2, M2-3)
+
+Purpose: the customer lists the people they shop for, so that packs (M2-5) and milk bookings (M2-6) can suggest amounts. M2 spec §3, ADR-0019; designs: the Family flow in `docs/ui/m2-app/` (screens 01–04).
+
+- **Signed out:** "Add your family" with "Sign in with phone"; after sign-in the customer comes back to the tab.
+- **Members:** each member has an optional name (1–40 characters) and an age group: Child 1–12 years, Teen 13–18, Adult above 18 (decisions 83, 92). A member without a name shows as "Member N", where N is its position: the customer first, then in the order added. The server creates the customer as Member 1, without an age group.
+- **First visit:** while Member 1 has no age group, the tab asks "Which age group are you in?" and saves the choice at once. A privacy card says only the customer can see the family and gives the member limit.
+- **Members list:** a family card with the member count and the age group chips ("2 adults", "1 teen", "1 child"), each member with an edit button, "Add a family member N of M" (M is the setting `family.max_members`, 10 by default; disabled at the limit) and the note that suggestions use NIN reference amounts and are a guide, not diet advice. The "Suggested for your family" box arrives with the nutrition targets and packs (M2-4, M2-5).
+- **Add or edit sheet:** the optional name ("Leave it empty and we'll call them Member N"), the age group cards and "Save member". Any member except Member 1 can be removed, after a confirmation in the sheet.
+- **Transports:** members are read RLS-direct from `household_members` (own rows only). The Edge Functions `save-family-member` and `remove-family-member` change them and send the row's version, so a change made elsewhere is refused ("This family member was changed elsewhere. Reload and try again.").
+- **Privacy:** only the customer can read or change the family. Staff can't see it, and the audit history redacts names and age groups. Children's details are personal data under the DPDP Act (launch checklist). The family is deleted with the account.
 
 ## 5. State management and data ownership
 
@@ -757,7 +782,7 @@ Check current Google Play target-SDK, permission and policy requirements during 
 - Never put Razorpay secret or webhook secret in the app.
 - Use secure storage for sensitive session information.
 - Never log OTPs, passwords or tokens.
-- Customer can access only their own addresses, profile, orders and tickets.
+- Customer can access only their own addresses, profile, family members, orders and tickets. Staff can't see family members at all (ADR-0019).
 - Validate all API inputs on the server.
 - Never trust client price or stock calculations.
 - Use HTTPS in production.
