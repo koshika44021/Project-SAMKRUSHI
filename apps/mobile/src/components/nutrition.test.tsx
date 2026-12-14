@@ -84,11 +84,8 @@ describe('nutrient values in the app (ADR-0020 §6)', () => {
     expect(screen.getByText(/^4\.8 g/)).toBeTruthy();
     expect(screen.getByText(/^27\.8 g/)).toBeTruthy();
     expect(screen.getByText(/^20\.9 g/)).toBeTruthy();
-    expect(values.highlights.map((h) => h.text)).toEqual([
-      'High in vitamin A',
-      'Low in calories',
-      'Low in fat',
-    ]);
+    // No "Low in" highlights (decision 98), although carrots are low in fat and calories.
+    expect(values.highlights.map((h) => h.text)).toEqual(['High in vitamin A']);
   });
 
   it('shows nothing without approved values or without a size weight', () => {

@@ -17,7 +17,6 @@ import {
 } from '@samkrushi/shared';
 import {
   ChevronDown,
-  ChevronsDown,
   ChevronsUp,
   ChevronUp,
   FileText,
@@ -94,18 +93,12 @@ export function KeyNutrientTags({ amounts }: { amounts: NutrientAmounts }) {
   );
 }
 
-function Arrow({ direction, size }: { direction: 'high' | 'low'; size: number }) {
-  return (
-    <Icon
-      as={direction === 'high' ? ChevronsUp : ChevronsDown}
-      size={size}
-      color={direction === 'high' ? colors.up : colors.ink3}
-      strokeWidth={2.6}
-    />
-  );
+/** The green double arrow of "High in" (decision 88; no "Low in" highlights, decision 98). */
+function Arrow({ size }: { size: number }) {
+  return <Icon as={ChevronsUp} size={size} color={colors.up} strokeWidth={2.6} />;
 }
 
-/** "High in vitamin A", "Low in fat" with the double arrows (decision 88); DEV until approved. */
+/** "High in vitamin A" with the green double arrow; DEV until the founders approve the rule. */
 export function HighlightRow({
   highlights,
   compact = false,
@@ -122,7 +115,7 @@ export function HighlightRow({
     <View style={[styles.highlights, compact ? { gap: 8 } : null]} testID="nutrient-highlights">
       {shown.map((h) => (
         <View key={h.key} style={styles.highlight}>
-          <Arrow direction={h.direction} size={compact ? 12 : 16} />
+          <Arrow size={compact ? 12 : 16} />
           <T size={compact ? 11 : 13} weight="semibold">
             {compact ? h.short : h.text}
           </T>
@@ -150,9 +143,7 @@ export function AllNutrients({
   sizeLabel: string;
 }) {
   const [open, setOpen] = useState(false);
-  const direction = new Map<NutrientKey, 'high' | 'low'>(
-    highlights.map((h) => [h.key, h.direction]),
-  );
+  const high = new Set<NutrientKey>(highlights.map((h) => h.key));
   return (
     <View style={styles.all}>
       <Pressable
@@ -173,11 +164,10 @@ export function AllNutrients({
       {open ? (
         <View style={styles.grid} testID="all-nutrients-grid">
           {NUTRIENT_KEYS.map((key) => {
-            const d = direction.get(key);
             return (
               <View key={key} style={styles.cell}>
                 <View style={styles.cellLabel}>
-                  {d ? <Arrow direction={d} size={11} /> : null}
+                  {high.has(key) ? <Arrow size={11} /> : null}
                   <T size={10.5} color={colors.ink2} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {NUTRIENTS[key].label}
                   </T>
@@ -238,7 +228,7 @@ const ABOUT_ROWS: { icon: LucideIcon | null; title: string; body: string }[] = [
   {
     icon: null,
     title: 'The arrows',
-    body: 'A green arrow pointing up marks a nutrient the food is high in. A grey arrow pointing down marks one it is low in.',
+    body: 'A green arrow pointing up marks a nutrient the food is high in.',
   },
   {
     icon: Sprout,
@@ -263,8 +253,7 @@ export function AboutValuesSheet({ visible, onClose }: { visible: boolean; onClo
               <IconBox icon={row.icon} size={32} />
             ) : (
               <View style={styles.arrows}>
-                <Arrow direction="high" size={13} />
-                <Arrow direction="low" size={13} />
+                <Arrow size={16} />
               </View>
             )}
             <View style={{ flex: 1 }}>

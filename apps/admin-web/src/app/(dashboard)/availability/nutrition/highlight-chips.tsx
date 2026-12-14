@@ -3,13 +3,13 @@ import { Icon } from '@/components/ui/icons';
 
 /** "Vitamin C", "Fat": the nutrient of a highlight sentence, capitalised. */
 function chipName(text: string): string {
-  const name = text.replace(/^(High|Low) in /, '');
+  const name = text.replace(/^High in /, '');
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /**
- * Highlight chips (design 13): a green double arrow up for "high in", a grey one down for "low
- * in" (decision 88). `sentence` writes "High in iron" as in the drawer.
+ * Highlight chips (design 13): a green double arrow up for "high in" (decision 88; there are no
+ * "low in" highlights, decision 98). `sentence` writes "High in iron" as in the drawer.
  */
 export function HighlightChips({
   per100g,
@@ -29,11 +29,7 @@ export function HighlightChips({
           key={h.key}
           className="inline-flex h-6 items-center gap-1 rounded-full border border-line bg-tint px-2 text-[11.5px] font-semibold whitespace-nowrap text-ink"
         >
-          <Icon
-            name={h.direction === 'high' ? 'chevronsUp' : 'chevronsDown'}
-            size={14}
-            className={h.direction === 'high' ? 'text-up' : 'text-ink-3'}
-          />
+          <Icon name="chevronsUp" size={14} className="text-up" />
           {sentence ? h.text : chipName(h.text)}
         </span>
       ))}

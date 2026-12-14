@@ -1,7 +1,6 @@
 import {
   HIGH_RULES,
   HIGHLIGHT_RULE_STATUS,
-  LOW_RULES,
   NUTRIENT_KEYS,
   NUTRIENTS,
   type NutrientsPer100g,
@@ -105,10 +104,10 @@ const loadedFormat = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 });
 
-const HIGHLIGHT_OPTIONS = [
-  ...HIGH_RULES.map((rule) => ({ value: `high-${rule.key}`, label: `High in ${rule.name}` })),
-  ...LOW_RULES.map((rule) => ({ value: `low-${rule.key}`, label: `Low in ${rule.name}` })),
-];
+const HIGHLIGHT_OPTIONS = HIGH_RULES.map((rule) => ({
+  value: rule.key,
+  label: `High in ${rule.name}`,
+}));
 
 /**
  * Products & availability › Nutrition (design 13, ADR-0020 §7): every product's IFCT match,
@@ -245,9 +244,7 @@ export default async function NutritionPage({
     if (raw.group && r.group?.code !== raw.group) return false;
     if (raw.status && raw.status !== r.status) return false;
     if (raw.hl) {
-      const has = r.values
-        ? nutritionHighlights(r.values).some((h) => `${h.direction}-${h.key}` === raw.hl)
-        : false;
+      const has = r.values ? nutritionHighlights(r.values).some((h) => h.key === raw.hl) : false;
       if (!has) return false;
     }
     if (needle) {

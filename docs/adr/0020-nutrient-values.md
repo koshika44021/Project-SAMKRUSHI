@@ -1,8 +1,8 @@
 # ADR-0020: Nutrient values (release m2, phase M2-4)
 
-- **Status:** Accepted. The highlight thresholds in section 5 and the disclaimer text are proposals: they show a DEV label until the founders approve them (decision 96).
+- **Status:** Accepted. The highlight thresholds and wording in section 5 are proposals: highlights show a DEV label until the founders approve them (decision 96). The disclaimer is approved (decision 99) and "Low in" highlights are dropped (decision 98).
 - **Date:** 2026-12-14
-- **Deciders:** Founders (decisions 69, 70, 84, 85, 88, 90, 96, 97; the nutrient designs approved on 2026-12-12); engineering (design)
+- **Deciders:** Founders (decisions 69, 70, 84, 85, 88, 90, 96–99; the nutrient designs approved on 2026-12-12); engineering (design)
 
 ## Context
 
@@ -66,23 +66,22 @@ Basis: FSSAI (Advertising and Claims) Regulations, 2018, Schedule I, Version III
 
 So vitamin A is "high" at 1,800 µg of β-carotene per 100 g or more.
 
-**Low in** (grey double arrow down): energy at most 40 kcal per 100 g, and fat at most 3 g per 100 g (Schedule I "Low").
+**No "Low in" highlights** (decision 98, 2026-12-14). The Schedule I "Low" conditions (energy at most 40 kcal and fat at most 3 g per 100 g) applied to nearly every vegetable, so the founders removed them as noise. This replaces the grey down arrow of decision 88 and the "Low in fat" chips in the designs.
 
-Not used: the lower "Source" tier, sugars and sodium (not stored) and vitamin B12 (not in IFCT). Product detail lists every highlight, high ones first; cards show up to three.
+Not used: the lower "Source" tier, sugars and sodium (not stored) and vitamin B12 (not in IFCT). Product detail lists every highlight, the strongest first; cards show up to three.
 
 **For the founders to approve** (until then highlights carry a DEV tag in the app and the dashboard):
 
 1. The thresholds above, including the reference group (a sedentary adult man) and the β-carotene factor.
 2. The wording. Regulation 9(1) says a claim for a food that is high or low in a nutrient by nature puts "natural" or "naturally" before the nutrient. Fresh produce is that kind of food, so the advisers may want "Naturally high in vitamin C" instead of "High in vitamin C".
-3. Whether "Low in" should show at all: by this rule nearly every vegetable is low in fat.
-4. Liquids (milk, M2-6) have their own Schedule I conditions per 100 ml; they are added with milk.
+3. Liquids (milk, M2-6) have their own Schedule I conditions per 100 ml; they are added with milk.
 
 ### 6. Display in the app (flow C)
 
 - **Product detail:** the key values (energy, protein, carbs, fibre) as small tags under the name, for the selected size; the highlights row; the size dropdown instead of size boxes (decision 85); "All nutrients" opens a grid of the 13 values ("—" where not reported); the citation and disclaimer line with "About these values", which opens the sheet from design 18.
 - **Cards and rows:** product cards (Home, Categories, Search, listings) show the key values and up to three highlights in small type. Cart, pack and order rows get one line (energy, protein and the first highlight) with the M2-5 pack screens, which restyle those rows and add the data they need (amended 2026-12-14).
 - **Citation:** "IFCT 2017 (ICMR–NIN), per 100 g of the raw edible part, shown for <size>" for IFCT values, and "Supplier label" for label values.
-- **Disclaimer (DEV until approved):** the designs' text, "A guide only, not medical advice", and the five rows of the "About these values" sheet.
+- **Disclaimer (approved, decision 99):** "A guide only, not medical advice.", and the five rows of the "About these values" sheet ("The arrows" now explains only the green arrow).
 - A product without approved values shows none of this.
 
 ### 7. Dashboard (flow D)
@@ -94,7 +93,7 @@ Not used: the lower "Source" tier, sugars and sodium (not stored) and vitamin B1
 ### 8. Production gate
 
 - The migrations create the tables empty. Only the dev script loads `ifct_foods`, so a hosted project has no IFCT data and no approved values until the permission is recorded and the import is enabled for it.
-- The launch checklist gets the NIN permission item and the approval of section 5 and the disclaimer.
+- The launch checklist gets the NIN permission item and the approval of section 5.
 
 ### 9. Tests
 

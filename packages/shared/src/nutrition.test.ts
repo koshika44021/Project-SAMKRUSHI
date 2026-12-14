@@ -3,7 +3,6 @@ import { skuNetGrams } from './catalog.ts';
 import {
   formatNutrient,
   HIGH_RULES,
-  LOW_RULES,
   NUTRIENT_KEYS,
   type NutrientsPer100g,
   nutrientsForSize,
@@ -63,21 +62,16 @@ describe('nutritionHighlights (ADR-0020 §5, DEV until approved)', () => {
     'counts %s as high from %s per 100 g',
     (key, min) => {
       const at = nutritionHighlights(values({ [key]: String(min) }));
-      expect(at.find((h) => h.key === key)?.direction).toBe('high');
+      expect(at.find((h) => h.key === key)?.text).toMatch(/^High in /);
       const below = nutritionHighlights(values({ [key]: String(min - 0.01) }));
       expect(below.find((h) => h.key === key)).toBeUndefined();
     },
   );
 
-  it.each(LOW_RULES.map((rule) => [rule.key, rule.max] as const))(
-    'counts %s as low up to %s per 100 g',
-    (key, max) => {
-      const at = nutritionHighlights(values({ [key]: String(max) }));
-      expect(at.find((h) => h.key === key)?.direction).toBe('low');
-      const above = nutritionHighlights(values({ [key]: String(max + 0.01) }));
-      expect(above.find((h) => h.key === key)).toBeUndefined();
-    },
-  );
+  it('shows no "Low in" highlights (decision 98)', () => {
+    const lean = values({ energyKcal: '12', fatG: '0.1', proteinG: '0.5' });
+    expect(nutritionHighlights(lean)).toEqual([]);
+  });
 
   it('uses the FSSAI High condition and the ICMR–NIN 2020 values', () => {
     const byKey = Object.fromEntries(HIGH_RULES.map((rule) => [rule.key, rule.min]));
@@ -96,11 +90,9 @@ describe('nutritionHighlights (ADR-0020 §5, DEV until approved)', () => {
     });
   });
 
-  it('lists the strongest highs first, then lows, with card and sentence text', () => {
+  it('lists the strongest highs first, with card and sentence text', () => {
     expect(nutritionHighlights(TOMATO)).toEqual([
-      { key: 'vitaminCMg', direction: 'high', short: 'Vit C', text: 'High in vitamin C' },
-      { key: 'energyKcal', direction: 'low', short: 'Calories', text: 'Low in calories' },
-      { key: 'fatG', direction: 'low', short: 'Fat', text: 'Low in fat' },
+      { key: 'vitaminCMg', short: 'Vit C', text: 'High in vitamin C' },
     ]);
     // Spinach (C033): folate 142 µg (1.58×), β-carotene 2,605 µg (1.45×), vitamin C 30.3 mg (1.26×).
     const spinach = values({
@@ -111,13 +103,7 @@ describe('nutritionHighlights (ADR-0020 §5, DEV until approved)', () => {
       vitaminCMg: '30.28',
       ironMg: '2.95',
     });
-    expect(nutritionHighlights(spinach).map((h) => h.short)).toEqual([
-      'Folate',
-      'Vit A',
-      'Vit C',
-      'Calories',
-      'Fat',
-    ]);
+    expect(nutritionHighlights(spinach).map((h) => h.short)).toEqual(['Folate', 'Vit A', 'Vit C']);
   });
 
   it('shows nothing for values that are not reported', () => {

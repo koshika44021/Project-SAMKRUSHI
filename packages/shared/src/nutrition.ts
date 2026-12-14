@@ -125,6 +125,8 @@ export function formatNutrient(key: NutrientKey, value: number | null): string {
  * solid food. "High" uses only the High/Rich condition; percentages of RDA
  * use the ICMR–NIN 2020 values for a sedentary adult man, and the Codex
  * NRV for potassium. DEV until the founders approve it (decision 96).
+ * There are no "Low in" highlights: nearly every vegetable is low in fat and
+ * calories, so they were noise (decision 98).
  */
 export const HIGHLIGHT_RULE_STATUS: 'dev' | 'approved' = 'dev';
 
@@ -132,13 +134,6 @@ interface HighRule {
   key: NutrientKey;
   /** At least this much per 100 g. */
   min: number;
-  short: string;
-  name: string;
-}
-interface LowRule {
-  key: NutrientKey;
-  /** At most this much per 100 g. */
-  max: number;
   short: string;
   name: string;
 }
@@ -156,14 +151,8 @@ export const HIGH_RULES: readonly HighRule[] = [
   { key: 'betaCaroteneUg', min: 1800, short: 'Vit A', name: 'vitamin A' },
 ];
 
-export const LOW_RULES: readonly LowRule[] = [
-  { key: 'energyKcal', max: 40, short: 'Calories', name: 'calories' },
-  { key: 'fatG', max: 3, short: 'Fat', name: 'fat' },
-];
-
 export interface NutritionHighlight {
   key: NutrientKey;
-  direction: 'high' | 'low';
   /** Chip text on cards ("Vit C"). */
   short: string;
   /** Sentence text ("High in vitamin C"). */
@@ -171,11 +160,11 @@ export interface NutritionHighlight {
 }
 
 /**
- * Highlights for a product's values per 100 g: highs first, the strongest
- * (value ÷ threshold) first, then lows. Cards show the first three.
+ * "High in" highlights for a product's values per 100 g, the strongest
+ * (value ÷ threshold) first. Cards show the first three.
  */
 export function nutritionHighlights(per100g: NutrientsPer100g): NutritionHighlight[] {
-  const highs = HIGH_RULES.flatMap((rule) => {
+  return HIGH_RULES.flatMap((rule) => {
     const raw = per100g[rule.key];
     const value = raw === null ? Number.NaN : Number(raw);
     return value >= rule.min ? [{ rule, strength: value / rule.min }] : [];
@@ -183,18 +172,9 @@ export function nutritionHighlights(per100g: NutrientsPer100g): NutritionHighlig
     .sort((a, b) => b.strength - a.strength)
     .map(({ rule }): NutritionHighlight => ({
       key: rule.key,
-      direction: 'high',
       short: rule.short,
       text: `High in ${rule.name}`,
     }));
-  const lows = LOW_RULES.flatMap((rule): NutritionHighlight[] => {
-    const raw = per100g[rule.key];
-    const value = raw === null ? Number.NaN : Number(raw);
-    return value <= rule.max
-      ? [{ key: rule.key, direction: 'low', short: rule.short, text: `Low in ${rule.name}` }]
-      : [];
-  });
-  return [...highs, ...lows];
 }
 
 /** The citation line: "IFCT 2017 (ICMR–NIN), per 100 g of the raw edible part, shown for 500 g." */
@@ -207,7 +187,7 @@ export function nutritionCitation(
     : `Supplier label, per 100 g, shown for ${sizeLabel}.`;
 }
 
-/** The disclaimer (DEV until the founders or advisers approve the text, ADR-0020 §6). */
+/** The disclaimer next to every value (approved, decision 99). */
 export const NUTRITION_DISCLAIMER = 'A guide only, not medical advice.';
 
 // ------------------------------------------------------------- source rows
