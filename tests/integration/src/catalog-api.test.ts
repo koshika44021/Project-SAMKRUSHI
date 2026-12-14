@@ -9,7 +9,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { functionUrl, uniqueMobile, userClient } from './setup.ts';
+import { admin, functionUrl, uniqueMobile, userClient } from './setup.ts';
 
 // get-catalog / get-product-detail Edge Functions (master §7, ADR-0003).
 // A random future business date isolates this run from earlier data.
@@ -130,5 +130,127 @@ describe('get-product-detail', () => {
     expect(hidden.response.status).toBe(404);
     const bad = await getJson('get-product-detail', { businessDate });
     expect(bad.response.status).toBe(400);
+  });
+});
+
+describe('nutrient values (ADR-0020 §4)', () => {
+  const FOOD = 'Z801';
+  const SEED_FRUIT = '5eed0000-0000-4000-8000-0000000000a4'; // piece product, one size "6 pieces (DEV)"
+  const SEED_FRUIT_SKU = '5eed0000-0000-4000-8000-0000000000b5';
+
+  const detail = async (productId: string) =>
+    detailEnvelope.parse((await getJson('get-product-detail', { businessDate, productId })).body)
+      .data.product;
+  const nutritionVersion = async (productId: string): Promise<number | null> => {
+    const { data } = await ops
+      .from('product_nutrition')
+      .select('version')
+      .eq('product_id', productId)
+      .maybeSingle();
+    return (data as { version: number } | null)?.version ?? null;
+  };
+
+  beforeAll(async () => {
+    // Tests bring their own IFCT food: the dev import (pnpm dev:ifct) may not have run.
+    const { error } = await admin.from('ifct_foods').upsert({
+      code: FOOD,
+      name: 'IT test food',
+      food_group: 'Other Vegetables',
+      energy_kj: 418.4,
+      protein_g: 1,
+      fat_g: 0.5,
+      carbohydrate_g: 20,
+      fibre_g: 6,
+      calcium_mg: 10,
+      iron_mg: 0.5,
+      magnesium_mg: 20,
+      potassium_mg: 300,
+      vitamin_c_mg: 30,
+      folate_ug: 20,
+      beta_carotene_ug: 50,
+      data_version: 'IT test data',
+    });
+    expect(error).toBeNull();
+  });
+
+  it('returns approved values per 100 g, and the weight of each size', async () => {
+    const saved = await ops.rpc('admin_save_product_nutrition', {
+      p_product_id: SEED_VEG_A,
+      p_expected_version: await nutritionVersion(SEED_VEG_A),
+      p_source: 'ifct_2017',
+      p_ifct_code: FOOD,
+      p_values: null,
+      p_reason: 'IT match to the IFCT food',
+    });
+    expect(saved.error).toBeNull();
+    const approved = await ops.rpc('admin_approve_product_nutrition', {
+      p_product_id: SEED_VEG_A,
+      p_expected_version: (saved.data as { version: number }).version,
+      p_reason: 'IT checked the values',
+    });
+    expect(approved.error).toBeNull();
+
+    const product = await detail(SEED_VEG_A);
+    expect(product.nutrition).toMatchObject({
+      source: 'ifct_2017',
+      ifctCode: FOOD,
+      ifctName: 'IT test food',
+      dataVersion: 'IT test data',
+    });
+    // 418.4 kJ ÷ 4.184 = 100 kcal; IFCT has no vitamin B12.
+    expect(product.nutrition?.per100g.energyKcal).toBe('100');
+    expect(product.nutrition?.per100g.fibreG).toBe('6');
+    expect(product.nutrition?.per100g.vitaminB12Ug).toBeNull();
+    expect(product.skus.map((s) => [s.skuCode, s.netGrams, s.netGramsApprox])).toEqual([
+      ['SEED-VEG-01-500G', '500', false],
+      ['SEED-VEG-01-1KG', '1000', false],
+    ]);
+  });
+
+  it('keeps drafts away from customers', async () => {
+    const draft = await ops.rpc('admin_save_product_nutrition', {
+      p_product_id: SEED_VEG_A,
+      p_expected_version: await nutritionVersion(SEED_VEG_A),
+      p_source: 'ifct_2017',
+      p_ifct_code: FOOD,
+      p_values: null,
+      p_reason: 'IT draft over approved values',
+    });
+    expect(draft.error).toBeNull();
+    expect((await detail(SEED_VEG_A)).nutrition).toBeNull();
+    const list = catalogEnvelope.parse(
+      (await getJson('get-catalog', { businessDate, includeUnavailable: 'true' })).body,
+    );
+    expect(list.data.products.find((p) => p.productId === SEED_VEG_A)?.nutrition).toBeNull();
+  });
+
+  it('weighs piece sizes with the weight staff enter, and only catalog staff may set it', async () => {
+    const { data: sku } = await ops
+      .from('product_skus')
+      .select('version')
+      .eq('id', SEED_FRUIT_SKU)
+      .single();
+    const version = (sku as { version: number }).version;
+
+    const support = (await userClient('catalog-support', ['support_agent'])).client;
+    const refused = await support.rpc('admin_set_sku_net_weight', {
+      p_sku_id: SEED_FRUIT_SKU,
+      p_expected_version: version,
+      p_grams: 1,
+      p_reason: 'IT support tries',
+    });
+    expect(refused.error?.code).toBe('PT403');
+
+    const set = await ops.rpc('admin_set_sku_net_weight', {
+      p_sku_id: SEED_FRUIT_SKU,
+      p_expected_version: version,
+      p_grams: 720,
+      p_reason: 'IT weighed six pieces',
+    });
+    expect(set.error).toBeNull();
+    expect((await detail(SEED_FRUIT)).skus[0]).toMatchObject({
+      netGrams: '720',
+      netGramsApprox: true,
+    });
   });
 });

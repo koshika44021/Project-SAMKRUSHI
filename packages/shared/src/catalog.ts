@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { nonNegativePaiseSchema } from './money.ts';
-import { decimalQuantitySchema } from './quantity.ts';
+import {
+  type NutritionSourceRow,
+  productNutritionFromRow,
+  productNutritionSchema,
+} from './nutrition.ts';
+import { decimalQuantitySchema, quantityToThousandths } from './quantity.ts';
 import { businessDateSchema } from './time.ts';
 
 /**
@@ -80,6 +85,10 @@ export const catalogSkuSchema = z.object({
   orderStepPacks: z.int().min(1),
   maxOrderable: z.int().min(0),
   availabilityStatus: availabilityStatusSchema,
+  /** Net weight in grams for scaling nutrient values (ADR-0020 §3); null when unknown. */
+  netGrams: decimalQuantitySchema.nullable(),
+  /** True for piece and bunch sizes, whose weight staff enter (decision 97). */
+  netGramsApprox: z.boolean(),
 });
 export type CatalogSku = z.infer<typeof catalogSkuSchema>;
 
@@ -106,6 +115,8 @@ export const catalogProductSchema = z.object({
   availabilityStatus: availabilityStatusSchema,
   images: z.array(catalogImageSchema),
   skus: z.array(catalogSkuSchema),
+  /** Approved nutrient values per 100 g (ADR-0020 §4), or null. */
+  nutrition: productNutritionSchema.nullable(),
 });
 export type CatalogProduct = z.infer<typeof catalogProductSchema>;
 
@@ -192,7 +203,36 @@ export interface CatalogSourceProduct {
     order_step_packs: number;
     is_active: boolean;
     display_order: number;
+    /** Staff-entered weight of a piece or bunch size (decision 97). */
+    approx_net_grams?: number | string | null;
   }[];
+  /** `product_nutrition` with its IFCT food name; only approved rows reach customers. */
+  nutrition?: NutritionSourceRow | NutritionSourceRow[] | null;
+}
+
+/**
+ * Net grams of one size: exact for mass products (pack quantity in kg or g),
+ * the staff-entered weight for piece and bunch products, else unknown.
+ */
+export function skuNetGrams(
+  baseUnit: string,
+  packQuantity: string,
+  approxNetGrams: number | string | null | undefined,
+): { netGrams: string | null; netGramsApprox: boolean } {
+  if (baseUnit === 'kg') {
+    return { netGrams: quantityToThousandths(packQuantity).toString(), netGramsApprox: false };
+  }
+  if (baseUnit === 'g') return { netGrams: packQuantity, netGramsApprox: false };
+  if (baseUnit === 'piece' || baseUnit === 'bunch') {
+    return {
+      netGrams:
+        approxNetGrams === null || approxNetGrams === undefined
+          ? null
+          : toDecimalString(approxNetGrams),
+      netGramsApprox: true,
+    };
+  }
+  return { netGrams: null, netGramsApprox: false };
 }
 
 const isAvailabilityStatus = (value: string): value is AvailabilityStatus =>
@@ -251,11 +291,12 @@ export function buildCatalogProducts(
       const status = isAvailabilityStatus(row.availability_status)
         ? row.availability_status
         : 'unavailable';
+      const packQuantity = toDecimalString(row.pack_quantity);
       skus.push({
         skuId: sku.id,
         skuCode: sku.sku_code,
         label: sku.label,
-        packQuantity: toDecimalString(row.pack_quantity),
+        packQuantity,
         baseUnit: product.base_unit,
         saleUnit: sku.sale_unit,
         pricePaise: row.price_paise,
@@ -263,6 +304,7 @@ export function buildCatalogProducts(
         orderStepPacks: sku.order_step_packs,
         maxOrderable: status === 'unavailable' ? 0 : row.max_orderable,
         availabilityStatus: status,
+        ...skuNetGrams(product.base_unit, packQuantity, sku.approx_net_grams),
       });
     }
     if (skus.length === 0) continue;
@@ -294,6 +336,7 @@ export function buildCatalogProducts(
           isPrimary: image.is_primary,
         })),
       skus,
+      nutrition: productNutritionFromRow(product.nutrition),
     });
   }
   return result;

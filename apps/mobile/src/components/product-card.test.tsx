@@ -41,8 +41,11 @@ const product = (
       orderStepPacks: 1,
       maxOrderable,
       availabilityStatus: status,
+      netGrams: '500',
+      netGramsApprox: false,
     },
   ],
+  nutrition: null,
 });
 
 beforeEach(() => useCartStore.setState({ cart: { version: 1, lines: [] }, hydrated: true }));

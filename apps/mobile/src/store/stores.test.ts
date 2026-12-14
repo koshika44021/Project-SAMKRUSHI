@@ -19,6 +19,8 @@ const sku: CatalogSku = {
   orderStepPacks: 1,
   maxOrderable: 4,
   availabilityStatus: 'available',
+  netGrams: '1000',
+  netGramsApprox: false,
 };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 

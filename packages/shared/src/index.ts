@@ -13,6 +13,7 @@ export * from './image-metadata.ts';
 export * from './inventory.ts';
 export * from './money.ts';
 export * from './notifications.ts';
+export * from './nutrition.ts';
 export * from './phone.ts';
 export * from './quantity.ts';
 export * from './razorpay.ts';

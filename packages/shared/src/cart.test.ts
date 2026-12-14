@@ -26,6 +26,8 @@ const sku = (over: Partial<CatalogSku> = {}): CatalogSku => ({
   orderStepPacks: 1,
   maxOrderable: 5,
   availabilityStatus: 'available',
+  netGrams: '1000',
+  netGramsApprox: false,
   ...over,
 });
 const lineFor = (s: CatalogSku, quantity: number): CartLine => {
