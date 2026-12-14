@@ -46,4 +46,4 @@ Design: [ADR-0017](../adr/0017-notifications-reports-production-readiness.md) §
 3. Public pages: `/privacy-policy`, `/terms`, `/refunds-and-cancellations` (refund + cancellation), `/delivery-policy`, `/contact`, plus `/delete-account`. Until a policy is published its page says **"Content pending founder/legal approval"**.
 4. The app's policy screens open these pages (`EXPO_PUBLIC_WEB_BASE_URL`).
 
-`/contact` shows the support phone, email and hours from the `support.contacts` setting (set with SQL, see the [deployment runbook](deployment.md)); the business and grievance-officer details are pending founder/legal content.
+`/contact` shows the support phone, email and hours from the `support.contacts` setting (edited in **Settings › Store & contacts**, see the [deployment runbook](deployment.md)); the business and grievance-officer details are pending founder/legal content.

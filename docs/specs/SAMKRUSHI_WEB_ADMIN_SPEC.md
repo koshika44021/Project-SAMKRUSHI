@@ -1,6 +1,6 @@
 # SAMKRUSHI — Web Admin Dashboard Specification
 
-**Application:** `apps/admin-web` | **Technology:** Next.js + TypeScript | **Users:** Authorized Samkrushi staff | **Version:** 1.1 (amended 2026-11-23) | **Governed by:** `docs/specs/SAMKRUSHI_MASTER_MONOREPO_SPEC.md`
+**Application:** `apps/admin-web` | **Technology:** Next.js + TypeScript | **Users:** Authorized Samkrushi staff | **Version:** 1.2 (amended 2026-12-14) | **Governed by:** `docs/specs/SAMKRUSHI_MASTER_MONOREPO_SPEC.md`
 
 ## Amendments v1.1 — 2026-11-23
 
@@ -18,6 +18,20 @@ Founder-approved decisions of 2026-11-23 (see `docs/business-decisions.md`) were
 | Payment exception queue, hosted checkout, refund `manual_review` | §12, §15 | ADR-0008 |
 | Customer delivery-OTP display in Phase 7; substitution option set still open | §13, §14 | — |
 | Admin transport: RLS reads, SECURITY DEFINER RPCs/Edge Functions from server actions; shared envelope; decimal-string quantities | §17, §18 | ADR-0003 |
+
+## Amendments v1.2 — 2026-12-14 (release m2, phase M2-2)
+
+Release m2 restyled every page to the approved designs and built the design features (M2 spec §2, decisions 62–63 and 94). Routes, roles and server rules from v1.1 stay; ADR-0018 has the detail.
+
+| Change | Sections | ADR |
+|---|---|---|
+| Design tokens, Poppins, grouped role-aware navigation, sub-pages as tabs, count badges | §2, §4 | ADR-0018 §1–3 |
+| Global search (Ctrl K), staff notifications with unread counts, Help with the tech support contact | §4 | ADR-0018 §3, §4, §6 |
+| Overview greeting, date chips, supply chart (8 or 30 days), "Recent updates" feed (role-scoped audit view) | §5, §17 | ADR-0018 §7 |
+| Customers list and detail for `viewCustomers` roles; Account deletions is a Customers tab | §3, §12 | ADR-0018 §5 |
+| Settings editors: Store & contacts, Delivery slots, Service zones & PINs, Pause deliveries | §3, §16 | ADR-0018 §8 |
+| Payments & refunds hub: read-only Payments and Refunds lists | §15 | ADR-0018 §9 |
+| Hosted payment page summary and hold countdown; public pages and the rider route restyled | §14, §15 | ADR-0018 §11 |
 
 ## 1. Purpose and release boundary
 
@@ -49,6 +63,8 @@ MVP:
 Full platform:
 - Overview, Orders, Products & Catalog, Farmers & Suppliers, Farmer Availability, Procurement, Goods Receiving & Quality, Inventory & Batches, Picking & Packing, Dispatch & Deliveries, Customers, Support, Payments & Exceptions, Finance & Reconciliation, Reports, Staff & Roles, Audit History, Settings.
 
+Release m2 (ADR-0018 §3): the sidebar groups are Overview · Catalog & supply · Operations · Orders · Customers · Finance · Admin. Pages the designs show as tabs keep their routes: Orders · Cancellation requests; Customers · Account deletions; Payments · Refunds · Payment exceptions · COD cash; Reports · Expenses; and the Settings sections. Exceptions, Orders, Customers, Support and System health carry count badges from the notifications list.
+
 Navigation is role-aware, but backend authorization is mandatory. `apps/admin-web` also hosts the restricted rider route (§14), the public legal pages and the hosted payment page (master §13.8, ADR-0008). Public pages never grant staff access.
 
 ## 3. Roles and security
@@ -64,7 +80,8 @@ Use the platform roles `super_admin`, `operations_admin`, `finance_admin`, `disp
 | Procurement/receipts/inventory | Yes | Yes | Cost/payable read | No | No | No | No |
 | Orders/packing | Yes | Yes | Financial read | Assignment/dispatch | Support scope | Assigned only | No |
 | Payment/refunds/exceptions | Yes | No | Yes | Collection status | Request only | COD entry only | No |
-| Slots/zones | Yes | Delegated | No | Yes | No | No | No |
+| Slots/zones (edit since M2-2: `manageDeliverySettings`) | Yes | Yes | No | Read | No | No | No |
+| Customers (since M2-2: `viewCustomers`; never family data) | Yes | Yes | Yes | No | Yes | No | No |
 | Audit history | Yes | No (scoped view later only as explicit permission) | No | No | No | No | No |
 | Roles/settings | Yes | No | No | No | No | No | No |
 
@@ -90,6 +107,11 @@ Also required: HTTPS, login rate limits beyond Supabase defaults, generic invali
 - Confirm destructive and high-impact operations.
 - Viewer sessions render read-only screens with no mutation controls. The backend still rejects mutations.
 
+Release m2 header (ADR-0018 §3, §4, §6):
+- **Global search (Ctrl K):** `admin_search(p_query)` returns up to 5 farmers, products, orders and customers, each group only for roles that may view it. Viewers get masked phones; 2 characters at least.
+- **Notifications:** `admin_attention_items()` lists open support chats, cancellation and deletion requests, payment and operations exceptions and failing System health checks for the caller's roles, with unread flags against a per-staff bookmark (`staff_notification_state`). The bell polls every 60 s while the tab is visible; opening the panel marks the shown list as seen.
+- **Help:** the tech support phone (`TECH_SUPPORT_PHONE`, decision 94) with Call and WhatsApp links.
+
 ## 5. Overview dashboard
 
 MVP widgets:
@@ -114,6 +136,8 @@ Later widgets:
 - Sales, COGS and contribution, only where source data supports them.
 
 Define every KPI and filter. Do not aggregate unlike units or call farmer-confirmed supply "warehouse stock." Show the business/procurement date. All widgets read the shared availability function (master §1.1).
+
+Release m2 (ADR-0018 §7): a greeting, date chips (today and the next two business dates), the supply chart `dashboard_supply_series(p_end_date, p_days)` (8 or 30 days of farmer-confirmed supply; mass units in kg, count units only in the tooltip), "Needs attention" (the supply alerts above) and "Recent updates" from `dashboard_recent_updates(p_limit)`: staff changes only, the entity types the caller may view, no before or after values.
 
 ## 6. Farmer and supplier management
 
@@ -196,6 +220,8 @@ The order list filters by date, order status, payment state, customer, zone and 
 
 All status transitions are validated server-side. Never allow direct status-field editing that bypasses the workflow. Preserve order snapshots after catalog changes. A customer can see only their own data.
 
+Customers (release m2, ADR-0018 §5): `admin_list_customers(p_search, p_page, p_page_size)` and `admin_get_customer(p_customer_id)` for super_admin, operations, finance and support. A customer is active, has a deletion requested, or is deleted (anonymised). The detail shows the profile, addresses, recent orders, "Spent" (delivered totals as Reports count net sales) and, for support roles only, support chats. Staff never see family members (M2 spec §3.5).
+
 ## 13. Picking, packing and substitution
 
 Queue by delivery date/slot/zone. The picker sees SKU, fixed pack, quantity and the eligible batch instruction. Record picked/packed quantities, batch allocations and discrepancies. Substitution requires approved customer preference/consent and is never silent. The option set ("allow similar" vs "approved replacement" vs "contact me") and the price-difference handling are open founder decisions; the dev default enables only `no_substitution`. The stock consumption point (pick vs pack) is a founder decision. Only confirmed packed orders enter the dispatch queue.
@@ -214,11 +240,15 @@ Restricted rider route within admin web (requires the `rider` role; the sign-in 
 - Mark failed with a required reason.
 - Record COD collected amount.
 
+The rider route follows the m1 rider designs (ADR-0018 §11): the date and window, the delivered count and a progress bar, stop cards with a call button and the cash to collect, the current stop outlined, and the delivery code in boxes.
+
 The rider sees assigned orders only and cannot modify price, items, online payment state or unrelated assignments. The OTP is single-use, expires and is rate-limited. Rider OTP entry and the customer-facing OTP display ship together in master Phase 7.
 
 ## 15. Payments, refunds and finance
 
 Payment view: internal order, provider IDs, hosted-checkout session history, expected amount/currency, captured amount, event state, failure/reconciliation and timeline. Release 1 uses Razorpay Hosted/Standard Checkout (ADR-0008). Verify the Razorpay webhook raw-body signature, provider order ID, amount/currency and event uniqueness. The client callback is not authoritative.
+
+Release m2 (ADR-0018 §9, §11): finance and super_admin get read-only lists, `admin_list_payments(...)` and `admin_list_refunds(...)`, with status tabs and counts ("open" refunds are requested, pending or in manual review) and links to the orders. The hosted payment page shows the order's item count, delivery date and window and money lines from the token exchange, and counts down the stock hold from the database's figure; when the hold ends it offers only the way back to the app.
 
 Payment exceptions (master §13.2): a queue of amount/currency mismatches, unknown provider orders, captures after reservation release, duplicate captures and refund mismatches. Finance/super_admin can re-reserve (if ATP allows), issue a manual refund, or resolve with a reason. Every action is audited.
 
@@ -240,9 +270,16 @@ A support ticket includes status, type, assigned agent, order link, minimum cust
 
 Settings (authorized and audited; master §13.14): store/support contacts, service zones/PINs, slots/date/time/capacity/cutoff, minimum order, delivery fee, COD limits, store hours, rate limits, job TTLs, substitution/cancellation/refund policy versions, tax config after professional review, temporary pause switch. Do not hard-code production values.
 
+Release m2 Settings sections (ADR-0018 §8), each change with a reason and the row version:
+- **Store & contacts** (super_admin): store name and the support phone (E.164), email and hours.
+- **Delivery slots** (super_admin, operations): window, cutoff, capacity and open or closed per zone and date. The window ends after it starts, the cutoff is before the start, capacity never drops below the booked orders, a slot with orders keeps its date and window, nothing in the past changes, and no slot is deleted.
+- **Service zones & PINs** (super_admin, operations): rename a zone, add or remove a PIN (soft; a PIN belongs to one zone). Zones are created with SQL.
+- **Pause deliveries** (super_admin, operations): suspend one or all zones with the message customers see; resuming clears it. Quotes and checkout refuse a paused zone; placed orders don't change.
+- **Fees & limits** (the former Checkout settings) and **Policies** as before.
+
 ## 17. Audit and non-functional requirements
 
-Audit goes into one append-only `audit_logs` table: `actor_user_id`, `actor_role`, `action`, `entity_type`, `entity_id`, `created_at`, `reason`, redacted `before`/`after`, `request_id`, `source`, and `ip_hash` (nullable and unused until founders approve; no raw IP). No UPDATE/DELETE grants. Audit History is visible to super_admin only. Never log secrets or excess PII. Paginate lists, index name/phone/status/product/business date, and avoid N+1. Target common MVP dashboard reads under one second at expected pilot load, then measure. Use structured logs with request IDs, a health endpoint, error monitoring, backups/restore and dependency scanning (master §13.11).
+Audit goes into one append-only `audit_logs` table: `actor_user_id`, `actor_role`, `action`, `entity_type`, `entity_id`, `created_at`, `reason`, redacted `before`/`after`, `request_id`, `source`, and `ip_hash` (nullable and unused until founders approve; no raw IP). No UPDATE/DELETE grants. Audit History is visible to super_admin only (since M2-2 a table with an event drawer that lists the changed fields); the Overview "Recent updates" feed is the one scoped delegation (ADR-0005 rule 6, ADR-0018 §7). Never log secrets or excess PII. Paginate lists, index name/phone/status/product/business date, and avoid N+1. Target common MVP dashboard reads under one second at expected pilot load, then measure. Use structured logs with request IDs, a health endpoint, error monitoring, backups/restore and dependency scanning (master §13.11).
 
 ## 18. Technical approach
 

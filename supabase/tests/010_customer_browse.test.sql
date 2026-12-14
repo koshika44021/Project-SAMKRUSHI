@@ -201,6 +201,17 @@ select tests.authenticate_as_anon();
 select ok((select count(*) from public.categories) > 0, 'anonymous browsers can list categories');
 select is((select count(*)::int from public.categories where code = 'p5-hidden-cat'), 0, 'inactive categories are hidden from the public');
 select tests.clear_authentication();
+select tests.authenticate_as(tests.uid('cust'));
+select ok((select count(*) from public.categories) > 0, 'customers can list categories');
+select is((select count(*)::int from public.categories where code = 'p5-hidden-cat'), 0, 'inactive categories are hidden from customers');
+select tests.clear_authentication();
+select tests.authenticate_as(tests.uid('ops'));
+select is((select count(*)::int from public.categories where code = 'p5-hidden-cat'), 1, 'staff who read the catalog also see inactive categories');
+select tests.clear_authentication();
+select is((select count(*)::int from pg_policies
+            where schemaname = 'public' and tablename = 'categories' and cmd = 'SELECT'
+              and 'authenticated' = any(roles)), 1,
+  'one SELECT policy for signed-in users (no overlapping permissive policies)');
 
 select * from finish();
 rollback;

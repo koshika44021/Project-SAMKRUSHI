@@ -22,7 +22,7 @@ Design: [ADR-0016](../adr/0016-customer-orders-support-deletion-cod.md). Contrac
 ## Account deletion requests (support agents, super_admin)
 
 1. The customer re-verifies the phone with a code (app, or the public page `/delete-account`) and asks. Open orders or pending refunds block the request.
-2. **Account deletions** lists requests. Approve only when the row says "No open orders or refunds"; the database checks again.
+2. **Customers › Account deletions** lists requests (the sidebar's Customers item shows how many are waiting). Approve only when the row says "No open orders or refunds"; the database checks again.
 3. Approving removes the name, phone, email, addresses, support photos and message text, then closes sign-in. Orders, payments and refunds stay, without personal details.
 4. If a step fails after the data was removed (photos or sign-in), the row stays **Processing**. Use **Finish** to retry.
 5. Reject with a note the customer can read (for example, an unresolved dispute).
@@ -36,7 +36,7 @@ Design: [ADR-0016](../adr/0016-customer-orders-support-deletion-cod.md). Contrac
 ## Production checklist
 
 - **Confirm with founders:** decisions 42–47 (cancellation rules, topics, photo limits, contacts, deletion and retention, COD process) and decision 48 ("Refund cancelled").
-- **Settings:** `rate_limit.support` (only in the dev seed), `support.attachment_policy`, real `support.contacts` (phone, email, hours) in Checkout settings.
+- **Settings:** `rate_limit.support` (only in the dev seed), `support.attachment_policy`, real `support.contacts` (phone, email, hours) in **Settings › Store & contacts**.
 - **Storage:** create the private bucket `support-attachments` (5 MB, JPEG/PNG/WebP) on the hosted project. The owner-read storage policy comes with the migration.
 - **Store listing:** the public account deletion URL is `https://<admin domain>/delete-account` (Google Play data-deletion requirement).
 - **Razorpay webhooks:** configure the webhook URL and secret once a hosted environment exists (decision 49).

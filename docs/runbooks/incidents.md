@@ -24,7 +24,7 @@ ARCH §19.3 and §19.5, decision 56. Start at **System health** (`/system-health
 | Stock holds past expiry           | Warning  | `expire-reservations` should release these; check jobs                                                                                    |
 | Open operations exceptions        | Warning  | Resolve in Exceptions ([inventory runbook](inventory.md#exceptions))                                                                      |
 | COD days not closed (30 days)     | Warning  | Record deposits and close the day ([support runbook › COD cash](support.md#cod-cash-finance))                                             |
-| Account deletions not finished    | Warning  | Use **Finish** in Account deletions ([support runbook](support.md#account-deletion-requests-support-agents-super_admin))                  |
+| Account deletions not finished    | Warning  | Use **Finish** in Customers › Account deletions ([support runbook](support.md#account-deletion-requests-support-agents-super_admin))      |
 
 With `SENTRY_DSN` set, unhandled admin-web and Edge Function errors also arrive in Sentry with the route and request ID (no request bodies or personal data).
 

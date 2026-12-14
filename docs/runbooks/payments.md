@@ -4,7 +4,7 @@ Design: [ADR-0014](../adr/0014-checkout-orders-payments.md). Contract: [checkout
 
 ## Before production (founder/ops sign-off)
 
-All prototype values (business decisions 27–37) are settings, edited in the admin **Checkout settings** page (super_admin, with a reason, audited). Confirm or change each one:
+All prototype values (business decisions 27–37) are settings, edited in the admin **Settings › Fees & limits** page (`/settings/checkout`, called Checkout settings before M2-2; super_admin, with a reason, audited). Finance staff see payments and refunds in **Payments & refunds** (Payments and Refunds tabs, read-only; refunds are still started from the order). Confirm or change each one:
 
 - delivery fee;
 - minimum order;

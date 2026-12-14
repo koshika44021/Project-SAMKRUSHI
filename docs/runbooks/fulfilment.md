@@ -38,7 +38,8 @@ The code expires at the end of the IST delivery day (or of today, for a later at
   ```sql
   select vault.create_secret('<random 32+ chars>', 'samkrushi_delivery_otp_key', 'Delivery code encryption key');
   ```
-- **Rate limits:** set `rate_limit.delivery` (`otpView`, `otpConfirm`) in Checkout settings. It is only in the dev seed.
+- **Rate limits:** set `rate_limit.delivery` (`otpView`, `otpConfirm`) in **Settings › Fees & limits** (called Checkout settings before M2-2). It is only in the dev seed.
+- **Delivery slots, zones and PINs** are edited in **Settings › Delivery slots** and **Settings › Service zones & PINs** (super_admin and operations, with a reason, since M2-2). A slot that has orders keeps its date and window: close it and add a new one. To stop new orders for a zone (or all zones) for a while, use **Settings › Pause deliveries** with the message customers see; orders already placed are not changed.
 - **Confirm with founders** (decisions 38–41 are prototype values): code length, attempts and expiry; rider sign-in method; stock consumption at pack; the short-pack refund rule; substitution policy.
 
 ## Rotating the delivery-code key

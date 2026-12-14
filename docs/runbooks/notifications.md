@@ -14,7 +14,7 @@ Design: [ADR-0017](../adr/0017-notifications-reports-production-readiness.md) §
 | Refund processed                            | yes  | yes |
 | Payment failed (while the order is on hold) | yes  | —   |
 
-- The channel per event is the setting `notification.policy` (Checkout settings, super_admin). SMS text is `notification.sms_templates`: DEV placeholders until the templates are registered with DLT (decision 51).
+- The channel per event is the setting `notification.policy` (Settings › Fees & limits, super_admin). SMS text is `notification.sms_templates`: DEV placeholders until the templates are registered with DLT (decision 51).
 - Content: the order number only. Never the delivery code, amounts, addresses or names. A push carries `{ type, orderId }` so a tap opens the order.
 - A notification never changes an order, payment or refund. If sending fails, the order is unaffected.
 
@@ -38,7 +38,7 @@ Design: [ADR-0017](../adr/0017-notifications-reports-production-readiness.md) §
 | Everything waiting, nothing sent       | Is `dispatch-outbox` running? System health › "Scheduled jobs not running". Check the Vault secrets `samkrushi_functions_url` and `samkrushi_cron_secret`, then the function logs (`job_failed`). |
 | Push failing with `InvalidCredentials` | FCM credentials missing or wrong in Expo (EAS › Credentials › Android › FCM V1 service account key).                                                                                              |
 | Push "skipped"                         | The customer has no active token: notifications denied on the phone, signed out, or the app has never registered (build without `EAS_PROJECT_ID`/`google-services.json`).                         |
-| SMS failing with 4xx                   | Template ID or sender not approved (DLT), or the API key is wrong. Fix the template in Checkout settings; new events then use it. Already-failed rows are not resent.                             |
+| SMS failing with 4xx                   | Template ID or sender not approved (DLT), or the API key is wrong. Fix the template in Settings › Fees & limits; new events then use it. Already-failed rows are not resent.                      |
 | SMS failing with 5xx/timeouts          | Provider outage. Rows retry automatically for about 15 minutes, then fail. Nothing else is affected.                                                                                              |
 | Switch SMS off quickly                 | Set the function secret `SMS_PROVIDER=none` (rows become `skipped`), or remove `"sms"` from the events in `notification.policy`.                                                                  |
 
