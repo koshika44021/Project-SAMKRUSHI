@@ -53,8 +53,8 @@ No screen is built before its mockup is approved (decision 62).
    - **Everywhere else:** every product card and product row (home, categories, search, listings, packs, orders, suggestions) shows the key values and arrows in small type.
    - **Size:** a small dropdown replaces the size boxes; sizes go up to 5 kg.
    - Values are shown **for the selected size**: value per 100 g × net grams ÷ 100 (if 1 kg of carrot shows 200 kcal, 500 g shows 100 kcal). The app computes this from server data, instantly when the size changes. Pack and order rows show values for the quantity in the pack.
-   - Sizes sold by piece or bunch need an approximate net weight per SKU, entered by staff (open decision).
-7. **Highlight rule:** which nutrients count as "high" must follow an official rule (for example the FSSAI nutrition-claim thresholds). It is settled in the M2-4 ADR; until then highlights are labelled DEV.
+   - Sizes sold by piece or bunch need an approximate net weight per SKU, entered by staff (decision 97).
+7. **Highlight rule:** which nutrients count as "high" must follow an official rule. It follows the FSSAI nutrient-claim conditions (decision 96); ADR-0020 §5 gives the thresholds for approval, and until the founders approve them highlights are labelled DEV.
 8. **Citation and disclaimer** appear wherever values are shown. The disclaimer says the values are indicative and educational, not medical advice; its text needs founder or legal approval.
 9. **Admin:** a nutrition editor per product (search IFCT foods by name or code, preview, approve) and a list of products without approved values.
 
