@@ -163,7 +163,7 @@ Design: [ADR-0019](docs/adr/0019-family-members.md). Designs: the Family flow in
 ## Next actions
 
 1. M2-3 step 3.3, the app: the 5-tab bottom bar (Home · Categories · Orders · Family · Account) and the Family tab from the approved screens `docs/ui/m2-app/out/01`–`04` (signed out with "Sign in with phone"; first visit where Member 1 picks an age group; the members list with the summary card, chips from `familyCounts`/`ageGroupCountLabel`, members with an edit button, "Add a family member N of M" from `familyMaxMembers`, and the NIN note; the add or edit sheet with the optional name, "Leave it empty and we'll call them Member N", age group cards; remove with a confirmation). Read members with `.from('household_members').select(HOUSEHOLD_MEMBER_COLUMNS)` and `householdMemberRowSchema`, write with `apiPost('save-family-member' | 'remove-family-member', …)` like the address queries in `apps/mobile/src/features/data/queries.ts`. Leave out the "Suggested for your family" box until M2-4/M2-5 (ADR-0019 §4). Mobile unit tests. Then 3.4.
-2. Open for the user (no M2-3 blocker): "Keep me signed in" and "Current password" (see Open questions), the tech support number (decision 94), and the System health scheduled-jobs table (needs a job-list RPC).
+2. Later, not blocking: the System health scheduled-jobs table (needs a job-list RPC; the m2 jobs arrive in M2-5 and M2-6). The tech support number stays +91 99999 99992 for now (decision 94, 2026-12-14); replace it when the founders give the real one.
 
 ## Open questions for the user
 
@@ -176,7 +176,6 @@ The three mockup reviews answered the earlier questions (decisions 77–93). Sti
 - **Highlight rule:** the "High in …" thresholds and the disclaimer text (DEV in the mockups).
 - **Wallet terms text** for the policy page (no expiry, no withdrawal, how SAMKRUSHI pays out a balance).
 - **New reports:** the mockups propose "Packs" and "Milk and wallet" reports; their columns and definitions are open.
-- **Sign-in and password extras (ADR-0018 §11):** the approved designs show "Keep me signed in" on the sign-in page and "Current password" on the change-password page. Both change behaviour (session length; a second check of the temporary password), so step 2.9 left them out. Build them only if the user wants them.
 
 ## Environment notes (Windows dev machine)
 
@@ -276,6 +275,7 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
 - **2026-12-13:** M2-2 step 2.8: Payments & refunds hub (migration `20261213160000_payments_hub_lists.sql`, pgTAP `022_payments_hub`; `/payments`, `/payments/refunds`; `payments-hub.spec.ts`) and the pager fix. ADR-0018 §9 amended. db:test 22/22 files (1,837 tests), db:lint, db:types:check, workspace typecheck, lint, unit, build; admin E2E 82/82.
 - **2026-12-13:** M2-2 step 2.9 part 1: sign-in, change password, no access, legal pages, Contact and delete account restyled to the designs (`src/components/brand.tsx`, `public-nav.tsx`, `IconInput`, `CodeInput`, `useCountdown`; shared `staffPasswordChecks`; format helpers with unit tests); the progress bar now draws its fill as an SVG width because the CSP blocked the style width. ADR-0018 §11 added. Lint, typecheck, admin unit 21, shared unit 193, workspace typecheck, build; admin E2E 82/82.
 - **2026-12-13:** M2-2 step 2.9 part 2, which completes 2.9: the hosted payment page (migration `20261213170000_payment_page_summary.sql` with the summary fields and `holdSeconds`; pgTAP `011_checkout`; the m2 card, hold countdown and button) and the rider list and stop (m1 designs 14–15). ADR-0018 §11 extended. db:test 22/22 files (1,842 tests), db:lint, db:types:check, lint, typecheck, admin unit 21, build; admin E2E 82/82.
+- **2026-12-14:** User answers: no "Keep me signed in" and no "Current password" (decision 95, ADR-0018 §11); the tech support number stays +91 99999 99992 for now (decision 94).
 - **2026-12-14:** M2-3 step 3.2: Edge Functions `save-family-member` and `remove-family-member` with their `config.toml` entries; integration `family.test.ts` (6/6; customers with password sign-in, no SMS codes). Integration lint and typecheck pass.
 - **2026-12-14:** M2-3 step 3.1: migration `20261214100000_household_members.sql` (owner-only family table with redacted audit, Member 1 from the profile trigger and a backfill, `family.max_members`, the two customer RPCs, deletion with the account), pgTAP `023_household_members` and the role-matrix row, shared `family.ts` with unit tests. db:test 23/23 files (1,935 tests), db:lint, db:types:check, advisors, shared unit 203.
 - **2026-12-14:** M2-3 started: [ADR-0019](docs/adr/0019-family-members.md) (owner-only `household_members` with redacted audit, Member 1 from the profile trigger, `family.max_members`, customer RPCs and Edge Functions, deletion with the account, the Family tab) and the M2-3 checklist.
