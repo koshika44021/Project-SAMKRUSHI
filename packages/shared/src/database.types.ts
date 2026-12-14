@@ -836,6 +836,73 @@ export type Database = {
         };
         Relationships: [];
       };
+      ifct_foods: {
+        Row: {
+          beta_carotene_ug: number;
+          calcium_mg: number;
+          carbohydrate_g: number;
+          code: string;
+          data_version: string;
+          energy_kj: number;
+          fat_g: number;
+          fibre_g: number;
+          folate_ug: number;
+          food_group: string;
+          iron_mg: number;
+          loaded_at: string;
+          local_names: string | null;
+          magnesium_mg: number;
+          name: string;
+          potassium_mg: number;
+          protein_g: number;
+          scientific_name: string | null;
+          vitamin_c_mg: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          beta_carotene_ug: number;
+          calcium_mg: number;
+          carbohydrate_g: number;
+          code: string;
+          data_version: string;
+          energy_kj: number;
+          fat_g: number;
+          fibre_g: number;
+          folate_ug: number;
+          food_group: string;
+          iron_mg: number;
+          loaded_at?: string;
+          local_names?: string | null;
+          magnesium_mg: number;
+          name: string;
+          potassium_mg: number;
+          protein_g: number;
+          scientific_name?: string | null;
+          vitamin_c_mg: number;
+        };
+        Update: {
+          beta_carotene_ug?: number;
+          calcium_mg?: number;
+          carbohydrate_g?: number;
+          code?: string;
+          data_version?: string;
+          energy_kj?: number;
+          fat_g?: number;
+          fibre_g?: number;
+          folate_ug?: number;
+          food_group?: string;
+          iron_mg?: number;
+          loaded_at?: string;
+          local_names?: string | null;
+          magnesium_mg?: number;
+          name?: string;
+          potassium_mg?: number;
+          protein_g?: number;
+          scientific_name?: string | null;
+          vitamin_c_mg?: number;
+        };
+        Relationships: [];
+      };
       inventory_movements: {
         Row: {
           batch_id: string;
@@ -1951,6 +2018,109 @@ export type Database = {
           },
         ];
       };
+      product_nutrition: {
+        Row: {
+          approval_reason: string | null;
+          approved_at: string | null;
+          approved_by: string | null;
+          beta_carotene_ug: number | null;
+          calcium_mg: number | null;
+          carbohydrate_g: number | null;
+          created_at: string;
+          created_by: string | null;
+          data_version: string;
+          energy_kcal: number | null;
+          fat_g: number | null;
+          fibre_g: number | null;
+          folate_ug: number | null;
+          ifct_code: string | null;
+          iron_mg: number | null;
+          magnesium_mg: number | null;
+          potassium_mg: number | null;
+          product_id: string;
+          protein_g: number | null;
+          source: Database['public']['Enums']['nutrition_source'];
+          status: Database['public']['Enums']['nutrition_status'];
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+          vitamin_b12_ug: number | null;
+          vitamin_c_mg: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval_reason?: string | null;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          beta_carotene_ug?: number | null;
+          calcium_mg?: number | null;
+          carbohydrate_g?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          data_version: string;
+          energy_kcal?: number | null;
+          fat_g?: number | null;
+          fibre_g?: number | null;
+          folate_ug?: number | null;
+          ifct_code?: string | null;
+          iron_mg?: number | null;
+          magnesium_mg?: number | null;
+          potassium_mg?: number | null;
+          product_id: string;
+          protein_g?: number | null;
+          source: Database['public']['Enums']['nutrition_source'];
+          status?: Database['public']['Enums']['nutrition_status'];
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          vitamin_b12_ug?: number | null;
+          vitamin_c_mg?: number | null;
+        };
+        Update: {
+          approval_reason?: string | null;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          beta_carotene_ug?: number | null;
+          calcium_mg?: number | null;
+          carbohydrate_g?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          data_version?: string;
+          energy_kcal?: number | null;
+          fat_g?: number | null;
+          fibre_g?: number | null;
+          folate_ug?: number | null;
+          ifct_code?: string | null;
+          iron_mg?: number | null;
+          magnesium_mg?: number | null;
+          potassium_mg?: number | null;
+          product_id?: string;
+          protein_g?: number | null;
+          source?: Database['public']['Enums']['nutrition_source'];
+          status?: Database['public']['Enums']['nutrition_status'];
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          vitamin_b12_ug?: number | null;
+          vitamin_c_mg?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'product_nutrition_ifct_code_fkey';
+            columns: ['ifct_code'];
+            isOneToOne: false;
+            referencedRelation: 'ifct_foods';
+            referencedColumns: ['code'];
+          },
+          {
+            foreignKeyName: 'product_nutrition_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: true;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       product_recall_batches: {
         Row: {
           batch_id: string;
@@ -2009,6 +2179,7 @@ export type Database = {
       };
       product_skus: {
         Row: {
+          approx_net_grams: number | null;
           created_at: string;
           created_by: string | null;
           display_order: number;
@@ -2030,6 +2201,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          approx_net_grams?: number | null;
           created_at?: string;
           created_by?: string | null;
           display_order?: number;
@@ -2050,6 +2222,7 @@ export type Database = {
           version?: number;
         };
         Update: {
+          approx_net_grams?: number | null;
           created_at?: string;
           created_by?: string | null;
           display_order?: number;
@@ -3134,6 +3307,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_approve_product_nutrition: {
+        Args: {
+          p_expected_version: number;
+          p_product_id: string;
+          p_reason: string;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
       admin_assign_delivery: {
         Args: { p_order_id: string; p_request_id?: string; p_rider_user_id: string };
         Returns: Json;
@@ -3484,6 +3666,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_save_product_nutrition: {
+        Args: {
+          p_expected_version: number;
+          p_ifct_code: string;
+          p_product_id: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_source: string;
+          p_values: Json;
+        };
+        Returns: Json;
+      };
       admin_search: { Args: { p_query: string }; Returns: Json };
       admin_set_batch_status: {
         Args: {
@@ -3526,6 +3720,16 @@ export type Database = {
           p_po_id: string;
           p_reason?: string;
           p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      admin_set_sku_net_weight: {
+        Args: {
+          p_expected_version: number;
+          p_grams: number;
+          p_reason: string;
+          p_request_id?: string;
+          p_sku_id: string;
         };
         Returns: Json;
       };
@@ -3982,6 +4186,8 @@ export type Database = {
         | 'refund_processed'
         | 'payment_failed';
       notification_status: 'pending' | 'processing' | 'sent' | 'failed' | 'skipped';
+      nutrition_source: 'ifct_2017' | 'supplier_label';
+      nutrition_status: 'draft' | 'approved';
       operations_exception_status: 'open' | 'resolved';
       operations_exception_type:
         'supply_shortfall' | 'reservations_returned_to_pool' | 'over_receipt';
@@ -4192,6 +4398,8 @@ export const Constants = {
         'payment_failed',
       ],
       notification_status: ['pending', 'processing', 'sent', 'failed', 'skipped'],
+      nutrition_source: ['ifct_2017', 'supplier_label'],
+      nutrition_status: ['draft', 'approved'],
       operations_exception_status: ['open', 'resolved'],
       operations_exception_type: [
         'supply_shortfall',

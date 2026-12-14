@@ -31,6 +31,12 @@ insert into public.product_skus (product_id, sku_code, label, pack_quantity, sal
   values ('00000000-0000-0000-0000-0000000000a1', 'DEV-A-1KG', '1 kg', 1, 'pack', 100);
 insert into public.product_images (product_id, storage_key, alt_text)
   values ('00000000-0000-0000-0000-0000000000a1', 'products/dev-a.webp', 'DEV image');
+-- M2-4 (ADR-0020): one IFCT reference food and the product's values from it.
+insert into public.ifct_foods (code, name, food_group, energy_kj, protein_g, fat_g, carbohydrate_g, fibre_g,
+  calcium_mg, iron_mg, magnesium_mg, potassium_mg, vitamin_c_mg, folate_ug, beta_carotene_ug, data_version)
+  values ('Z901', 'RM test food', 'Other Vegetables', 100, 1, 0.5, 4, 2, 20, 1, 15, 200, 10, 20, 100, 'RM test data');
+insert into public.product_nutrition (product_id, source, ifct_code, energy_kcal, protein_g, fat_g, carbohydrate_g, data_version)
+  values ('00000000-0000-0000-0000-0000000000a1', 'ifct_2017', 'Z901', 23.9, 1, 0.5, 4, 'RM test data');
 
 insert into public.suppliers (id, supplier_code, name, supplier_type, status)
   values ('00000000-0000-0000-0000-0000000000f1', 'SAM-FRM-900001', 'DEV Farmer One', 'farmer', 'active');
@@ -109,6 +115,9 @@ from (values
   ('products',                    '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
   ('product_skus',                '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
   ('product_images',              '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
+  -- Nutrient values (ADR-0020): catalog readers; customers get approved values through the catalog functions.
+  ('ifct_foods',                  '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
+  ('product_nutrition',           '{super_admin,operations_admin,finance_admin,support_agent,viewer}'),
   ('sku_price_history',           '{super_admin,operations_admin,finance_admin}'),
   ('supply_confirmations',        '{super_admin,operations_admin,viewer}'),
   ('supply_confirmation_sources', '{super_admin,operations_admin,viewer}'),
@@ -226,7 +235,11 @@ cross join (values
   -- Family members (ADR-0019): only through the customer RPCs.
   ($$update public.household_members set display_name = 'Hacked'$$),
   ($$insert into public.household_members (user_id, age_group) values (auth.uid(), 'adult')$$),
-  ($$delete from public.household_members$$)
+  ($$delete from public.household_members$$),
+  -- Nutrient values (ADR-0020): only through the admin RPCs and the dev import.
+  ($$update public.product_nutrition set status = 'approved', approved_at = now(), approval_reason = 'Hacked'$$),
+  ($$insert into public.ifct_foods (code, name, food_group, energy_kj, protein_g, fat_g, carbohydrate_g, fibre_g, calcium_mg, iron_mg, magnesium_mg, potassium_mg, vitamin_c_mg, folate_ug, beta_carotene_ug, data_version) values ('Z902', 'X', 'X', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'X')$$),
+  ($$update public.product_skus set approx_net_grams = 1$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text

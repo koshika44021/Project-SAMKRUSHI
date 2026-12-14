@@ -21,21 +21,22 @@ M2 spec §4 shows nutrient values for every product. The approved designs are fl
 - Table `public.ifct_foods`: `code` (primary key, for example `C033`), `name`, `scientific_name`, `local_names`, `food_group`, `data_version`, `loaded_at` and, per 100 g of edible portion, `energy_kj`, `protein_g`, `fat_g`, `carbohydrate_g`, `fibre_g`, `calcium_mg`, `iron_mg`, `magnesium_mg`, `potassium_mg`, `vitamin_c_mg`, `folate_ug`, `beta_carotene_ug`.
 - Columns used: `enerc` (energy), `protcnt` (protein), `fatce` (total fat), `choavldf` (available carbohydrate by difference), `fibtg` (total dietary fibre), `ca`, `fe`, `mg`, `k`, `vitc`, `folsum` (total folates) and `cartb` (β-carotene). The import converts each value from grams to the unit in the column name.
 - `pnpm dev:ifct` (`scripts/ifct-import.mjs`) loads it from the npm package's CSV. It runs only against the local database. Loading a hosted database needs a code change, made when NIN's permission is recorded.
-- Staff with the catalog view (`viewCatalog`) read it; customers can't.
+- Staff with the catalog view (`viewCatalog`) read it; customers can't. It isn't audited (like `units`): only the import script writes it, and each row keeps `data_version` and `loaded_at`.
 
 ### 2. Product nutrition
 
 - Table `public.product_nutrition`, one row per product: `product_id`, `source` (`ifct_2017` or `supplier_label`), `ifct_code` (required for `ifct_2017`), the 13 values per 100 g of edible portion (`energy_kcal`, `protein_g`, `fat_g`, `carbohydrate_g`, `fibre_g`, `calcium_mg`, `iron_mg`, `magnesium_mg`, `potassium_mg`, `vitamin_c_mg`, `folate_ug`, `beta_carotene_ug`, `vitamin_b12_ug`), `data_version`, `status` (`draft` or `approved`), `approved_by`, `approved_at`, `approval_reason`, `version`, `updated_by` and the timestamps. A null value means "not reported" and shows as "—".
 - Energy in kcal is kJ ÷ 4.184 (M2 spec §4.5), to one decimal.
 - For `ifct_2017`, the database copies the values from `ifct_foods`; staff can't type them. For `supplier_label`, staff type the values from the label.
-- `staff_save_product_nutrition(p_product_id, p_expected_version, p_source, p_ifct_code, p_values, p_request_id)` saves a draft. `staff_approve_product_nutrition(p_product_id, p_expected_version, p_reason, p_request_id)` approves it, with a reason of 3–300 characters. Both are for super_admin and operations_admin.
+- `admin_save_product_nutrition(p_product_id, p_expected_version, p_source, p_ifct_code, p_values, p_reason, p_request_id)` saves a draft. `admin_approve_product_nutrition(p_product_id, p_expected_version, p_reason, p_request_id)` approves it. Both need a reason of at least 3 characters and are for super_admin and operations_admin. Label values arrive as a JSON object (`energyKcal`, `proteinG` … `vitaminB12Ug`); energy, protein, fat and carbohydrate are required.
+- A dev script (service role) may approve without a staff approver; `approved_by` is then empty and the audit log names the actor.
 - Saving a draft over approved values takes them out of the app until they are approved again, so customers never see values nobody approved.
 - The table has the audit trigger (no personal data, so nothing is redacted), RLS for the catalog view roles, and no client writes.
 
 ### 3. Weight per size
 
 - New column `product_skus.approx_net_grams` (more than 0, at most 100,000, one decimal), allowed only for sizes of piece and bunch products. A mass size's weight is its quantity in grams.
-- `staff_set_sku_net_weight(p_sku_id, p_expected_version, p_grams, p_reason, p_request_id)` sets or clears it (super_admin, operations_admin; `product_skus` is already audited).
+- `admin_set_sku_net_weight(p_sku_id, p_expected_version, p_grams, p_reason, p_request_id)` sets or clears it (super_admin, operations_admin; `product_skus` is already audited). The SKU trigger also refuses a weight on a mass size.
 - A piece or bunch size without a weight shows no values; the dashboard lists it as "Weight missing".
 - The dev seed gives the DEV catalog's piece and bunch sizes DEV weights (decision 97).
 
