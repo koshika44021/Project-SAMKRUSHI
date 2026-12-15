@@ -98,14 +98,43 @@ export const checkoutLineSchema = z.object({
   quantity: z.int().min(1).max(999),
 });
 
-export const checkoutRequestSchema = z.object({
+// ------------------------------------------------------------------ packs
+/**
+ * The three pack types (ADR-0021; decisions 65, 103). Code and the database
+ * call them day packs, because m1 already uses "pack" for a size's quantity.
+ */
+export const DAY_PACK_CODES = ['three_day', 'five_day', 'one_week'] as const;
+export const dayPackCodeSchema = z.enum(DAY_PACK_CODES);
+export type DayPackCode = z.infer<typeof dayPackCodeSchema>;
+/** The default the migration sets. Staff can move it in Settings › Packs. */
+export const DEFAULT_DAY_PACK: DayPackCode = 'three_day';
+/** Lines in a whole order (`order_items`); a pack holds CHECKOUT_MAX_LINES. */
+export const CHECKOUT_MAX_ORDER_LINES = 100;
+
+/** One pack of the cart: a size appears once per pack, and may be in several packs. */
+export const checkoutPackSchema = z.object({
+  packType: dayPackCodeSchema,
   lines: z
     .array(checkoutLineSchema)
-    .min(1, 'Your cart is empty')
+    .min(1, 'This pack is empty')
     .max(CHECKOUT_MAX_LINES)
     .refine((lines) => new Set(lines.map((l) => l.skuId)).size === lines.length, {
-      message: 'Each item may appear once',
+      message: 'Each item may appear once in a pack',
     }),
+});
+
+export const checkoutRequestSchema = z.object({
+  packs: z
+    .array(checkoutPackSchema)
+    .min(1, 'Your cart is empty')
+    .max(DAY_PACK_CODES.length)
+    .refine((packs) => new Set(packs.map((p) => p.packType)).size === packs.length, {
+      message: 'Each pack may appear once',
+    })
+    .refine(
+      (packs) => packs.reduce((sum, p) => sum + p.lines.length, 0) <= CHECKOUT_MAX_ORDER_LINES,
+      { message: `An order may contain at most ${CHECKOUT_MAX_ORDER_LINES} items` },
+    ),
   addressId: z.uuid(),
   slotId: z.uuid(),
   paymentMethod: paymentMethodSchema.default('online'),
@@ -173,7 +202,23 @@ export const quoteIssueSchema = z.object({
 });
 export type QuoteIssue = z.infer<typeof quoteIssueSchema>;
 
+export const QUOTE_PACK_ISSUE_TYPES = ['pack_type_unavailable'] as const;
+
+/** A pack in the quote: the sum of its lines (decision 67) and its label position. */
+export const quotePackSchema = z.object({
+  packType: dayPackCodeSchema,
+  name: z.string(),
+  days: z.int().min(1),
+  position: z.int().min(1),
+  itemCount: z.int().min(1),
+  subtotalPaise: nonNegativePaiseSchema,
+  issues: z.array(z.object({ type: z.enum(QUOTE_PACK_ISSUE_TYPES) })),
+});
+export type QuotePack = z.infer<typeof quotePackSchema>;
+
 export const quoteLineSchema = z.object({
+  /** The pack this line is in; quote lines are flat, in pack order. */
+  packType: dayPackCodeSchema,
   skuId: z.uuid(),
   productId: z.uuid().nullable(),
   productName: z.string().nullable(),
@@ -207,6 +252,7 @@ export const policyRefSchema = z.object({
 export const checkoutQuoteSchema = z.object({
   quoteId: z.uuid(),
   expiresAt: z.string(),
+  packs: z.array(quotePackSchema),
   lines: z.array(quoteLineSchema),
   subtotalPaise: nonNegativePaiseSchema,
   discountPaise: nonNegativePaiseSchema,
@@ -251,6 +297,10 @@ export const QUOTE_ISSUE_MESSAGES: Record<(typeof QUOTE_ISSUE_TYPES)[number], st
   slot_zone_mismatch: 'This slot is not available for the selected address. Choose another slot.',
   below_minimum_order: 'Add more items to reach the minimum order value.',
   payment_method_unavailable: 'This payment method is not available for this order.',
+};
+
+export const QUOTE_PACK_ISSUE_MESSAGES: Record<(typeof QUOTE_PACK_ISSUE_TYPES)[number], string> = {
+  pack_type_unavailable: 'This pack is not available right now. Move its items to another pack.',
 };
 
 export const QUOTE_LINE_ISSUE_MESSAGES: Record<(typeof QUOTE_LINE_ISSUE_TYPES)[number], string> = {
@@ -321,6 +371,19 @@ export const orderAddressSnapshotSchema = z.object({
   pinCode: z.string(),
 });
 
+/** A pack of a placed order, with its label position on the packing floor. */
+export const orderPackSchema = z.object({
+  packType: dayPackCodeSchema,
+  name: z.string(),
+  days: z.int().min(1),
+  position: z.int().min(1),
+  itemCount: z.int().min(1),
+  subtotalPaise: nonNegativePaiseSchema,
+  /** Set when the order is delivered: the delivery date + days − 1 (decision 102). */
+  lastDay: businessDateSchema.nullable(),
+});
+export type OrderPack = z.infer<typeof orderPackSchema>;
+
 export const orderSummarySchema = z.object({
   id: z.uuid(),
   orderNumber: z.string(),
@@ -335,8 +398,12 @@ export const orderSummarySchema = z.object({
   totalPaise: nonNegativePaiseSchema,
   delivery: z.object({ date: businessDateSchema, startsAt: hhmm, endsAt: hhmm }),
   address: orderAddressSnapshotSchema,
+  /** The order's packs (ADR-0021); empty for orders from before M2-5. */
+  packs: z.array(orderPackSchema),
   items: z.array(
     z.object({
+      /** The line's pack; null for orders from before M2-5. */
+      packType: dayPackCodeSchema.nullable(),
       productId: z.uuid(),
       skuId: z.uuid(),
       productName: z.string(),

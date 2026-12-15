@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@samkrushi/shared';
+import { DEFAULT_DAY_PACK, type PaymentMethod } from '@samkrushi/shared';
 import { useMemo } from 'react';
 import { useCartStore } from '@/store/cart-store';
 import { useSession } from './auth';
@@ -10,6 +10,8 @@ import { useDelivery } from './use-delivery';
  * Everything the cart review and payment screens share: the cart lines, the
  * delivery address (default first) and slot, and the server quote for them.
  * The quote exists only for a signed-in customer with an address and a slot.
+ * Until the cart keeps one list per pack (M2-5 step 5.4), the whole cart is
+ * ordered as the default pack.
  */
 export function useCheckout(paymentMethod: PaymentMethod = 'online') {
   const delivery = useDelivery();
@@ -23,7 +25,12 @@ export function useCheckout(paymentMethod: PaymentMethod = 'online') {
     () =>
       session && address && slotId && lines.length
         ? {
-            lines: lines.map((l) => ({ skuId: l.skuId, quantity: l.quantity })),
+            packs: [
+              {
+                packType: DEFAULT_DAY_PACK,
+                lines: lines.map((l) => ({ skuId: l.skuId, quantity: l.quantity })),
+              },
+            ],
             addressId: address.id,
             slotId,
             paymentMethod,

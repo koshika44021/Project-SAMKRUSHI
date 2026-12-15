@@ -67,7 +67,7 @@ values ('00000000-0000-0000-0000-0000000009a9', tests.uid('cust'), 'home', 'DEV 
 -- Places an online order; p_pay captures it through the verified-event path.
 create function tests.place(p_qty integer, p_key text, p_pay boolean) returns uuid language plpgsql as $$
 declare
-  v_req jsonb := jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000009e1', 'quantity', p_qty)),
+  v_req jsonb := jsonb_build_object('packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000009e1', 'quantity', p_qty)))),
                                     'addressId', '00000000-0000-0000-0000-0000000009a9',
                                     'slotId', '00000000-0000-0000-0000-0000000009b1', 'paymentMethod', 'online');
   v_quote jsonb;

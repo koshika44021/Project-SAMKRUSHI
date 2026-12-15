@@ -94,7 +94,7 @@ async function signIn(phone: string) {
 
 async function placePaidOrder(quantity = 1) {
   const request = {
-    lines: [{ skuId: SKU, quantity }],
+    packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity }] }],
     addressId,
     slotId: SLOT,
     paymentMethod: 'online',

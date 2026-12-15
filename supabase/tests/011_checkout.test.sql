@@ -15,10 +15,11 @@ create function tests.uid(p_label text) returns uuid language sql stable as
 create function tests.ctx(p_key text) returns jsonb language sql stable as $$ select val from ctx where key = p_key $$;
 create function tests.put(p_key text, p_val jsonb) returns void language sql as
   $$ insert into ctx values (p_key, p_val) on conflict (key) do update set val = excluded.val $$;
--- Checkout request for the DEV fixture: lines [(sku, qty)], fixture address + slot.
+-- Checkout request for the DEV fixture: one 3-day pack of lines [(sku, qty)] (ADR-0021), fixture address + slot.
 create function tests.req(p_lines jsonb, p_slot text default 'slot', p_method text default 'online') returns jsonb
 language sql stable as $$
-  select jsonb_build_object('lines', p_lines, 'addressId', tests.ctx('address') #>> '{}',
+  select jsonb_build_object('packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', p_lines)),
+                            'addressId', tests.ctx('address') #>> '{}',
                             'slotId', tests.ctx(p_slot) #>> '{}', 'paymentMethod', p_method)
 $$;
 create function tests.event(p_id text, p_type text, p_order text, p_payment text, p_amount bigint,

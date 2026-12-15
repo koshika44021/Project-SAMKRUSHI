@@ -97,6 +97,9 @@ export const capabilities = {
   /** Delivery slots, service zones and pausing deliveries (ADR-0018 §8). */
   manageDeliverySettings: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin']),
+  /** Settings › Packs and Nutrition targets (ADR-0021): the pack and targets RPCs. */
+  managePackSettings: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin']),
   /** Customers list and detail (ADR-0018 §5): personal data, so no viewer, dispatch or rider. */
   viewCustomers: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin', 'finance_admin', 'support_agent']),

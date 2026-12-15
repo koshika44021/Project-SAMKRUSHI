@@ -236,7 +236,7 @@ describe('fulfilment end to end', () => {
 
   it('places and pays an order for 2 kg', async () => {
     const request = {
-      lines: [{ skuId: SKU, quantity: 2 }],
+      packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity: 2 }] }],
       addressId,
       slotId: SLOT,
       paymentMethod: 'online',

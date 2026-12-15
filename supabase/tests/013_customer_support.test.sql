@@ -64,7 +64,7 @@ create function tests.atp() returns numeric language sql stable security definer
 $$;
 create function tests.place(p_qty integer, p_method text, p_key text) returns uuid language plpgsql as $$
 declare
-  v_req jsonb := jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000008e1', 'quantity', p_qty)),
+  v_req jsonb := jsonb_build_object('packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000008e1', 'quantity', p_qty)))),
                                     'addressId', '00000000-0000-0000-0000-0000000008a9',
                                     'slotId', '00000000-0000-0000-0000-0000000008b1', 'paymentMethod', p_method);
   v_quote jsonb;
@@ -401,9 +401,9 @@ select is((select status::text from public.support_tickets where id = (tests.ctx
 -- Order snapshots of an anonymised customer keep PIN and city only.
 select tests.authenticate_as(tests.uid('cust'));
 select tests.put('o5', to_jsonb((public.customer_create_order(
-  jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000008e1', 'quantity', 1)),
+  jsonb_build_object('packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000008e1', 'quantity', 1)))),
                      'addressId', '00000000-0000-0000-0000-0000000008a9', 'slotId', '00000000-0000-0000-0000-0000000008b1', 'paymentMethod', 'cod'),
-  (public.customer_get_checkout_quote(jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000008e1', 'quantity', 1)),
+  (public.customer_get_checkout_quote(jsonb_build_object('packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000008e1', 'quantity', 1)))),
                      'addressId', '00000000-0000-0000-0000-0000000008a9', 'slotId', '00000000-0000-0000-0000-0000000008b1', 'paymentMethod', 'cod')) ->> 'quoteId')::uuid,
   'p8-order-key-000005')) #>> '{order,id}'));
 select tests.clear_authentication();

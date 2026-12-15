@@ -98,6 +98,16 @@ insert into public.customer_addresses (user_id, recipient_name, contact_phone, l
          '00000000-0000-0000-0000-0000000000d1', true
   from actors where label = 'customer';
 -- M2-3: the customer's profile above already added its Member 1 (household_members).
+-- M2-5 (ADR-0021): one order of the customer with one pack, inserted as the owner.
+insert into public.orders (id, order_number, user_id, payment_status, payment_method, subtotal_paise,
+  delivery_fee_paise, tax_mode, tax_configured, total_paise, zone_id, delivery_slot_id, delivery_date,
+  slot_starts_at, slot_ends_at, shipping_address_snapshot, idempotency_key, request_fingerprint)
+select '00000000-0000-0000-0000-0000000000e1', 'RM-ORD-1', a.user_id, 'pending', 'online', 100, 0, 'inclusive', false, 100,
+       s.zone_id, s.id, s.slot_date, s.starts_at, s.ends_at, '{}'::jsonb, 'rm-order-idempotency-01', repeat('a', 64)
+from actors a cross join public.delivery_slots s
+where a.label = 'customer' and s.zone_id = '00000000-0000-0000-0000-0000000000d1';
+insert into public.order_day_packs (order_id, position, day_pack_code, name_snapshot, days_snapshot, item_count, subtotal_paise)
+  values ('00000000-0000-0000-0000-0000000000e1', 1, 'three_day', '3-day pack', 3, 1, 100);
 
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
@@ -147,6 +157,11 @@ from (values
   ('customer_addresses',          '{customer}'),
   -- Family members (ADR-0019): the owner only; no staff role reads them.
   ('household_members',           '{customer}'),
+  -- Packs (ADR-0021): pack types and daily amounts for dashboard staff (the app gets them from
+  -- get-app-config); an order's packs for its customer and the order roles.
+  ('day_pack_types',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer}'),
+  ('nutrition_targets',           '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer}'),
+  ('order_day_packs',             '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -239,7 +254,12 @@ cross join (values
   -- Nutrient values (ADR-0020): only through the admin RPCs and the dev import.
   ($$update public.product_nutrition set status = 'approved', approved_at = now(), approval_reason = 'Hacked'$$),
   ($$insert into public.ifct_foods (code, name, food_group, energy_kj, protein_g, fat_g, carbohydrate_g, fibre_g, calcium_mg, iron_mg, magnesium_mg, potassium_mg, vitamin_c_mg, folate_ug, beta_carotene_ug, data_version) values ('Z902', 'X', 'X', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'X')$$),
-  ($$update public.product_skus set approx_net_grams = 1$$)
+  ($$update public.product_skus set approx_net_grams = 1$$),
+  -- Packs (ADR-0021): only through the staff RPCs and create-order.
+  ($$update public.day_pack_types set is_visible = false$$),
+  ($$update public.nutrition_targets set vegetables_g = 1$$),
+  ($$update public.order_day_packs set last_day = current_date$$),
+  ($$insert into public.order_day_packs (order_id, position, day_pack_code, name_snapshot, days_snapshot, item_count, subtotal_paise) values ('00000000-0000-0000-0000-0000000000e1', 2, 'five_day', 'X', 5, 1, 0)$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text

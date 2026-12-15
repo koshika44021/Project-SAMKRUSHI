@@ -117,3 +117,8 @@ insert into public.app_settings (key, value, description, is_customer_visible) v
      {"id":"dev-story-1","style":"story","eyebrow":"DEV STORY","title":"Grown by local farmers (DEV sample)","imageKey":"dev/raw/hero-farmer.jpg"}]',
    'DEV placeholder home banners (staff-managed content; founder decision pending).', true)
 on conflict (key) do nothing;
+
+-- M2-5 (ADR-0021 §7): the DEV groups count as vegetables and fruit for the pack meter and "Fill my pack".
+update public.app_settings
+   set value = jsonb_set(jsonb_set(value, '{vegetableCategoryCodes}', '["vegetables"]'), '{fruitCategoryCodes}', '["fruits"]')
+ where key = 'packs.suggestions';

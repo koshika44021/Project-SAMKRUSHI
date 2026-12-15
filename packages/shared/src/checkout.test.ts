@@ -18,8 +18,20 @@ const ID = '00000000-0000-4000-8000-0000000000aa';
 const quote = {
   quoteId: ID,
   expiresAt: '2026-12-02T10:00:00Z',
+  packs: [
+    {
+      packType: 'three_day',
+      name: '3-day pack',
+      days: 3,
+      position: 1,
+      itemCount: 1,
+      subtotalPaise: 4800,
+      issues: [],
+    },
+  ],
   lines: [
     {
+      packType: 'three_day',
       skuId: SKU,
       productId: ID,
       productName: 'Tomato (DEV)',
@@ -65,37 +77,76 @@ const quote = {
 describe('checkout request contracts', () => {
   it('strips client prices: only sku + quantity cross the wire', () => {
     const parsed = checkoutRequestSchema.parse({
-      lines: [{ skuId: SKU, quantity: 2, unitPricePaise: 1, lineTotalPaise: 2 }],
+      packs: [
+        {
+          packType: 'three_day',
+          lines: [{ skuId: SKU, quantity: 2, unitPricePaise: 1, lineTotalPaise: 2 }],
+        },
+      ],
       addressId: ID,
       slotId: ID,
       totalPaise: 1,
     });
-    expect(parsed.lines[0]).toEqual({ skuId: SKU, quantity: 2 });
+    expect(parsed.packs[0]?.lines[0]).toEqual({ skuId: SKU, quantity: 2 });
     expect(parsed).not.toHaveProperty('totalPaise');
     expect(parsed.paymentMethod).toBe('online');
     expect(parsed.substitutionPreference).toBe('no_substitution');
   });
 
-  it('rejects empty carts, duplicate SKUs and fractional packs', () => {
+  it('rejects empty carts, duplicate SKUs in a pack and fractional quantities', () => {
     const base = { addressId: ID, slotId: ID };
-    expect(checkoutRequestSchema.safeParse({ ...base, lines: [] }).success).toBe(false);
+    const pack = (lines: { skuId: string; quantity: number }[]) => [
+      { packType: 'three_day', lines },
+    ];
+    expect(checkoutRequestSchema.safeParse({ ...base, packs: [] }).success).toBe(false);
+    expect(checkoutRequestSchema.safeParse({ ...base, packs: pack([]) }).success).toBe(false);
     expect(
       checkoutRequestSchema.safeParse({
         ...base,
-        lines: [
+        packs: pack([
           { skuId: SKU, quantity: 1 },
           { skuId: SKU, quantity: 2 },
+        ]),
+      }).success,
+    ).toBe(false);
+    expect(
+      checkoutRequestSchema.safeParse({ ...base, packs: pack([{ skuId: SKU2, quantity: 1.5 }]) })
+        .success,
+    ).toBe(false);
+  });
+
+  it('takes up to three packs, each type once; a size may be in several packs (ADR-0021)', () => {
+    const base = { addressId: ID, slotId: ID };
+    const line = [{ skuId: SKU, quantity: 1 }];
+    expect(
+      checkoutRequestSchema.safeParse({
+        ...base,
+        packs: [
+          { packType: 'three_day', lines: line },
+          { packType: 'five_day', lines: line },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(
+      checkoutRequestSchema.safeParse({
+        ...base,
+        packs: [
+          { packType: 'three_day', lines: line },
+          { packType: 'three_day', lines: [{ skuId: SKU2, quantity: 1 }] },
         ],
       }).success,
     ).toBe(false);
     expect(
-      checkoutRequestSchema.safeParse({ ...base, lines: [{ skuId: SKU2, quantity: 1.5 }] }).success,
+      checkoutRequestSchema.safeParse({ ...base, packs: [{ packType: 'two_week', lines: line }] })
+        .success,
     ).toBe(false);
+    // Items without a pack can't be ordered (decision 65).
+    expect(checkoutRequestSchema.safeParse({ ...base, lines: line }).success).toBe(false);
   });
 
   it('requires an idempotency key and a return link for create-order', () => {
     const body = {
-      lines: [{ skuId: SKU, quantity: 1 }],
+      packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity: 1 }] }],
       addressId: ID,
       slotId: ID,
       quoteId: ID,

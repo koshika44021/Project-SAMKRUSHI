@@ -58,7 +58,7 @@ $$;
 -- Places an order for the fixture customer; online orders are paid (verified capture).
 create function tests.place(p_qty integer, p_method text, p_key text) returns uuid language plpgsql as $$
 declare
-  v_req jsonb := jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000007e1', 'quantity', p_qty)),
+  v_req jsonb := jsonb_build_object('packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000007e1', 'quantity', p_qty)))),
                                     'addressId', '00000000-0000-0000-0000-0000000007a9',
                                     'slotId', '00000000-0000-0000-0000-0000000007b1', 'paymentMethod', p_method);
   v_quote jsonb;

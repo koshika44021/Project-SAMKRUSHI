@@ -103,7 +103,7 @@ const address = await call('save-address', {
   },
 });
 const request = {
-  lines: [{ skuId: sku.skuId, quantity: sku.minOrderPacks }],
+  packs: [{ packType: 'three_day', lines: [{ skuId: sku.skuId, quantity: sku.minOrderPacks }] }],
   addressId: address.id,
   slotId: slot.id,
   paymentMethod: 'online',

@@ -3,6 +3,7 @@ import {
   checkoutQuoteSchema,
   type CreateOrderData,
   createOrderDataSchema,
+  type DayPackCode,
   deliveryOtpDataSchema,
   type ORDER_LIST_GROUPS,
   orderListItemSchema,
@@ -28,7 +29,8 @@ import { useCheckoutStore } from '@/store/checkout-store';
  * happened. A browser return, cancel or dismissal is only a reason to ask.
  */
 export interface CheckoutInput {
-  lines: { skuId: string; quantity: number }[];
+  /** The packs to order now (ADR-0021 §4): one order, one slot and one fee for all of them. */
+  packs: { packType: DayPackCode; lines: { skuId: string; quantity: number }[] }[];
   addressId: string;
   slotId: string;
   paymentMethod: PaymentMethod;
@@ -55,7 +57,7 @@ export function useCheckoutQuote(input: CheckoutInput | null) {
         token: await accessToken(),
         signal,
       }),
-    enabled: Boolean(input && input.lines.length > 0),
+    enabled: Boolean(input && input.packs.some((pack) => pack.lines.length > 0)),
     staleTime: 30_000,
   });
 }

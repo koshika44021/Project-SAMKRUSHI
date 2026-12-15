@@ -180,7 +180,7 @@ export interface PlacedOrder {
 export async function placeOrder(quantity = 1): Promise<PlacedOrder> {
   const c = await signedInCustomer();
   const request = {
-    lines: [{ skuId: SKU, quantity }],
+    packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity }] }],
     addressId: c.addressId,
     slotId: SLOT,
     paymentMethod: 'online',

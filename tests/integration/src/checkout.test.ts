@@ -103,7 +103,7 @@ async function waitFor<T>(
 
 const lines = (quantity = 2) => [{ skuId: SKU, quantity }];
 const checkout = (quantity = 2, paymentMethod: 'online' | 'cod' = 'online') => ({
-  lines: lines(quantity),
+  packs: [{ packType: 'three_day', lines: lines(quantity) }],
   addressId,
   slotId: SLOT,
   paymentMethod,
@@ -307,7 +307,7 @@ describe('get-checkout-quote', () => {
   it('prices on the server and ignores client prices', async () => {
     const result = await post('get-checkout-quote', customer.token, {
       ...checkout(2),
-      lines: [{ skuId: SKU, quantity: 2, unitPricePaise: 1 }],
+      packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity: 2, unitPricePaise: 1 }] }],
       totalPaise: 1,
     });
     const q = apiSuccessSchema(checkoutQuoteSchema).parse(result.body).data;
@@ -384,6 +384,43 @@ describe('create-order → hosted checkout → webhook', () => {
     const payload = quoteChangedPayloadSchema.parse(error.payload);
     expect(payload.reason).toBe('changed');
     expect(payload.quote.subtotalPaise).toBe(12000);
+  });
+
+  it('orders two packs as one order with one delivery fee (ADR-0021, decision 78)', async () => {
+    const body = {
+      ...checkout(1),
+      packs: [
+        { packType: 'three_day', lines: lines(1) },
+        { packType: 'five_day', lines: lines(2) },
+      ],
+    };
+    const quoted = await post('get-checkout-quote', customer.token, body);
+    expect(quoted.status, JSON.stringify(quoted.body)).toBe(200);
+    const q = apiSuccessSchema(checkoutQuoteSchema).parse(quoted.body).data;
+    expect(q.packs.map((p) => [p.packType, p.position, p.subtotalPaise])).toEqual([
+      ['three_day', 1, 4000],
+      ['five_day', 2, 8000],
+    ]);
+    expect(q.subtotalPaise).toBe(12000);
+    expect(q.deliveryFeePaise).toBe(5000);
+
+    const result = await post('create-order', customer.token, {
+      ...body,
+      quoteId: q.quoteId,
+      idempotencyKey: randomUUID(),
+      returnUrl: RETURN_URL,
+    });
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    const data = apiSuccessSchema(createOrderDataSchema).parse(result.body).data;
+    if (!createdOrders.includes(data.order.id)) createdOrders.push(data.order.id);
+    expect(data.order.packs.map((p) => p.packType)).toEqual(['three_day', 'five_day']);
+    expect(data.order.items.map((i) => i.packType)).toEqual(['three_day', 'five_day']);
+    expect(data.order.totalPaise).toBe(17000);
+    const { count } = await admin
+      .from('order_day_packs')
+      .select('id', { count: 'exact', head: true })
+      .eq('order_id', data.order.id);
+    expect(count).toBe(2);
   });
 
   it('refuses return links outside the allow-list', async () => {

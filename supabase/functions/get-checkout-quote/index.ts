@@ -6,7 +6,8 @@ import { jsonError, jsonOk, log, preflight, requestIdFrom } from '../_shared/htt
 
 /**
  * POST /functions/v1/get-checkout-quote — signed-in customer (master §4.3 step 6).
- * Body: { lines: [{skuId, quantity}], addressId, slotId, paymentMethod }.
+ * Body: { packs: [{ packType, lines: [{skuId, quantity}] }], addressId, slotId, paymentMethod }
+ * (ADR-0021 §4: one order, one slot and one fee for the packs).
  * Server-calculated lines, fees, tax, total, COD eligibility and issues.
  * Non-binding: reserves nothing. Client prices are stripped by the schema.
  */

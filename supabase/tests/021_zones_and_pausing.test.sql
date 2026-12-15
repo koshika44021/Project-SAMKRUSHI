@@ -26,7 +26,7 @@ create function tests.svc(p_pin text) returns jsonb language sql stable security
 $$;
 create function tests.request() returns jsonb language sql stable as $$
   select jsonb_build_object(
-    'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000028e1', 'quantity', 1)),
+    'packs', jsonb_build_array(jsonb_build_object('packType', 'three_day', 'lines', jsonb_build_array(jsonb_build_object('skuId', '00000000-0000-0000-0000-0000000028e1', 'quantity', 1)))),
     'addressId', '00000000-0000-0000-0000-0000000028a9',
     'slotId', '00000000-0000-0000-0000-0000000028b1',
     'paymentMethod', 'online')

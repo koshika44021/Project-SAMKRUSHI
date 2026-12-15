@@ -408,6 +408,49 @@ export type Database = {
           },
         ];
       };
+      day_pack_types: {
+        Row: {
+          code: Database['public']['Enums']['day_pack_code'];
+          created_at: string;
+          days: number;
+          display_order: number;
+          is_default: boolean;
+          is_visible: boolean;
+          name: string;
+          suggestions_enabled: boolean;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: Database['public']['Enums']['day_pack_code'];
+          created_at?: string;
+          days: number;
+          display_order: number;
+          is_default?: boolean;
+          is_visible?: boolean;
+          name: string;
+          suggestions_enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Update: {
+          code?: Database['public']['Enums']['day_pack_code'];
+          created_at?: string;
+          days?: number;
+          display_order?: number;
+          is_default?: boolean;
+          is_visible?: boolean;
+          name?: string;
+          suggestions_enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
       delivery_assignments: {
         Row: {
           assigned_at: string;
@@ -1134,6 +1177,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      nutrition_targets: {
+        Row: {
+          age_group: Database['public']['Enums']['age_group'];
+          created_at: string;
+          fruit_g: number;
+          milk_ml: number;
+          updated_at: string;
+          updated_by: string | null;
+          vegetables_g: number;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          age_group: Database['public']['Enums']['age_group'];
+          created_at?: string;
+          fruit_g: number;
+          milk_ml: number;
+          updated_at?: string;
+          updated_by?: string | null;
+          vegetables_g: number;
+          version?: number;
+        };
+        Update: {
+          age_group?: Database['public']['Enums']['age_group'];
+          created_at?: string;
+          fruit_g?: number;
+          milk_ml?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+          vegetables_g?: number;
+          version?: number;
+        };
+        Relationships: [];
+      };
       operating_expenses: {
         Row: {
           amount_paise: number;
@@ -1280,6 +1357,67 @@ export type Database = {
           },
         ];
       };
+      order_day_packs: {
+        Row: {
+          created_at: string;
+          day_pack_code: Database['public']['Enums']['day_pack_code'];
+          days_snapshot: number;
+          id: string;
+          item_count: number;
+          last_day: string | null;
+          name_snapshot: string;
+          order_id: string;
+          position: number;
+          reminder_enqueued_at: string | null;
+          subtotal_paise: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day_pack_code: Database['public']['Enums']['day_pack_code'];
+          days_snapshot: number;
+          id?: string;
+          item_count: number;
+          last_day?: string | null;
+          name_snapshot: string;
+          order_id: string;
+          position: number;
+          reminder_enqueued_at?: string | null;
+          subtotal_paise: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          day_pack_code?: Database['public']['Enums']['day_pack_code'];
+          days_snapshot?: number;
+          id?: string;
+          item_count?: number;
+          last_day?: string | null;
+          name_snapshot?: string;
+          order_id?: string;
+          position?: number;
+          reminder_enqueued_at?: string | null;
+          subtotal_paise?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_day_packs_day_pack_code_fkey';
+            columns: ['day_pack_code'];
+            isOneToOne: false;
+            referencedRelation: 'day_pack_types';
+            referencedColumns: ['code'];
+          },
+          {
+            foreignKeyName: 'order_day_packs_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       order_items: {
         Row: {
           base_quantity: number;
@@ -1288,6 +1426,7 @@ export type Database = {
           id: string;
           line_number: number;
           line_total_paise: number;
+          order_day_pack_id: string | null;
           order_id: string;
           pack_quantity_snapshot: number;
           product_id: string;
@@ -1308,6 +1447,7 @@ export type Database = {
           id?: string;
           line_number: number;
           line_total_paise: number;
+          order_day_pack_id?: string | null;
           order_id: string;
           pack_quantity_snapshot: number;
           product_id: string;
@@ -1327,6 +1467,7 @@ export type Database = {
           id?: string;
           line_number?: number;
           line_total_paise?: number;
+          order_day_pack_id?: string | null;
           order_id?: string;
           pack_quantity_snapshot?: number;
           product_id?: string;
@@ -1340,6 +1481,13 @@ export type Database = {
           unit_price_paise?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'order_items_order_day_pack_id_fkey';
+            columns: ['order_day_pack_id'];
+            isOneToOne: false;
+            referencedRelation: 'order_day_packs';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'order_items_order_id_fkey';
             columns: ['order_id'];
@@ -3448,6 +3596,7 @@ export type Database = {
       admin_get_customer: { Args: { p_customer_id: string }; Returns: Json };
       admin_get_farmer: { Args: { p_supplier_id: string }; Returns: Json };
       admin_get_goods_receipt: { Args: { p_receipt_id: string }; Returns: Json };
+      admin_get_pack_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_get_purchase_order: { Args: { p_po_id: string }; Returns: Json };
       admin_get_support_ticket: { Args: { p_ticket_id: string }; Returns: Json };
       admin_inventory_summary: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -3773,6 +3922,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_update_day_pack_type: {
+        Args: {
+          p_code: string;
+          p_expected_version: number;
+          p_is_default: boolean;
+          p_is_visible: boolean;
+          p_reason: string;
+          p_request_id?: string;
+          p_suggestions_enabled: boolean;
+        };
+        Returns: Json;
+      };
       admin_update_farmer: {
         Args: {
           p_address_line: string;
@@ -3792,6 +3953,28 @@ export type Database = {
           p_state: string;
           p_supplier_id: string;
           p_village_locality: string;
+        };
+        Returns: Json;
+      };
+      admin_update_nutrition_target: {
+        Args: {
+          p_age_group: string;
+          p_expected_version: number;
+          p_fruit_g: number;
+          p_milk_ml: number;
+          p_reason: string;
+          p_request_id?: string;
+          p_vegetables_g: number;
+        };
+        Returns: Json;
+      };
+      admin_update_pack_setting: {
+        Args: {
+          p_expected_version: number;
+          p_key: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_value: Json;
         };
         Returns: Json;
       };
@@ -4159,6 +4342,7 @@ export type Database = {
         | 'viewer';
       batch_status: 'active' | 'on_hold' | 'recalled' | 'depleted';
       cancellation_request_status: 'requested' | 'approved' | 'rejected' | 'withdrawn';
+      day_pack_code: 'three_day' | 'five_day' | 'one_week';
       delivery_assignment_status:
         'assigned' | 'out_for_delivery' | 'delivered' | 'failed' | 'reassigned' | 'cancelled';
       delivery_otp_status: 'active' | 'used' | 'expired' | 'locked' | 'revoked';
@@ -4363,6 +4547,7 @@ export const Constants = {
       ],
       batch_status: ['active', 'on_hold', 'recalled', 'depleted'],
       cancellation_request_status: ['requested', 'approved', 'rejected', 'withdrawn'],
+      day_pack_code: ['three_day', 'five_day', 'one_week'],
       delivery_assignment_status: [
         'assigned',
         'out_for_delivery',
