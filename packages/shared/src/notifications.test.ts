@@ -12,7 +12,7 @@ const payload = { orderId: '3f0b8f5e-4c1d-4a7b-9a51-0d5d1b7c9e21', orderNumber: 
 
 describe('push copy (decision 50)', () => {
   it('names the order and carries only what the app needs to open it', () => {
-    for (const event of NOTIFICATION_EVENTS) {
+    for (const event of NOTIFICATION_EVENTS.filter((e) => e !== 'pack_ending')) {
       const message = pushMessage(event, payload);
       expect(message.body).toContain('SAM-ORD-000123');
       // Nothing numeric beyond the order number: no amounts, codes or phones.
@@ -22,6 +22,23 @@ describe('push copy (decision 50)', () => {
       expect(message.data).toEqual({ type: event, orderId: payload.orderId });
       expect(message.channelId).toBe('orders');
     }
+  });
+
+  it('the pack reminder uses the Settings › Packs text, filled in when it was queued (ADR-0021)', () => {
+    const queued = pushMessage('pack_ending', {
+      ...payload,
+      title: 'Your 3-day pack ends today',
+      body: 'Running low on fresh produce? Order your next pack for tomorrow morning.',
+    });
+    expect(queued.title).toBe('Your 3-day pack ends today');
+    expect(queued.body).toBe(
+      'Running low on fresh produce? Order your next pack for tomorrow morning.',
+    );
+    expect(queued.data).toEqual({ type: 'pack_ending', orderId: payload.orderId });
+    // Without queued text it falls back to the design's copy, never to an order event's.
+    expect(pushMessage('pack_ending', payload).title).toBe('Your pack ends today');
+    // Other events ignore a stray text.
+    expect(pushMessage('delivered', { ...payload, title: 'x', body: 'y' }).title).toBe('Delivered');
   });
 });
 
@@ -41,6 +58,13 @@ describe('SMS templates (decision 51)', () => {
       NOTIFICATION_EVENTS.map((e) => [e, { push: true, sms: false }]),
     );
     expect(parseCheckoutSetting('notification.policy', JSON.stringify(policy)).ok).toBe(true);
+    // The pack reminder is push only (decision 68).
+    expect(
+      parseCheckoutSetting(
+        'notification.policy',
+        JSON.stringify({ ...policy, pack_ending: { push: true, sms: true } }),
+      ).ok,
+    ).toBe(false);
     expect(
       parseCheckoutSetting(
         'notification.policy',

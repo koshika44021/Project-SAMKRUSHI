@@ -13,6 +13,8 @@ export const NOTIFICATION_EVENTS = [
   'order_cancelled',
   'refund_processed',
   'payment_failed',
+  // M2-5 (ADR-0021 §8): the last day of a delivered pack, push only (decision 68).
+  'pack_ending',
 ] as const;
 export const notificationEventSchema = z.enum(NOTIFICATION_EVENTS);
 export type NotificationEvent = z.infer<typeof notificationEventSchema>;
@@ -29,6 +31,7 @@ export const NOTIFICATION_EVENT_LABELS: Record<NotificationEvent, string> = {
   order_cancelled: 'Order cancelled',
   refund_processed: 'Refund processed',
   payment_failed: 'Payment failed',
+  pack_ending: 'Pack ends today',
 };
 
 /** Android notification channel for order updates. */
@@ -37,6 +40,9 @@ export const ORDER_NOTIFICATION_CHANNEL = 'orders';
 export const notificationPayloadSchema = z.object({
   orderId: z.uuid(),
   orderNumber: z.string().min(1).max(40),
+  /** pack_ending only: the Settings › Packs text, with the pack name filled in when it was queued. */
+  title: z.string().min(1).max(120).optional(),
+  body: z.string().min(1).max(240).optional(),
 });
 export type NotificationPayload = z.infer<typeof notificationPayloadSchema>;
 
@@ -63,6 +69,11 @@ const PUSH_COPY: Record<NotificationEvent, { title: string; body: (n: string) =>
     title: "Payment didn't go through",
     body: (n) => `Order ${n} is held for a short time. Tap to try again.`,
   },
+  // Used only if a queued reminder has no text (design m2-app 14).
+  pack_ending: {
+    title: 'Your pack ends today',
+    body: () => 'Running low on fresh produce? Order your next pack for tomorrow morning.',
+  },
 };
 
 /** Data the app receives with a push: enough to open the order, nothing more. */
@@ -83,9 +94,11 @@ export interface PushMessage {
 
 export function pushMessage(event: NotificationEvent, payload: NotificationPayload): PushMessage {
   const copy = PUSH_COPY[event];
+  // The pack reminder's text is set in Settings › Packs and filled when it is queued.
+  const own: Pick<NotificationPayload, 'title' | 'body'> = event === 'pack_ending' ? payload : {};
   return {
-    title: copy.title,
-    body: copy.body(payload.orderNumber),
+    title: own.title ?? copy.title,
+    body: own.body ?? copy.body(payload.orderNumber),
     data: { type: event, orderId: payload.orderId },
     channelId: ORDER_NOTIFICATION_CHANNEL,
     sound: 'default',
@@ -124,7 +137,11 @@ export const notificationPolicySchema = z
       ]),
     ) as Record<NotificationEvent, z.ZodObject<{ push: z.ZodBoolean; sms: z.ZodBoolean }>>,
   )
-  .strict();
+  .strict()
+  .refine((policy) => !policy.pack_ending.sms, {
+    message: 'The pack reminder is a push notification only (decision 68)',
+    path: ['pack_ending', 'sms'],
+  });
 
 // ------------------------------------------------------------ push tokens
 export const EXPO_PUSH_TOKEN = /^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]{8,200}\]$/;

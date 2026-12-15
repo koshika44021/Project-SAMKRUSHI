@@ -4368,7 +4368,8 @@ export type Database = {
         | 'delivery_failed'
         | 'order_cancelled'
         | 'refund_processed'
-        | 'payment_failed';
+        | 'payment_failed'
+        | 'pack_ending';
       notification_status: 'pending' | 'processing' | 'sent' | 'failed' | 'skipped';
       nutrition_source: 'ifct_2017' | 'supplier_label';
       nutrition_status: 'draft' | 'approved';
@@ -4581,6 +4582,7 @@ export const Constants = {
         'order_cancelled',
         'refund_processed',
         'payment_failed',
+        'pack_ending',
       ],
       notification_status: ['pending', 'processing', 'sent', 'failed', 'skipped'],
       nutrition_source: ['ifct_2017', 'supplier_label'],

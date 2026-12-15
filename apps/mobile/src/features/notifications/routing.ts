@@ -2,7 +2,8 @@ import { LEGAL_PAGES, pushDataSchema } from '@samkrushi/shared';
 
 /**
  * Where a tapped order notification goes (ANDROID §6.3, decision 52): the
- * order it is about, once the session is restored. Anything that is not a
+ * order it is about, once the session is restored. The pack reminder opens
+ * Home, to start the next pack (ADR-0021 §8). Anything that is not a
  * well-formed order notification, or a tap while signed out, only opens the
  * app.
  */
@@ -12,7 +13,8 @@ export function notificationTarget(
 ): { pathname: '/order/[id]'; params: { id: string } } | null {
   if (!signedIn) return null;
   const parsed = pushDataSchema.safeParse(data);
-  return parsed.success ? { pathname: '/order/[id]', params: { id: parsed.data.orderId } } : null;
+  if (!parsed.success || parsed.data.type === 'pack_ending') return null;
+  return { pathname: '/order/[id]', params: { id: parsed.data.orderId } };
 }
 
 /** Public web page that shows a policy (decision 55), or null without a web address. */

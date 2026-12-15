@@ -14,6 +14,10 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ type: 'delivered', orderId: ORDER }, false)).toBeNull();
   });
 
+  it('opens Home for the pack reminder, to start the next pack (ADR-0021)', () => {
+    expect(notificationTarget({ type: 'pack_ending', orderId: ORDER }, true)).toBeNull();
+  });
+
   it('ignores unknown events and malformed data', () => {
     expect(notificationTarget({ type: 'promo', orderId: ORDER }, true)).toBeNull();
     expect(notificationTarget({ type: 'delivered', orderId: '../account' }, true)).toBeNull();

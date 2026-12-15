@@ -13,9 +13,11 @@ Design: [ADR-0017](../adr/0017-notifications-reports-production-readiness.md) §
 | Order cancelled                             | yes  | —   |
 | Refund processed                            | yes  | yes |
 | Payment failed (while the order is on hold) | yes  | —   |
+| Pack ends today (release m2, ADR-0021 §8)   | yes  | —   |
 
-- The channel per event is the setting `notification.policy` (Settings › Fees & limits, super_admin). SMS text is `notification.sms_templates`: DEV placeholders until the templates are registered with DLT (decision 51).
-- Content: the order number only. Never the delivery code, amounts, addresses or names. A push carries `{ type, orderId }` so a tap opens the order.
+- The channel per event is the setting `notification.policy` (Settings › Fees & limits, super_admin). SMS text is `notification.sms_templates`: DEV placeholders until the templates are registered with DLT (decision 51). The pack reminder is push only (decision 68): the policy refuses an SMS for it.
+- Content: the order number only. Never the delivery code, amounts, addresses or names. A push carries `{ type, orderId }` so a tap opens the order; the pack reminder opens Home instead.
+- **Pack reminder:** when an order is delivered, each of its packs gets a last day (the delivery date + its days − 1, decision 102). The SQL job `samkrushi-pack-reminders` (every 15 minutes, logged in `scheduled_job_runs` as `pack-reminders`) queues one push per delivered pack whose last day is today, once the send time in `packs.reminder` has passed (8:30 AM, decision 83). Its text is the `title` (with `{pack}` replaced by the pack name) and `body` of that setting (design m2-app 14). With the policy's push switched off, due packs are marked as handled and nothing is sent.
 - A notification never changes an order, payment or refund. If sending fails, the order is unaffected.
 
 ## How it works
