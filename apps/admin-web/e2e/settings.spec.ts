@@ -88,6 +88,8 @@ test.describe('operations: delivery slots', () => {
       await expect(sections.getByRole('link')).toHaveText([
         'Service zones & PINs',
         'Delivery slots',
+        /^Packs\s*New$/,
+        /^Nutrition targets\s*New$/,
         'Pause deliveries',
       ]);
 

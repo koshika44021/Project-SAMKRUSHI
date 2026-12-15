@@ -21,6 +21,7 @@ test.describe.configure({ mode: 'serial' });
 
 let order: PlacedOrder;
 let ticketNumber = '';
+let ticketId = '';
 
 test.describe('operations: cancellation requests', () => {
   test.use({ storageState: storageStateFor('ops') });
@@ -70,6 +71,7 @@ test.describe('support inbox', () => {
       body: `E2E one bunch of coriander was missing ${runId}`,
     });
     ticketNumber = ticket.ticketNumber as string;
+    ticketId = ticket.ticketId as string;
 
     await page.goto(`/support?status=active&q=${ticketNumber}`);
     await page.getByTestId('support-tickets').getByRole('link').first().click();
@@ -99,7 +101,10 @@ test.describe('support inbox', () => {
     await expect(page.getByTestId('support-status')).toHaveValue('resolved');
     // The order page links the ticket for support staff.
     await page.goto(`/orders/${order.orderId}`);
-    await expect(page.getByRole('link', { name: ticketNumber })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Support chat' })).toHaveAttribute(
+      'href',
+      `/support?ticket=${ticketId}`,
+    );
   });
 
   test('cannot open COD cash', async ({ page }) => {

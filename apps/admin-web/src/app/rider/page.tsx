@@ -2,6 +2,7 @@ import { formatInr, type RiderDelivery } from '@samkrushi/shared';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/icons';
+import { PackChip } from '@/components/ui/marks';
 import { cx, ProgressBar } from '@/components/ui/primitives';
 import { getStaffSession } from '@/lib/auth/session';
 import { signOut } from '../(auth)/login/actions';
@@ -17,6 +18,8 @@ export default async function RiderHome() {
   const done = list.filter((d) => d.status === 'delivered').length;
   const cod = list.filter((d) => d.codDuePaise > 0 && d.status !== 'delivered');
   const codTotal = cod.reduce((sum, d) => sum + d.codDuePaise, 0);
+  // Orders from before packs count as one pack (design m2-admin 10).
+  const packs = list.reduce((sum, d) => sum + Math.max(d.packs.length, 1), 0);
   // The stop on the road, else the next one to start.
   const current =
     list.find((d) => d.status === 'out_for_delivery') ?? list.find((d) => d.status === 'assigned');
@@ -45,11 +48,10 @@ export default async function RiderHome() {
           <span>
             {done} of {list.length} delivered
           </span>
-          {cod.length ? (
-            <span>
-              {cod.length} COD · {formatInr(codTotal)}
-            </span>
-          ) : null}
+          <span data-testid="rider-pack-count">
+            {packs} {packs === 1 ? 'pack' : 'packs'}
+            {cod.length ? ` · ${cod.length} COD · ${formatInr(codTotal)}` : ''}
+          </span>
         </div>
         <div className="mt-1.5">
           <ProgressBar
@@ -113,6 +115,17 @@ export default async function RiderHome() {
                     <span className="block truncate text-xs text-ink-3">
                       {d.address.line1}, {d.address.locality}
                     </span>
+                    {d.packs.length ? (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {d.packs.map((p) => (
+                          <PackChip
+                            key={p.packType}
+                            name={p.name.replace(/ pack$/, '')}
+                            count={p.itemCount}
+                          />
+                        ))}
+                      </span>
+                    ) : null}
                     {d.codDuePaise > 0 && !finished(d) ? (
                       <span className="mt-1 inline-flex h-5 items-center rounded-full border border-line-2 bg-white px-2 text-[10.5px] font-semibold">
                         Collect {formatInr(d.codDuePaise)} cash

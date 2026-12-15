@@ -1,5 +1,10 @@
 import 'server-only';
-import { decimalQuantitySchema, paginationMetaSchema, toDecimalString } from '@samkrushi/shared';
+import {
+  dayPackCodeSchema,
+  decimalQuantitySchema,
+  paginationMetaSchema,
+  toDecimalString,
+} from '@samkrushi/shared';
 import { z } from 'zod';
 
 /**
@@ -486,3 +491,90 @@ export const attentionSchema = z.object({
 });
 export type Attention = z.infer<typeof attentionSchema>;
 export type AttentionItem = Attention['items'][number];
+
+// ------------------------------------------------ packing floor (ADR-0021 §6)
+const packOfOrder = z.object({
+  packType: dayPackCodeSchema,
+  name: z.string(),
+  position: z.int().min(1),
+  itemCount: z.int().min(1),
+});
+
+/** `admin_picking_queue`: orders to pick and pack for a date, with their packs. */
+export const pickingQueueSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    orderNumber: z.string(),
+    status: z.enum(['confirmed', 'processing']),
+    version: z.int(),
+    slot: z.string(),
+    zone: z.string(),
+    paymentMethod: z.string(),
+    paymentStatus: z.string(),
+    /** Null for the read-only viewer. */
+    customerName: z.string().nullable(),
+    locality: z.string().nullable(),
+    packs: z.array(packOfOrder),
+    lines: z.array(
+      z.object({
+        orderItemId: z.uuid(),
+        productId: z.uuid(),
+        productName: z.string(),
+        skuCode: z.string(),
+        skuLabel: z.string(),
+        quantity: z.int().min(1),
+        unitPricePaise: z.int().min(0),
+        packType: dayPackCodeSchema.nullable(),
+        imageKey: z.string().nullable(),
+        batches: z.array(z.string()),
+        awaitingReceipt: z.boolean(),
+      }),
+    ),
+  }),
+);
+export type PickingQueueOrder = z.infer<typeof pickingQueueSchema>[number];
+
+/** `admin_packing_progress`: per slot, packs to pack, packed and short, and the pick list. */
+export const packingProgressSchema = z.array(
+  z.object({
+    slot: z.string(),
+    orders: z.int(),
+    toPackOrders: z.int(),
+    startedAt: z.string().nullable(),
+    packs: z.int(),
+    packedPacks: z.int(),
+    shortPacks: z.int(),
+    products: z.array(
+      z.object({
+        productId: z.uuid(),
+        productName: z.string(),
+        imageKey: z.string().nullable(),
+        baseUnit: z.string(),
+        packs: z.int(),
+        neededBase: qty,
+        packedBase: qty,
+        sizes: z.array(z.object({ packQuantity: qty, quantity: z.int() })),
+        batches: z.array(z.string()),
+      }),
+    ),
+  }),
+);
+export type PackingSlot = z.infer<typeof packingProgressSchema>[number];
+
+/** `admin_pack_labels`: one label per pack (orders from before packs get one). */
+export const packLabelsSchema = z.array(
+  z.object({
+    orderId: z.uuid(),
+    orderNumber: z.string(),
+    customerName: z.string().nullable(),
+    locality: z.string().nullable(),
+    deliveryDate: z.string(),
+    slot: z.string(),
+    packType: dayPackCodeSchema.nullable(),
+    packName: z.string().nullable(),
+    position: z.int(),
+    packCount: z.int(),
+    itemCount: z.int(),
+  }),
+);
+export type PackLabel = z.infer<typeof packLabelsSchema>[number];

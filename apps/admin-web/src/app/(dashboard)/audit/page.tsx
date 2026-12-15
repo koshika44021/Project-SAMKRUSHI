@@ -34,6 +34,8 @@ const ENTITY_TYPES = [
   'user_roles',
   'app_settings',
   'policy_versions',
+  'day_pack_types',
+  'nutrition_targets',
 ] as const;
 
 type Search = {

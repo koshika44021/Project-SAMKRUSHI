@@ -1,6 +1,6 @@
 'use client';
 
-import { DELIVERY_FAILURE_REASONS } from '@samkrushi/shared';
+import { DELIVERY_FAILURE_REASONS, formatInr } from '@samkrushi/shared';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { ConfirmDialog, SubmitButton } from '@/components/ui/client';
@@ -52,25 +52,37 @@ export function StartPickingButton({ orderId, version }: { orderId: string; vers
   );
 }
 
+/**
+ * Packs the order with the quantities ticked in the packing panel (design
+ * m2-admin 08). The dialog confirms the packs and any shortfall first.
+ */
 export function PackOrderButton({
   orderId,
   orderNumber,
   version,
   lines,
+  packCount,
+  shortfallPaise,
   onDone,
 }: {
   orderId: string;
   orderNumber: string;
   version: number;
-  lines: { orderItemId: string; productName: string; skuLabel: string; quantity: number }[];
-  onDone?: (message: string) => void;
+  lines: {
+    orderItemId: string;
+    productName: string;
+    skuLabel: string;
+    quantity: number;
+    packedQuantity: number;
+  }[];
+  packCount: number;
+  shortfallPaise: number;
+  onDone?: ((message: string) => void) | undefined;
 }) {
   const { pending, error, run } = useRunner();
-  const [packed, setPacked] = useState<Record<string, string>>(
-    Object.fromEntries(lines.map((l) => [l.orderItemId, String(l.quantity)])),
-  );
+  const short = lines.filter((l) => l.packedQuantity < l.quantity);
   return (
-    <ConfirmDialog triggerLabel="Pack" triggerVariant="primary" title={`Pack ${orderNumber}`}>
+    <ConfirmDialog triggerLabel="Pack order" triggerVariant="primary" title={`Pack ${orderNumber}`}>
       {(close) => (
         <form
           className="space-y-3"
@@ -83,7 +95,7 @@ export function PackOrderButton({
                   expectedVersion: version,
                   lines: lines.map((l) => ({
                     orderItemId: l.orderItemId,
-                    packedQuantity: Number(packed[l.orderItemId] ?? 0),
+                    packedQuantity: l.packedQuantity,
                   })),
                 }),
               (message) => {
@@ -94,25 +106,24 @@ export function PackOrderButton({
           }}
         >
           <p className="text-sm text-ink-2">
-            Packing takes the stock out of inventory. Items you can&apos;t pack are removed from the
-            order (no substitution) and refunded automatically for paid orders.
+            {packCount} {packCount === 1 ? 'pack' : 'packs'}, each with its label. Packing takes the
+            stock out of inventory.
           </p>
+          {short.length ? (
+            <Alert tone="warning" title={`${short.length} short · ${formatInr(shortfallPaise)}`}>
+              <ul className="space-y-0.5">
+                {short.map((l) => (
+                  <li key={l.orderItemId}>
+                    {l.productName} · {l.skuLabel}: {l.packedQuantity} of {l.quantity}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1">
+                Removed from the order (no substitution) and refunded automatically for paid orders.
+              </p>
+            </Alert>
+          ) : null}
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          {lines.map((l) => (
-            <Field
-              key={l.orderItemId}
-              label={`${l.productName} · ${l.skuLabel} (ordered ${l.quantity})`}
-              htmlFor={`pack-${l.orderItemId}`}
-            >
-              <input
-                id={`pack-${l.orderItemId}`}
-                className={inputClass}
-                inputMode="numeric"
-                value={packed[l.orderItemId] ?? ''}
-                onChange={(event) => setPacked({ ...packed, [l.orderItemId]: event.target.value })}
-              />
-            </Field>
-          ))}
           <div className="flex justify-end gap-2">
             <button type="button" className={buttonClass('secondary')} onClick={close}>
               Back

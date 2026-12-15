@@ -31,6 +31,8 @@ export function ShellFrame({
           'w-[248px] shrink-0 flex-col border-r border-line bg-white',
           open ? 'fixed inset-y-0 left-0 z-40 flex shadow-xl' : 'hidden',
           'lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-screen lg:shadow-none',
+          // Printing (pick list, pack labels) shows the page content only.
+          'print:hidden',
         )}
       >
         {sidebar}
@@ -44,7 +46,7 @@ export function ShellFrame({
         />
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-[68px] shrink-0 items-center gap-3.5 border-b border-line bg-white px-4 lg:px-7">
+        <header className="sticky top-0 z-20 flex h-[68px] shrink-0 items-center gap-3.5 border-b border-line bg-white px-4 lg:px-7 print:hidden">
           <button
             type="button"
             aria-label="Open menu"
@@ -57,7 +59,7 @@ export function ShellFrame({
           </button>
           {header}
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-7">{children}</main>
+        <main className="flex-1 px-4 py-6 lg:px-7 print:p-0">{children}</main>
       </div>
     </div>
   );

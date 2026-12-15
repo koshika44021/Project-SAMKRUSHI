@@ -93,7 +93,7 @@ export function Drawer({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-0 ml-auto h-full max-h-none w-full max-w-[480px] p-0 shadow-[-20px_0_50px_rgba(0,0,0,0.15)] backdrop:bg-black/40"
+      className="m-0 ml-auto h-full max-h-none w-full max-w-[480px] p-0 text-left font-normal shadow-[-20px_0_50px_rgba(0,0,0,0.15)] backdrop:bg-black/40"
     >
       {open ? (
         <div className="flex h-full flex-col">

@@ -9,12 +9,17 @@ import {
   emptyPackCart,
   meterAvailable,
   migrateCart,
+  nutritionTargetUpdateSchema,
   type PackCart,
   type PackConfig,
   packCoverage,
   packLines,
+  packReminderText,
+  packReminderUpdateSchema,
   type PackSuggestionsSetting,
+  packSuggestionsUpdateSchema,
   packTarget,
+  packTypeUpdateSchema,
   parseStoredPackCart,
   productPackGroup,
   readPackConfig,
@@ -296,5 +301,74 @@ describe('the cart with packs (ADR-0021 §3)', () => {
     // An unticked pack doesn't count towards the order's total.
     const unticked = revalidatePackCart(setPackTicked(cart, 'one_week', false), current);
     expect(unticked.map((p) => p.lines[0]?.issues.length)).toEqual([0, 0]);
+  });
+});
+
+describe('staff pack settings (Settings › Packs and Nutrition targets)', () => {
+  const reason = 'DEV founder asked';
+
+  it('keeps the default pack shown in the app', () => {
+    const base = { code: 'five_day', expectedVersion: '2', suggestionsEnabled: true, reason };
+    expect(
+      packTypeUpdateSchema.safeParse({ ...base, isDefault: true, isVisible: true }).success,
+    ).toBe(true);
+    const hidden = packTypeUpdateSchema.safeParse({ ...base, isDefault: true, isVisible: false });
+    expect(hidden.success).toBe(false);
+    expect(hidden.error?.issues[0]?.path).toEqual(['isVisible']);
+    expect(
+      packTypeUpdateSchema.safeParse({
+        ...base,
+        code: 'two_week',
+        isDefault: false,
+        isVisible: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('checks the daily amounts', () => {
+    const base = { ageGroup: 'teen', expectedVersion: 1, fruitG: '100', milkMl: '500', reason };
+    expect(nutritionTargetUpdateSchema.parse({ ...base, vegetablesG: '400' }).vegetablesG).toBe(
+      400,
+    );
+    expect(nutritionTargetUpdateSchema.safeParse({ ...base, vegetablesG: '5001' }).success).toBe(
+      false,
+    );
+    expect(nutritionTargetUpdateSchema.safeParse({ ...base, vegetablesG: '2.5' }).success).toBe(
+      false,
+    );
+    expect(
+      nutritionTargetUpdateSchema.safeParse({ ...base, vegetablesG: '400', reason: '' }).success,
+    ).toBe(false);
+  });
+
+  it('counts a category as vegetables or as fruit, not both', () => {
+    const base = { meterEnabled: true, fillEnabled: true, expectedVersion: 3, reason };
+    expect(
+      packSuggestionsUpdateSchema.safeParse({
+        ...base,
+        vegetableCategoryCodes: ['vegetables'],
+        fruitCategoryCodes: ['fruits'],
+      }).success,
+    ).toBe(true);
+    expect(
+      packSuggestionsUpdateSchema.safeParse({
+        ...base,
+        vegetableCategoryCodes: ['vegetables', 'mixed'],
+        fruitCategoryCodes: ['mixed'],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('checks the reminder and fills in the pack name', () => {
+    const base = {
+      title: 'Your {pack} ends today',
+      body: 'Running low on fresh produce?',
+      expectedVersion: 1,
+      reason,
+    };
+    expect(packReminderUpdateSchema.safeParse({ ...base, sendAt: '08:30' }).success).toBe(true);
+    expect(packReminderUpdateSchema.safeParse({ ...base, sendAt: '8:30' }).success).toBe(false);
+    expect(packReminderUpdateSchema.safeParse({ ...base, sendAt: '24:00' }).success).toBe(false);
+    expect(packReminderText(base.title, '3-day pack')).toBe('Your 3-day pack ends today');
   });
 });

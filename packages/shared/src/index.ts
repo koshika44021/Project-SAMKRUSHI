@@ -5,6 +5,8 @@ export * from './catalog.ts';
 export * from './checkout.ts';
 export * from './csv.ts';
 export * from './customer.ts';
+// The pack codes reach the index through checkout.ts.
+export { type OrderPackChip, orderPackChipSchema } from './day-pack-code.ts';
 export * from './error-reporting.ts';
 export * from './family.ts';
 export * from './farmer.ts';

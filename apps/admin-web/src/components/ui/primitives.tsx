@@ -290,7 +290,8 @@ export function Card({
     >
       {hasHeader ? (
         <header className="flex flex-wrap items-start justify-between gap-3 px-[18px] pt-4">
-          <div className="min-w-0">
+          {/* Grows from zero, so a long description doesn't push the actions to a new line. */}
+          <div className="min-w-[min(100%,14rem)] flex-1 basis-0">
             {title ? <h2 className="text-[15px] font-semibold text-ink">{title}</h2> : null}
             {description ? <div className="mt-0.5 text-xs text-ink-2">{description}</div> : null}
           </div>

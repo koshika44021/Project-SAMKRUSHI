@@ -17,6 +17,7 @@ import {
   DEFAULT_DAY_PACK,
 } from './checkout.ts';
 import { type AgeGroup, ageGroupSchema } from './family.ts';
+import { reasonSchema } from './farmer.ts';
 
 /**
  * Packs in the app (ADR-0021 §3, §7): the pack types and daily amounts that
@@ -60,6 +61,90 @@ export const packSuggestionsSettingSchema = z.object({
   fruitCategoryCodes: z.array(z.string()).max(50),
 });
 export type PackSuggestionsSetting = z.infer<typeof packSuggestionsSettingSchema>;
+
+/**
+ * Setting `packs.reminder` (decisions 68, 83, 102; design 14): the send time
+ * on the pack's last day and the push text; `{pack}` becomes the pack name.
+ * The database checks the same rules (`private.valid_pack_setting`).
+ */
+export const packReminderSettingSchema = z.object({
+  sendAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 08:30'),
+  title: z
+    .string()
+    .trim()
+    .min(3, 'The title needs at least 3 characters')
+    .max(80, 'Keep the title to 80 characters'),
+  body: z
+    .string()
+    .trim()
+    .min(3, 'The message needs at least 3 characters')
+    .max(200, 'Keep the message to 200 characters'),
+});
+export type PackReminderSetting = z.infer<typeof packReminderSettingSchema>;
+
+/** The reminder text for one pack: "Your 3-day pack ends today". */
+export function packReminderText(text: string, packName: string): string {
+  return text.replaceAll('{pack}', packName);
+}
+
+/**
+ * The daily amounts the founders approved (decisions 87, 89, 91). Settings ›
+ * Nutrition targets shows a changed row as needing approval.
+ */
+export const APPROVED_NUTRITION_TARGETS: Record<
+  AgeGroup,
+  Pick<NutritionTarget, 'vegetablesG' | 'fruitG' | 'milkMl'>
+> = {
+  child: { vegetablesG: 250, fruitG: 100, milkMl: 500 },
+  teen: { vegetablesG: 400, fruitG: 100, milkMl: 500 },
+  adult: { vegetablesG: 400, fruitG: 100, milkMl: 300 },
+};
+
+// Staff changes (Settings › Packs and Nutrition targets): a reason and the row
+// version with every change; the RPCs check them again.
+const expectedVersionSchema = z.coerce.number().int().min(1);
+
+export const packTypeUpdateSchema = z
+  .object({
+    code: dayPackCodeSchema,
+    expectedVersion: expectedVersionSchema,
+    isVisible: z.boolean(),
+    isDefault: z.boolean(),
+    suggestionsEnabled: z.boolean(),
+    reason: reasonSchema,
+  })
+  .refine((v) => !v.isDefault || v.isVisible, {
+    message: 'The default pack must be shown in the app',
+    path: ['isVisible'],
+  });
+
+const gramsSchema = (label: string, unit: string) =>
+  z.coerce
+    .number({ error: `Enter ${label} in ${unit}` })
+    .int(`Enter whole ${unit}`)
+    .min(0, `${label} can't be negative`)
+    .max(5000, `${label} must be at most 5,000 ${unit} a day`);
+
+export const nutritionTargetUpdateSchema = z.object({
+  ageGroup: ageGroupSchema,
+  expectedVersion: expectedVersionSchema,
+  vegetablesG: gramsSchema('Vegetables', 'g'),
+  fruitG: gramsSchema('Fruit', 'g'),
+  milkMl: gramsSchema('Milk', 'ml'),
+  reason: reasonSchema,
+});
+
+export const packSuggestionsUpdateSchema = packSuggestionsSettingSchema
+  .extend({ expectedVersion: expectedVersionSchema, reason: reasonSchema })
+  .refine((v) => !v.vegetableCategoryCodes.some((code) => v.fruitCategoryCodes.includes(code)), {
+    message: 'A category counts as vegetables or as fruit, not both',
+    path: ['fruitCategoryCodes'],
+  });
+
+export const packReminderUpdateSchema = packReminderSettingSchema.extend({
+  expectedVersion: expectedVersionSchema,
+  reason: reasonSchema,
+});
 
 export interface PackConfig {
   /** The shown pack types, in display order. */

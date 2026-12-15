@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import { availabilityStatusSchema } from './catalog.ts';
+import {
+  DAY_PACK_CODES,
+  type DayPackCode,
+  dayPackCodeSchema,
+  DEFAULT_DAY_PACK,
+  orderPackChipSchema,
+} from './day-pack-code.ts';
 import { nonNegativePaiseSchema } from './money.ts';
 import { orderDeliveryInfoSchema } from './fulfilment.ts';
+
+export { DAY_PACK_CODES, type DayPackCode, dayPackCodeSchema, DEFAULT_DAY_PACK };
 import { notificationPolicySchema, smsTemplatesSchema } from './notifications.ts';
 import { decimalQuantitySchema } from './quantity.ts';
 import { businessDateSchema } from './time.ts';
@@ -99,15 +108,6 @@ export const checkoutLineSchema = z.object({
 });
 
 // ------------------------------------------------------------------ packs
-/**
- * The three pack types (ADR-0021; decisions 65, 103). Code and the database
- * call them day packs, because m1 already uses "pack" for a size's quantity.
- */
-export const DAY_PACK_CODES = ['three_day', 'five_day', 'one_week'] as const;
-export const dayPackCodeSchema = z.enum(DAY_PACK_CODES);
-export type DayPackCode = z.infer<typeof dayPackCodeSchema>;
-/** The default the migration sets. Staff can move it in Settings › Packs. */
-export const DEFAULT_DAY_PACK: DayPackCode = 'three_day';
 /** Lines in a whole order (`order_items`); a pack holds CHECKOUT_MAX_LINES. */
 export const CHECKOUT_MAX_ORDER_LINES = 100;
 
@@ -532,9 +532,7 @@ export const orderListItemSchema = z.object({
   itemCount: z.int().min(0),
   imageKeys: z.array(z.string()),
   /** The order's packs in label order (design m2-app 13); empty before M2-5. */
-  packs: z.array(
-    z.object({ packType: dayPackCodeSchema, name: z.string(), itemCount: z.int().min(1) }),
-  ),
+  packs: z.array(orderPackChipSchema),
   refundStatus: refundStatusSchema.nullable(),
 });
 export type OrderListItem = z.infer<typeof orderListItemSchema>;

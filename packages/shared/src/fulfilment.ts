@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { orderPackChipSchema } from './day-pack-code.ts';
 import { nonNegativePaiseSchema } from './money.ts';
 
 /**
@@ -82,6 +83,8 @@ export const riderDeliverySchema = z.object({
     pinCode: z.string(),
   }),
   itemCount: z.int().min(0),
+  /** The order's packs in label order (design m2-admin 10); empty before M2-5. */
+  packs: z.array(orderPackChipSchema).default([]),
   deliveryDate: z.string(),
   slot: z.string(),
   codDuePaise: nonNegativePaiseSchema,

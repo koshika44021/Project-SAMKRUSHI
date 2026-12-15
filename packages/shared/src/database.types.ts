@@ -3690,6 +3690,10 @@ export type Database = {
       };
       admin_list_zones: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_mark_notifications_seen: { Args: { p_as_of: string }; Returns: string };
+      admin_pack_labels: {
+        Args: { p_date?: string; p_order_id?: string; p_slot?: string };
+        Returns: Json;
+      };
       admin_pack_order: {
         Args: {
           p_expected_version: number;
@@ -3699,6 +3703,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_packing_progress: { Args: { p_date: string }; Returns: Json };
       admin_picking_queue: { Args: { p_date: string }; Returns: Json };
       admin_post_goods_receipt: {
         Args: { p_expected_version: number; p_receipt_id: string; p_request_id?: string };

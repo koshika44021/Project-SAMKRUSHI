@@ -49,6 +49,18 @@ export function formatDayIst(value: string, now: Date): string {
   return dayKey(date) === dayKey(now) ? `Today, ${TIME.format(date)}` : DAY.format(date);
 }
 
+/** "8:12 pm" (IST). */
+export function formatTimeIst(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : TIME.format(date);
+}
+
+/** "Fri, 11 Dec, 8:12 pm" (IST). */
+export function formatDayTimeIst(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : `${DAY.format(date)}, ${TIME.format(date)}`;
+}
+
 /** "18 Nov 2026" (IST). */
 export function formatDateIst(value: string): string {
   const date = new Date(value);
@@ -85,6 +97,12 @@ export function formatSlotWindow(start: string, end: string): string {
   return from.suffix === to.suffix
     ? `${from.label}–${to.label} ${to.suffix}`
     : `${from.label} ${from.suffix}–${to.label} ${to.suffix}`;
+}
+
+/** A time of day with its minutes: "08:30" → "8:30 AM", "20:00" → "8:00 PM". */
+export function formatClock(time: string): string {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 
 /** Seconds as "m:ss" for countdowns: 42 → "0:42", 872 → "14:32". */

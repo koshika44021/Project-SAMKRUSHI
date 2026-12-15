@@ -11,6 +11,8 @@ export interface SettingsItem {
   href: string;
   label: string;
   icon: IconName;
+  /** The design's "New" pill for sections release m2 adds. */
+  isNew?: boolean;
 }
 
 /**
@@ -53,6 +55,11 @@ export function SettingsShell({ items, children }: { items: SettingsItem[]; chil
                   >
                     <Icon name={item.icon} size={17} />
                     {item.label}
+                    {item.isNew ? (
+                      <span className="ml-auto inline-flex h-5 items-center rounded-full bg-tint-2 px-[7px] text-[10px] font-semibold text-brand-deep">
+                        New
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );

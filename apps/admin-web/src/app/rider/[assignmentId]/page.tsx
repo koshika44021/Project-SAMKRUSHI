@@ -54,6 +54,13 @@ export default async function RiderStopPage({
             </a>
           </div>
           <div className="my-3 h-px bg-line" />
+          {d.packs.length ? (
+            // Hand over every pack of the order (ADR-0021 §6).
+            <p className="mb-2 text-[13px] text-ink-2" data-testid="rider-stop-packs">
+              {d.packs.length} {d.packs.length === 1 ? 'pack' : 'packs'}:{' '}
+              {d.packs.map((p) => p.name).join(', ')}
+            </p>
+          ) : null}
           <div className="flex justify-between gap-3 text-[13px]">
             <span className="text-ink-2">
               {d.itemCount} {d.itemCount === 1 ? 'item' : 'items'}

@@ -36,6 +36,8 @@ const ok = <T extends { error: unknown }>(r: T) => {
 
 /** Delivery date of the fixture slot (pass it as ?date= to picking/dispatch). */
 export const FIXTURE_DATE = new Date(Date.now() + 36 * 3600_000).toISOString().slice(0, 10);
+/** The fixture slot's window as Picking & packing keys it (?slot=). */
+export const FIXTURE_SLOT = '06:00-08:00';
 
 async function fixtures() {
   const tomorrow = FIXTURE_DATE;
@@ -176,11 +178,17 @@ export interface PlacedOrder {
   token: string;
 }
 
-/** quote → create-order (online). Returns the hosted payment page URL. */
-export async function placeOrder(quantity = 1): Promise<PlacedOrder> {
+/**
+ * quote → create-order (online). Returns the hosted payment page URL. Each pack
+ * type gets one line of the fixture size (decision 101 allows a size in several packs).
+ */
+export async function placeOrder(
+  quantity = 1,
+  packTypes: readonly string[] = ['three_day'],
+): Promise<PlacedOrder> {
   const c = await signedInCustomer();
   const request = {
-    packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity }] }],
+    packs: packTypes.map((packType) => ({ packType, lines: [{ skuId: SKU, quantity }] })),
     addressId: c.addressId,
     slotId: SLOT,
     paymentMethod: 'online',
@@ -554,6 +562,53 @@ export async function restoreSetting(key: string, value: unknown): Promise<void>
       .update({ value: value as never })
       .eq('key', key),
   );
+}
+
+interface PackTypeState {
+  is_default: boolean;
+  is_visible: boolean;
+  suggestions_enabled: boolean;
+}
+
+/** A pack type's switches (the Settings › Packs test restores what it changes). */
+export async function packTypeState(code: string): Promise<PackTypeState> {
+  const { data } = ok(
+    await admin
+      .from('day_pack_types')
+      .select('is_default, is_visible, suggestions_enabled')
+      .eq('code', code)
+      .single(),
+  );
+  return data as PackTypeState;
+}
+
+export async function restorePackType(code: string, state: PackTypeState): Promise<void> {
+  ok(await admin.from('day_pack_types').update(state).eq('code', code));
+}
+
+interface NutritionTargetState {
+  vegetables_g: number;
+  fruit_g: number;
+  milk_ml: number;
+}
+
+/** One age group's daily amounts (the Nutrition targets test restores them). */
+export async function nutritionTargetState(ageGroup: string): Promise<NutritionTargetState> {
+  const { data } = ok(
+    await admin
+      .from('nutrition_targets')
+      .select('vegetables_g, fruit_g, milk_ml')
+      .eq('age_group', ageGroup)
+      .single(),
+  );
+  return data as NutritionTargetState;
+}
+
+export async function restoreNutritionTarget(
+  ageGroup: string,
+  state: NutritionTargetState,
+): Promise<void> {
+  ok(await admin.from('nutrition_targets').update(state).eq('age_group', ageGroup));
 }
 
 export async function deletionState(userId: string) {

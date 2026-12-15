@@ -1,93 +1,90 @@
 'use client';
 
+import type { Route } from 'next';
+import Link from 'next/link';
 import { useState } from 'react';
-import { Alert, Badge, Card } from '@/components/ui/primitives';
-import { PackOrderButton, StartPickingButton } from '../_fulfilment/buttons';
+import { PackChip } from '@/components/ui/marks';
+import { Alert, Badge, cx, EmptyState } from '@/components/ui/primitives';
+import type { PickingQueueOrder } from '@/lib/server/rpc-schemas';
+import { PackingPanel } from './packing-panel';
 
-export interface PickingOrder {
-  id: string;
-  orderNumber: string;
-  status: 'confirmed' | 'processing';
-  version: number;
-  slot: string;
-  zone: string;
-  paymentMethod: string;
-  lines: {
-    orderItemId: string;
-    productName: string;
-    skuCode: string;
-    skuLabel: string;
-    quantity: number;
-    batches: string[];
-    awaitingReceipt: boolean;
-  }[];
-}
-
-/** Picking queue cards (WEB_ADMIN §13): SKU, pack, quantity and the batch to pick from. */
-export function PickingList({ orders, manage }: { orders: PickingOrder[]; manage: boolean }) {
+/**
+ * The right-hand column of Picking & packing (design m2-admin 08): the packing
+ * panel of the selected order, then the slot's other orders to pack.
+ */
+export function PickingWorkspace({
+  orders,
+  selectedId,
+  manage,
+  hrefFor,
+}: {
+  orders: PickingQueueOrder[];
+  selectedId: string | null;
+  manage: boolean;
+  /** Link to the page with another order selected. */
+  hrefFor: Record<string, string>;
+}) {
   const [notice, setNotice] = useState<string | null>(null);
+  const selected = orders.find((o) => o.id === selectedId) ?? null;
   return (
-    <div className="space-y-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <div className="grid gap-4 lg:grid-cols-2" data-testid="picking-queue">
-        {orders.map((o) => (
-          <Card
-            key={o.id}
-            title={`${o.orderNumber} · ${o.slot.replace('-', '–')} · ${o.zone}`}
-            actions={
-              <div className="flex gap-2">
-                <Badge tone={o.status === 'processing' ? 'info' : 'neutral'}>
-                  {o.status === 'processing' ? 'Picking' : 'To pick'}
-                </Badge>
-                {o.paymentMethod === 'cod' ? <Badge>COD</Badge> : null}
-              </div>
-            }
-          >
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-ink-3 uppercase">
-                  <th className="py-1">Product</th>
-                  <th className="py-1">Pack</th>
-                  <th className="py-1 text-right">Qty</th>
-                  <th className="py-1">Batch</th>
-                </tr>
-              </thead>
-              <tbody>
-                {o.lines.map((l) => (
-                  <tr key={l.orderItemId}>
-                    <td className="py-1.5">
-                      {l.productName}
-                      <span className="block text-xs text-ink-3">{l.skuCode}</span>
-                    </td>
-                    <td className="py-1.5">{l.skuLabel}</td>
-                    <td className="py-1.5 text-right font-medium">{l.quantity}</td>
-                    <td className="py-1.5 text-xs">
-                      {l.batches.length ? l.batches.join(', ') : null}
-                      {l.awaitingReceipt ? (
-                        <span className="block text-brand-deep">Awaiting goods receipt</span>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {manage ? (
-              <div className="mt-3 flex justify-end gap-2">
-                {o.status === 'confirmed' ? (
-                  <StartPickingButton orderId={o.id} version={o.version} />
-                ) : null}
-                <PackOrderButton
-                  orderId={o.id}
-                  orderNumber={o.orderNumber}
-                  version={o.version}
-                  lines={o.lines}
-                  onDone={setNotice}
-                />
-              </div>
-            ) : null}
-          </Card>
-        ))}
-      </div>
+      {selected ? (
+        <PackingPanel
+          key={`${selected.id}-${selected.version}`}
+          order={selected}
+          manage={manage}
+          onPacked={setNotice}
+        />
+      ) : (
+        <EmptyState title="Nothing left to pack in this slot" />
+      )}
+      {orders.length ? (
+        <section
+          className="overflow-hidden rounded-2xl border border-line bg-white"
+          aria-label="Orders to pack"
+        >
+          <header className="px-[18px] pt-4 pb-2">
+            <h2 className="text-[15px] font-semibold text-ink">Orders to pack</h2>
+            <p className="mt-0.5 text-xs text-ink-2">
+              {orders.length} in this slot, in the order they were placed
+            </p>
+          </header>
+          <ul data-testid="picking-queue">
+            {orders.map((o) => {
+              const on = o.id === selected?.id;
+              return (
+                <li key={o.id} className="border-t border-line">
+                  <Link
+                    href={(hrefFor[o.id] ?? '#') as Route}
+                    aria-current={on ? 'true' : undefined}
+                    className={cx(
+                      'flex flex-wrap items-center gap-2 px-[18px] py-2.5',
+                      on ? 'bg-tint' : 'hover:bg-surface',
+                    )}
+                    data-testid={`picking-order-${o.orderNumber}`}
+                  >
+                    <span className="text-[13px] font-semibold text-ink">{o.orderNumber}</span>
+                    {o.customerName ? (
+                      <span className="text-xs text-ink-2">{o.customerName}</span>
+                    ) : null}
+                    <span className="flex flex-wrap gap-1">
+                      {o.packs.map((p) => (
+                        <PackChip key={p.packType} name={p.name} count={p.itemCount} />
+                      ))}
+                    </span>
+                    <span className="ml-auto">
+                      <Badge tone={o.status === 'processing' ? 'active' : 'neutral'}>
+                        {o.status === 'processing' ? 'Packing' : 'To pick'}
+                      </Badge>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
