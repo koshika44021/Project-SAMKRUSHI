@@ -2,7 +2,7 @@
 
 > **Agents:** read this file first, then `AGENTS.md`. Update it after every task: tick the box, add a dated changelog line, refresh "Next actions". If you stop for any reason (for example, credits running out), first record the exact state under "In progress". The next agent must be able to continue from this file alone.
 
-**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-15 · **Current phase:** M2-5, packs (not started; M2-4 done on 2026-12-15)
+**Branch:** `release-m2-2027.1` (created from `release-m1-2027.1` at `c44551d`) · **Last updated:** 2026-12-15 · **Current phase:** M2-5, packs (step 5.1 next; M2-4 done on 2026-12-15)
 
 Release m1 (master phases 0–9) is complete. Its log is archived in [`docs/release/m1-progress.md`](docs/release/m1-progress.md). Production launch is still gated by [`docs/release/launch-checklist.md`](docs/release/launch-checklist.md).
 
@@ -25,7 +25,7 @@ Spec: [`docs/specs/SAMKRUSHI_M2_SPEC.md`](docs/specs/SAMKRUSHI_M2_SPEC.md). Deci
 | M2-2  | Admin web restyle and the admin features from the designs      | Done (2026-12-14)          |
 | M2-3  | Family                                                         | Done (2026-12-14)          |
 | M2-4  | Nutrient values                                                | Done (2026-12-15)          |
-| M2-5  | Packs, family-based suggestions, pack reminder notification    | Not started                |
+| M2-5  | Packs, family-based suggestions, pack reminder notification    | In progress (ADR-0021)     |
 | M2-6  | Milk and wallet                                                | Not started                |
 | M2-7  | Hardening, full verification, release docs                     | Not started                |
 
@@ -196,9 +196,22 @@ Design: [ADR-0020](docs/adr/0020-nutrient-values.md). Designs: flow C in `docs/u
   - Maestro. A first run at 23:01 IST failed and was stopped: `01` because the DEV slots close at 23:00 the day before (Home offered Wed 16 Dec instead of "Tomorrow"), `02` and `03` because the emulator reported the app as not responding at start-up after about 6 hours of uptime. After a cold boot and a database reset at 00:00 on 2026-12-15, the full run passed `01`, `04`, `05`, `06`, `09` and `10`, and failed `02` (the app stayed blank for a minute after launch), `03` (the functions server restarted during `save-address`: "Could not save"; the known file-read restart) and `08` (the Home scroll to Tomato ran out of its 20 s). On reruns `02` and `08` passed, then `pnpm dev:fulfil --out` and `07` passed. `03` failed twice more (the cart took longer than 30 s to come back after sign-in; then "We could not reach SAMKRUSHI" at launch) and passed alone at 09:02 after the machine restarted. The host CPU sat at 97 % (emulator, Docker, Metro) and Maestro steps took up to 15 s, so the Home scrolls in `02`, `03`, `06` and `08` now allow 60 s and `03` waits 60 s for the cart after sign-in (e2e README notes).
   - [x] M2-4 ticked; commit below.
 
-## M2-5 to M2-7 (outline; each phase adds its detailed checklist when it starts)
+## M2-5 checklist: Packs
 
-- **M2-5 Packs.** Pack types as settings; one list per pack type in the cart; pack checkboxes at checkout; price = sum of items; quote, order and reservation changes; packs shown in orders, picking and dispatch; family-based suggestions; reminder push when a pack's days are over.
+Design: [ADR-0021](docs/adr/0021-day-packs.md). Designs: flow B in `docs/ui/m2-app/` (renders `out/05`–`14`) and, in `docs/ui/m2-admin/`, orders (`05`, `06`), picking by pack (`08`), dispatch and rider stops (`09`, `10`), Settings › Packs (`28`) and Nutrition targets (`29`). M2 spec §5; decisions 65–68, 71, 78, 83, 87, 89, 91, 92. Open: the four proposals in ADR-0021 §10, which run with DEV defaults until the user answers (open decisions in `docs/business-decisions.md`). Commit after each step.
+
+- **Words:** the database and code call the m2 packs "day packs" (`day_pack_types`, `order_day_packs`), because m1 already uses "pack" for a size's quantity (`pack_quantity`, `min_order_packs`, `order_packing_lines`). Screens still say "3-day pack".
+- **Where the checkout code is:** `supabase/migrations/20261202090100_checkout_rpcs.sql` has `private.compute_quote` (one line per SKU, 1–50 lines, stock checked per product across lines, flat fee and minimum once per order), `private.store_quote`, `private.normalize_checkout_request` and `customer_create_order`. `order_items` (`20261202090000_checkout_schema.sql`) is unique on (order, SKU) with at most 100 lines. `admin_pack_order` (`20261203090100_fulfilment_rpcs.sql`) already works per order item, so a size in two packs needs no change there. Existing SQL cron jobs to copy: `samkrushi-expire-checkout-sessions` (`20261202090200_payment_rpcs.sql`).
+- [x] 5.0 ADR-0021, its four open decisions, the ADR index row and this checklist (2026-12-15).
+- [ ] 5.1 Database: `day_pack_types` (the three types), `nutrition_targets` (the founder's amounts), settings `packs.suggestions` and `packs.reminder`, `order_day_packs`, `order_items.order_day_pack_id` with the unique key (order, day pack, SKU); `private.compute_quote`, `private.normalize_checkout_request` and `customer_create_order` with packs; order reads with packs; staff RPCs for pack types, targets and settings; capability `managePackSettings`; RLS, grants, audit, role-matrix rows; pgTAP (a new file, and the checkout tests moved to the new request).
+- [ ] 5.2 Reminder: `last_day` when an order is delivered, notification type `pack_ending`, job `samkrushi-pack-reminders` every 15 minutes with its run log; pgTAP.
+- [ ] 5.3 Shared contracts and functions: quote request and response with packs, the cart model with packs and the move of an m1 cart into the default pack, revalidation across packs, targets and coverage, `suggestPackFill`; `get-checkout-quote`, `create-order`, `get-app-config` and the order reads; integration tests.
+- [ ] 5.4 App: cart store with packs; Home selector, meter and pack bar; adding to the selected pack everywhere; compact Categories, listing and Search; My packs; "Fill my pack"; payment; order detail and My orders; the reminder opens Home; nutrient lines on pack and order rows; unit tests; emulator check against designs 05–14.
+- [ ] 5.5 Dashboard: Settings › Packs and Nutrition targets; orders list and detail by pack; picking and packing by pack with labels; dispatch and rider stops; E2E.
+- [ ] 5.6 Maestro (new pack flows; 02–08 follow the pack cart), docs (specs, runbooks, launch checklist: the vegetable and fruit groups for the launch catalog), phase checks, commit.
+
+## M2-6 and M2-7 (outline; each phase adds its detailed checklist when it starts)
+
 - **M2-6 Milk and wallet.** Milk products and daily limits in the dashboard; booking window to the same date next month; bottle size and quantity per date; midnight cutoff before each delivery date; upfront Razorpay payment; cancelled days credited to the wallet; wallet ledger; deliveries by the same riders with the 4-digit code.
 - **M2-7 Hardening.** Full verification, runbooks (packs, milk, wallet; the nutrition runbook came with M2-4), launch-checklist additions (wallet terms; the NIN permission and nutrition claims items came with M2-4).
 
@@ -208,7 +221,7 @@ Design: [ADR-0020](docs/adr/0020-nutrient-values.md). Designs: flow C in `docs/u
 - **M2-2** is done (2026-12-14; ADR-0018, steps 2.1 to 2.10 committed).
 - **M2-3 (Family)** is done (2026-12-14; ADR-0019, steps 3.0 to 3.4 committed). The local database has migration `20261214100000` applied.
 - **M2-4 (Nutrient values)** is done (2026-12-15; ADR-0020, steps 4.0 to 4.6 committed). The local database was reset on 2026-12-15 with migration `20261214120000` applied, `pnpm dev:storefront` and `pnpm dev:ifct` loaded. The user agreed on 2026-12-14 to base the highlight rule on FSSAI Schedule I with a DEV label until the founders approve the numbers (decision 96, still open), to have staff enter piece and bunch weights (decision 97), to drop "Low in" (decision 98) and approved the disclaimer (decision 99).
-- **M2-5 (Packs)** has not started in git. A draft of ADR-0021 exists as the uncommitted file `docs/adr/0021-day-packs.md`; it is committed with step 5.0.
+- **M2-5 (Packs)** started 2026-12-15 with ADR-0021, four open decisions (its §10) and the checklist above (step 5.0 committed). Nothing else is written yet; 5.1 (database) is next. The user has been asked the four §10 questions; record the answers as decisions and update ADR-0021 §10 when they come.
 - **Restarting after a reboot** (2026-12-15): start Docker Desktop, `pnpm db:start` (the database keeps its data), then the functions server, `dev:payments`, `dev:notify`, the admin `pnpm start`, the emulator and Metro (`--clear`, then prewarm the bundle); `adb reverse` 8081 and 3000.
 - Earlier answers still in force: the ADR-0018 defaults (2026-12-13: Customers roles, kg-only supply chart, building the extra design pages) and the header Help button's tech support contact (decision 94; the real number is an open decision).
 - **Mockup structure:** the m2 boards set `<base href>` to the m1 board and load its `style.css` and `screens.js` first, so they reuse the m1 helpers (app: `phone`, `abar`, `pc`, `cline`, `I`…; admin: `shell`, `head`, `cr`, `btn`, `pill`, `sel`, `kpi`, `tabs`, `table`, `who`, `prod`, `input`, `sw`…). The admin board replaces the m1 `NAV` with the m2 menu. Change a flow, re-render it, check the PNGs, then re-import only that flow. Rename the frame it replaces to "… · rev N (superseded)" and delete it only when the user agrees.
@@ -217,8 +230,8 @@ Design: [ADR-0020](docs/adr/0020-nutrient-values.md). Designs: flow C in `docs/u
 
 ## Next actions
 
-1. Report M2-4 to the user. Still open for the founders: the "High in" thresholds, reference values and wording (decision 96, ADR-0020 §5) and NIN's written permission (decision 69).
-2. M2-5 (Packs): ADR-0021 and its checklist here. Inputs: M2 spec §5; decisions 66–68, 71, 78, 81, 83, 87, 91; designs flow B in `docs/ui/m2-app` and the admin designs for orders, picking and packs. M2-5 also adds the nutrient line to cart, pack and order rows (ADR-0020 §6).
+1. M2-5 step 5.1 (database), following ADR-0021 §2, §4 and §7 with the DEV defaults of §10. The new request shape breaks the m1 checkout tests (pgTAP `011_checkout` and the others that place orders, integration checkout tests, admin E2E fixtures, Maestro 06), so move them to the new request in the same step.
+2. Record the user's answers to ADR-0021 §10 as decisions when they come. Still open for the founders from M2-4: the "High in" thresholds, reference values and wording (decision 96, ADR-0020 §5) and NIN's written permission (decision 69).
 3. Later, not blocking: the System health scheduled-jobs table (needs a job-list RPC; the m2 jobs arrive in M2-5 and M2-6). The tech support number stays +91 99999 99992 for now (decision 94, 2026-12-14); replace it when the founders give the real one.
 
 ## Open questions for the user
@@ -229,6 +242,7 @@ The three mockup reviews answered the earlier questions (decisions 77–93). Sti
 
 - **Milk products:** milk types, exact bottle sizes between 500 ml and 2 L (mockups: 500 ml, 1 L, 2 L), prices and the dairy supplier.
 - **Pack pricing:** any rule beyond the sum of item prices (decision 67), such as discounts or a minimum value.
+- **Packs (ADR-0021 §10, asked 2026-12-15):** what "Fill my pack" suggests, whether a size's maximum per order counts across packs, whether the delivery day is day 1 of a pack, and whether staff may add pack types.
 - **Highlight rule:** the "High in …" thresholds, reference values and wording ("High in" or "Naturally high in") in ADR-0020 §5 (decision 96; DEV tag until approved). The disclaimer is approved (decision 99).
 - **Wallet terms text** for the policy page (no expiry, no withdrawal, how SAMKRUSHI pays out a balance).
 - **New reports:** the mockups propose "Packs" and "Milk and wallet" reports; their columns and definitions are open.
@@ -335,6 +349,7 @@ Each m2 phase adds its own checks here (for example new Maestro flows).
 - **2026-12-13:** M2-2 step 2.8: Payments & refunds hub (migration `20261213160000_payments_hub_lists.sql`, pgTAP `022_payments_hub`; `/payments`, `/payments/refunds`; `payments-hub.spec.ts`) and the pager fix. ADR-0018 §9 amended. db:test 22/22 files (1,837 tests), db:lint, db:types:check, workspace typecheck, lint, unit, build; admin E2E 82/82.
 - **2026-12-13:** M2-2 step 2.9 part 1: sign-in, change password, no access, legal pages, Contact and delete account restyled to the designs (`src/components/brand.tsx`, `public-nav.tsx`, `IconInput`, `CodeInput`, `useCountdown`; shared `staffPasswordChecks`; format helpers with unit tests); the progress bar now draws its fill as an SVG width because the CSP blocked the style width. ADR-0018 §11 added. Lint, typecheck, admin unit 21, shared unit 193, workspace typecheck, build; admin E2E 82/82.
 - **2026-12-13:** M2-2 step 2.9 part 2, which completes 2.9: the hosted payment page (migration `20261213170000_payment_page_summary.sql` with the summary fields and `holdSeconds`; pgTAP `011_checkout`; the m2 card, hold countdown and button) and the rider list and stop (m1 designs 14–15). ADR-0018 §11 extended. db:test 22/22 files (1,842 tests), db:lint, db:types:check, lint, typecheck, admin unit 21, build; admin E2E 82/82.
+- **2026-12-15:** M2-5 started: [ADR-0021](docs/adr/0021-day-packs.md) (pack types, one list per pack in the cart, quote and order with packs, staff screens by pack, nutrition targets and suggestions, the pack reminder), four open decisions from its §10 (what "Fill my pack" suggests, a size's maximum across packs, the pack's last day, adding pack types), the ADR index row and the M2-5 checklist.
 - **2026-12-15:** M2-4 step 4.6 part 2; **M2-4 done**. Phase checks on a reset database: check, format:check, build, db:test 24/24 files (2,053 tests), db:lint, db:types:check, advisors, integration 10/10 files (76 tests), admin E2E 84/84, Maestro 01–10 and 07 (02, 03 and 08 passed on reruns, 03 after a machine restart; Home scrolls in 02, 03, 06 and 08 allow 60 s). e2e README: no runs between 23:00 and 00:00 IST, reset on the day of the run, slow-machine note.
 - **2026-12-14:** M2-4 step 4.6 part 1: 4.5 checked on the emulator against designs 15–18 (values in checklist 4.5); "About these values" is its own touch target and grid labels and card lines shrink to fit; Maestro `10-nutrition` (passes alone; in `config.yaml` and the e2e README); Android and WEB_ADMIN spec sections, `docs/runbooks/nutrition.md`, launch checklist items for NIN's permission and the "High in" claims review; M2 spec, design system and ADR-0020 updated for decisions 98–99. Mobile typecheck, lint, `nutrition.test.tsx` 5/5. Phase checks next.
 - **2026-12-14:** User answers: no "Low in" highlights (decision 98; `LOW_RULES` and the grey arrow removed from shared, admin and app; the About sheet explains only the green arrow) and the disclaimer "A guide only, not medical advice." is approved (decision 99). The "High in" thresholds and wording stay open (decision 96, DEV label). Shared unit 225, admin unit 24, mobile nutrition tests, typecheck and lint.
