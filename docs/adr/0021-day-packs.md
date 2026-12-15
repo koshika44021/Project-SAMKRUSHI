@@ -1,8 +1,8 @@
 # ADR-0021: Packs, family suggestions and the pack reminder (release m2, phase M2-5)
 
-- **Status:** Accepted. Sections 2–9 follow the M2 spec and the approved designs. The four points in section 10 are proposals for the user; until they are answered they run with the DEV defaults written there (open decisions in `docs/business-decisions.md`).
+- **Status:** Accepted. Sections 2–9 follow the M2 spec and the approved designs. The user answered the four questions of section 10 on 2026-12-15 (decisions 100–103).
 - **Date:** 2026-12-15
-- **Deciders:** Founders (decisions 65–68, 71, 78, 83, 87, 89, 91, 92; the pack designs approved on 2026-12-12); engineering (design)
+- **Deciders:** Founders (decisions 65–68, 71, 78, 83, 87, 89, 91, 92, 100–103; the pack designs approved on 2026-12-12); engineering (design)
 
 ## Context
 
@@ -22,9 +22,9 @@ In M2-5: pack types, packs in the cart and checkout, orders with packs for custo
 
 ### 2. Pack types
 
-- Table `public.day_pack_types`: `code` (`three_day`, `five_day`, `one_week`), `name`, `days` (1–31), `is_default` (exactly one, and it must be shown), `is_visible` ("Shown in the app"), `suggestions_enabled`, `display_order`, `version` and timestamps. Audited; dashboard staff read it through RLS; no client writes.
-- The migration adds the three types of decision 65: 3-day pack (3 days, default), 5-day pack (5) and 1-week pack (7).
-- `admin_save_day_pack_type(...)` creates or edits a type with a reason. New capability `managePackSettings` (super_admin, operations_admin, like `manageDeliverySettings`). Types are hidden, never deleted, because orders refer to them.
+- There are exactly three pack types (decisions 65 and 103). The enum `public.day_pack_code` (`three_day`, `five_day`, `one_week`) fixes the codes, and the migration fixes their names and days: 3-day pack (3 days, the default), 5-day pack (5) and 1-week pack (7). A fourth type needs a decision and a migration.
+- Table `public.day_pack_types`: `code`, `name`, `days`, `is_default` (exactly one, and it must be shown), `is_visible` ("Shown in the app"), `suggestions_enabled`, `display_order`, `version` and timestamps. Audited; dashboard staff read it through RLS; no client writes; rows are never deleted, because orders refer to them.
+- `admin_update_day_pack_type(...)` changes only the default, "Shown in the app" and suggestions, with a reason. New capability `managePackSettings` (super_admin, operations_admin, like `manageDeliverySettings`). Settings › Packs has no "Add pack type" button (decision 103).
 - Price: the sum of the items (decision 67). There are no price columns until the pricing rules are decided.
 - `get-app-config` returns the shown types (code, name, days, default) for the app.
 
@@ -39,7 +39,7 @@ In M2-5: pack types, packs in the cart and checkout, orders with packs for custo
 
 - Request: `{ packs: [{ packType, lines: [{ skuId, quantity }] }], addressId, slotId, paymentMethod }`. At least one pack and each pack type at most once; 1 to 50 lines per pack (the m1 limit per cart) and at most 100 lines in all (the `order_items` limit); a SKU at most once per pack. A request without packs is refused: single items can't be ordered (decision 65). Nothing has launched, so there is no path for older apps.
 - A pack type that is missing or hidden gives the issue `pack_type_unavailable`.
-- Stock and `maxOrderable` are checked on a SKU's total across the packs (section 10.2). The size's minimum and step apply to each line.
+- Stock and the size's maximum per order (`maxOrderable`) are checked on a SKU's total across the packs; the size's minimum and step apply to each line (decision 101).
 - The quote returns `packs` (type, name, days, item count, subtotal, lines) and totals for the order. The fingerprint includes each line's pack.
 - One order, one payment, one slot and one delivery fee for the ticked packs (decision 78). The minimum order applies to the order.
 - Table `public.order_day_packs`: `order_id`, `position` (1…n, the label number), `day_pack_type_id`, snapshots of code, name and days, `item_count`, `subtotal_paise`, `last_day` (set at delivery, section 8) and `reminder_enqueued_at`. Audit trigger and RLS: the customer reads their own rows, staff read them with the orders roles. Only `customer_create_order`, the delivery transition and the reminder job write it.
@@ -65,12 +65,12 @@ In M2-5: pack types, packs in the cart and checkout, orders with packs for custo
 - Setting `packs.suggestions`: `meterEnabled`, `fillEnabled`, and the category group codes that count as vegetables and as fruit. The migration leaves the groups empty, which hides the meter; the dev seed sets the DEV groups `vegetables` and `fruits`. Production sets them when the launch catalog exists.
 - Target for a pack: the members' daily grams × the pack's days, for vegetables and for fruit (decision 71). Members come from the Family tab, and members without an age group don't count. The meter needs sign-in and at least one member with an age group; otherwise the pack shows a prompt to add the family (M2 spec §5.6).
 - Coverage: each line's quantity × its size's net grams (ADR-0020 §3), summed for the lines whose product is in a vegetable or fruit group. Lines without a weight don't count.
-- "Fill my pack" (design 10) lists products that may close the gaps; the customer unticks what they don't want and adds the rest. The shared function `suggestPackFill` computes it from `get-catalog` results for the vegetable and fruit groups, which carry availability for the delivery date and net grams (section 10.1). Suggestions are a convenience: checkout revalidates everything.
+- "Fill my pack" (design 10) lists products that may close the gaps; the customer unticks what they don't want and adds the rest. The shared function `suggestPackFill` computes it from `get-catalog` results for the vegetable and fruit groups, which carry availability for the delivery date and net grams. The rule (decision 100): products available for the delivery date and not in the pack yet, in the catalog's display order, each at its smallest size in the quantity that brings its group closest to the target; they are ticked until the gap is closed, followed by up to two more, unticked. Suggestions are a convenience: checkout revalidates everything.
 - `get-app-config` returns the targets and the setting. Settings › Packs (design 28) edits the setting and the reminder.
 
 ### 8. Pack reminder
 
-- When an order becomes `delivered`, each of its packs gets `last_day` = the delivery date (Asia/Kolkata) + days − 1, so the delivery day is day 1 (section 10.3).
+- When an order becomes `delivered`, each of its packs gets `last_day` = the delivery date (Asia/Kolkata) + days − 1, so the delivery day is day 1 (decision 102).
 - A pg_cron job (`samkrushi-pack-reminders`, every 15 minutes, a SQL function like `samkrushi-expire-checkout-sessions`) enqueues, for each delivered pack whose `last_day` is today and whose send time (setting `packs.reminder.sendAt`, 08:30, decision 83) has passed, one push notification of the new type `pack_ending`, and stamps `reminder_enqueued_at` so it is sent once. The run is logged in `scheduled_job_runs`; `dispatch-outbox` sends it.
 - Text from the approved design 14: "Your 3-day pack ends today" and "Running low on fresh produce? Order your next pack for tomorrow morning." The pack name comes from the order. Tapping it opens Home. The app shows no reorder prompts (decision 68).
 - Push only, to customers who allowed notifications (design 28).
@@ -83,12 +83,14 @@ In M2-5: pack types, packs in the cart and checkout, orders with packs for custo
 - Admin E2E: Settings › Packs and Nutrition targets, an order with two packs in order detail and packing.
 - Mobile unit tests and Maestro flows: Home pack selector, adding to two packs, My packs with ticks, "Fill my pack", checkout of two packs and the order detail.
 
-### 10. Proposals for the user (DEV defaults until answered)
+### 10. Questions answered on 2026-12-15
 
-1. **Which items "Fill my pack" suggests.** The spec and designs leave it open. Proposal: products in the vegetable and fruit groups, available for the delivery date and not in the pack yet, in the catalog's display order. Each gets its smallest size at the quantity that brings its group closest to the target. They are ticked until the gap is closed, followed by up to two more, unticked. The sheet shows a DEV tag until the founders approve.
-2. **A size in two packs.** Stock is always checked on the total. Proposal: the size's maximum per order (`max_order_packs`) also applies to the total across the packs, as in m1, rather than per pack.
-3. **The pack's last day.** Proposal: the delivery day counts as day 1, so a 3-day pack delivered on Monday ends on Wednesday and the reminder goes out on Wednesday at 8:30.
-4. **Adding pack types.** Design 28 has "Add pack type", while decision 65 names three packs. Proposal: staff can add a type (1–31 days, with a reason), and a new type stays hidden until someone shows it.
+The spec and designs left four points open. The user accepted the first three proposals and chose three fixed pack types:
+
+1. What "Fill my pack" suggests: the rule in section 7 (decision 100).
+2. A size in two packs: its maximum per order applies to the total across the packs, as in m1 (decision 101).
+3. The pack's last day: the delivery day is day 1 (decision 102).
+4. Pack types: only the three of decision 65; no "Add pack type" (decision 103).
 
 ## Consequences
 
@@ -98,4 +100,4 @@ In M2-5: pack types, packs in the cart and checkout, orders with packs for custo
 
 ## References
 
-M2 spec §5; decisions 65–68, 71, 78, 83, 87, 89, 91, 92; ADR-0013 (cart), ADR-0014 (checkout), ADR-0015 (fulfilment), ADR-0017 (notification outbox), ADR-0019 (family), ADR-0020 §3 and §6 (net grams, nutrient lines); designs `docs/ui/m2-app/` flow B and `docs/ui/m2-admin/` 05, 06, 08–10, 28, 29.
+M2 spec §5; decisions 65–68, 71, 78, 83, 87, 89, 91, 92, 100–103; ADR-0013 (cart), ADR-0014 (checkout), ADR-0015 (fulfilment), ADR-0017 (notification outbox), ADR-0019 (family), ADR-0020 §3 and §6 (net grams, nutrient lines); designs `docs/ui/m2-app/` flow B and `docs/ui/m2-admin/` 05, 06, 08–10, 28, 29.
