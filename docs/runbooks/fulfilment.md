@@ -5,8 +5,8 @@ Design: [ADR-0015](../adr/0015-fulfilment-dispatch-delivery-otp.md). Contract: [
 ## Daily flow
 
 1. **Receive stock** for the delivery date (Goods Receiving, Phase 4). Orders whose holds are still on the supply pool show "awaiting receipt" on the picking list.
-2. **Picking** (operations): the picking list shows confirmed orders for the date, with the batches to pick from. Start picking moves an order to `processing`.
-3. **Packing** (operations): enter the packed packs for every line, then confirm. Stock leaves inventory here.
+2. **Picking** (operations): pick the date and the slot. The pick list totals each product across the slot's packs, with the batches to pick from; the orders to pack follow. Start picking moves an order to `processing`. Since release m2 an order has up to three packs, each packed and labelled separately ([packs runbook](packs.md#picking-packing-and-delivery)).
+3. **Packing** (operations): in the packing panel every line is ticked as packed in full; untick a line and enter what was packed, then **Pack order** and confirm. Stock leaves inventory here.
    - Packing less than ordered removes the missing items. A paid order gets an automatic refund of their value; a COD order collects that much less. There is no substitution.
    - "Not enough received stock" means the goods receipt isn't posted yet, or there isn't enough of it. Pack less or wait.
    - Orders with an open payment exception aren't listed. Resolve the exception first (Payments runbook).

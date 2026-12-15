@@ -107,14 +107,23 @@ must(
     .upsert({ code: 'dev_fulfil', label: 'DEV fulfil script' }),
   'source',
 );
+// One supply record per product: since packs (M2-5) a size can be on several
+// lines of one order (decision 101), and a supplier has one active record per
+// product and date.
+const needed = new Map();
 for (const item of items) {
+  const entry = needed.get(item.product_id) ?? { quantity: 0, unit: item.base_unit_snapshot };
+  entry.quantity += Number(item.pack_quantity_snapshot) * item.quantity;
+  needed.set(item.product_id, entry);
+}
+for (const [productId, { quantity, unit }] of needed) {
   must(
     await db.from('supply_confirmations').insert({
       supplier_id: supplierId,
-      product_id: item.product_id,
+      product_id: productId,
       business_date: order.delivery_date,
-      quantity: Number(item.pack_quantity_snapshot) * item.quantity,
-      unit: item.base_unit_snapshot,
+      quantity: Math.round(quantity * 1000) / 1000,
+      unit,
       confirmation_source: 'dev_fulfil',
       confirmed_by: ops.id,
       confirmed_at: new Date().toISOString(),

@@ -58,6 +58,7 @@ In M2-5: pack types, packs in the cart and checkout, orders with packs for custo
 - Orders list and order detail (designs 05, 06): the number of packs and a section per pack.
 - Picking & packing (design 08): the pick list stays a total per product for the slot; the packing panel lists each pack with its items and "label n of N"; "Pack labels" prints one label per pack (order number, customer, area, pack name, label number, item count). `admin_pack_order` keeps working per order item, so short lines are refunded as today.
 - Dispatch and rider stops (designs 09, 10): the number of packs per stop.
+- As built in step 5.5 (2026-12-15): the picking queue and the labels carry the customer's name and area for super_admin and operations only (the viewer gets neither, and printing labels needs `managePicking`); a new read `admin_packing_progress` gives the pick list and the slot's packed and short packs, because the queue drops packed orders; packing ticks each line in the panel and confirms the whole order in one dialog with the shortfall; the pick list and the labels print from `/picking/print` (labels for a slot or for one order). Orders from before packs count as one pack and one label. Not built: the orders list's Slot and Area filters and Export, and a "printed" count for labels (not recorded); the milk parts of designs 08–10 come with M2-6.
 
 ### 7. Suggestions
 

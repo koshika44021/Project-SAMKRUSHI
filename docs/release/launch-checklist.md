@@ -42,6 +42,7 @@ Every value below is a **prototype** value recorded in [business-decisions.md](.
 - [ ] **Store and support contacts** (`store.display_name`, `support.contacts`): DEV placeholders today.
 - [ ] **Checkout and payments**, decisions 27–37: delivery fee, minimum order, tax display, 15-minute hold, cancellation and refund policy, COD (off). Checklist: [payments runbook](../runbooks/payments.md#before-production-founderops-sign-off).
 - [ ] **Fulfilment**, decisions 38–41: delivery code, short-pack refunds, failed delivery and returns. Checklist: [fulfilment runbook](../runbooks/fulfilment.md#production-checklist).
+- [ ] **Packs** (release m2), decisions 65–68, 83, 100–103: the three pack types and the default, the reminder time and text, the "Fill my pack" rule and the price rule (the sum of the items for now; pack-level pricing is open). Checklist: [packs runbook](../runbooks/packs.md#before-production).
 - [ ] **Customer orders and support**, decisions 42–48: cancellation rules, support topics, photo limits, deletion and retention, COD cash process. Checklist: [support runbook](../runbooks/support.md#production-checklist).
 - [ ] **Notifications**, decisions 50–52: events and channels, SMS provider and templates, permission timing.
 - [ ] **Reports and expenses**, decisions 53–54: definitions confirmed **with the accountant**.
@@ -55,11 +56,12 @@ Every value below is a **prototype** value recorded in [business-decisions.md](.
 
 - [ ] Staging set up end to end and smoke-tested ([deployment runbook](../runbooks/deployment.md#first-time-setup-of-a-hosted-environment)).
 - [ ] Production set up the same way; no dev seed; no mock URLs or simulator flags in any secret.
-- [ ] Vault secrets present; all four cron jobs succeed (System health › "Scheduled jobs not running" = 0); `sweep-orphan-objects` scheduled.
+- [ ] Vault secrets present; all cron jobs succeed (System health › "Scheduled jobs not running" = 0), including `samkrushi-pack-reminders` (release m2); `sweep-orphan-objects` scheduled.
 - [ ] Razorpay live webhook delivers (`payment_events` receives the test event).
 - [ ] **Hosted restore drill** done and recorded (launch gate, decision 57).
 - [ ] First super_admin bootstrapped; staff accounts created with the right roles; staff passwords meet the policy.
 - [ ] Real catalog (products, photos, prices), suppliers, zones/PIN codes and delivery slots entered; DEV/test data absent.
+- [ ] **Pack suggestions** (release m2): Settings › Packs › "Items it may suggest" names the launch catalog's vegetable and fruit categories (only the dev seed sets the DEV groups; without both lists the app hides the meter and "Fill my pack"), and every piece and bunch size of those products has its weight in Products & availability › Nutrition ([packs runbook](../runbooks/packs.md)).
 - [ ] Settings reviewed one by one (Checkout settings page + the SQL-only keys in the deployment runbook).
 - [ ] Push and SMS tested on a production internal build; System health shows no failed notifications.
 - [ ] Play internal testing passed ([Play Store guide](play-store.md#6-release-test-checklist-preview-and-internal-builds)).

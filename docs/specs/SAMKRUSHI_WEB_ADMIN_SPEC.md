@@ -33,6 +33,8 @@ Release m2 restyled every page to the approved designs and built the design feat
 | Payments & refunds hub: read-only Payments and Refunds lists | §15 | ADR-0018 §9 |
 | Hosted payment page summary and hold countdown; public pages and the rider route restyled | §14, §15 | ADR-0018 §11 |
 | Products & availability › Nutrition: IFCT 2017 matching, supplier-label values, piece and bunch weights, approval with a reason (M2-4) | §7 | ADR-0020 §7 |
+| Settings › Packs (pack types, the pack reminder, the "Fill my pack" switches and groups) and Settings › Nutrition targets for super_admin and operations, each change with a reason; no "Add pack type" (M2-5, decision 103) | §16 | ADR-0021 §2, §7, §8 |
+| Orders list and order detail by pack; picking by slot with the pick list across packs, packing per pack with "label n of N", printed pick list and pack labels; pack chips on the dispatch board and the rider route (M2-5) | §12, §13, §14 | ADR-0021 §6 |
 
 ## 1. Purpose and release boundary
 

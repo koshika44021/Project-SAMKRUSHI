@@ -13,6 +13,7 @@ executionOrder:
     - 08-support
     - 09-family
     - 10-nutrition
+    - 11-packs
 # 07-delivery-code (tag phase7) needs `pnpm dev:fulfil --out` after 06, so the
 # e2e:android script runs it separately.
 excludeTags:

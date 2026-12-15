@@ -19,8 +19,11 @@ tags: [phase5]
     text: '1'
 - assertVisible:
     id: cart-bar
-# (₹ and · are matched with '.': Maestro on Windows mis-reads non-ASCII.)
-- assertVisible: 1 item . .24
+# The pack bar (design m2-app 05): the selected pack and its estimate, then its
+# items and the packs in the cart. (₹ and · are matched with '.': Maestro on
+# Windows mis-reads non-ASCII.)
+- assertVisible: 3-day pack . .24
+- assertVisible: 1 item . 1 pack
 # Category listing via the Categories tab.
 - tapOn:
     id: tab-categories
@@ -31,7 +34,8 @@ tags: [phase5]
     timeout: 20000
 - tapOn:
     id: add-DEV-ONION-1
-- assertVisible: 2 items . .62
+- assertVisible: 3-day pack . .62
+- assertVisible: 2 items . 1 pack
 - back
 # Server-side search.
 - tapOn:
@@ -63,9 +67,12 @@ tags: [phase5]
     timeout: 120000
 - tapOn:
     id: cart-bar
+# My packs (design m2-app 09): the one pack, ticked, with its three items.
 - extendedWaitUntil:
-    visible: Prices confirmed at checkout
+    visible: Tick the packs you want to order now
     timeout: 20000
+- assertVisible:
+    id: pack-three_day
 - assertVisible: 3 items
 - scrollUntilVisible:
     element:

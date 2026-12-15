@@ -11,15 +11,31 @@ tags: [phase6]
 ---
 - runFlow: subflows/launch-clean.yaml
 - runFlow: subflows/pin-dev-zone.yaml
+# Centred, so the pack bar that appears at the bottom doesn't cover the card.
 - scrollUntilVisible:
     element:
       id: add-DEV-TOMATO-1
     direction: DOWN
     timeout: 60000
+    centerElement: true
 - tapOn:
     id: add-DEV-TOMATO-1
+# A second pack (ADR-0021, design m2-app 05): the same size goes in the 5-day
+# pack too (decision 101). Both packs are ordered together (design m2-app 09).
+- tapOn:
+    id: pack-option-five_day
+- tapOn:
+    id: add-DEV-TOMATO-1
+- assertVisible: 5-day pack . .24
+- assertVisible: 1 item . 2 packs
 - tapOn:
     id: cart-bar
+- extendedWaitUntil:
+    visible:
+      id: pack-five_day
+    timeout: 20000
+- assertVisible:
+    id: pack-three_day
 - tapOn:
     id: cart-proceed
 - extendedWaitUntil:
@@ -105,6 +121,11 @@ tags: [phase6]
     visible: Pay online
     timeout: 20000
 - assertVisible: Not available for this order
+# A row per pack (design m2-app 11).
+- assertVisible:
+    id: payment-pack-three_day
+- assertVisible:
+    id: payment-pack-five_day
 - tapOn:
     id: pay-submit
 # Hosted payment page in Custom Tabs (Chrome first-run screens are optional).
@@ -135,13 +156,27 @@ tags: [phase6]
     id: placed-order-number
 - tapOn:
     id: track-order
-# Design 19: server timeline.
+# Designs 19 and m2-app 12: server timeline, then a section per pack.
 - extendedWaitUntil:
     visible:
       id: timeline-payment
     timeout: 20000
 - assertVisible: Payment confirmed
-- assertVisible: Paid online
+- assertVisible: 2 packs in one delivery
+- scrollUntilVisible:
+    element:
+      id: order-pack-three_day
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: order-pack-five_day
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element: Paid online
+    direction: DOWN
+    timeout: 20000
 - back
 # Design 18: Back lands on the Orders tab, which lists it as confirmed.
 - extendedWaitUntil:

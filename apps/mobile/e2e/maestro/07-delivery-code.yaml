@@ -25,12 +25,15 @@ tags: [phase7]
     visible: Verify your number
     timeout: 20000
 - inputText: '123456'
-# Orders tab (design 18): the card offers the code while out for delivery.
+# Orders tab (designs 18, m2-app 13): the card offers the code while out for
+# delivery, next to Track order; 06's order has two packs.
 - extendedWaitUntil:
-    visible: Delivery code . Track order
+    visible: Delivery code
     timeout: 30000
 - assertVisible: Out for delivery
-- tapOn: Delivery code . Track order
+- assertVisible: 3-day pack . 1
+- assertVisible: 5-day pack . 1
+- tapOn: Track order
 # Order status (design 19): rider on the way, code on request.
 - extendedWaitUntil:
     visible: Ravi is on the way with your order
@@ -47,7 +50,7 @@ tags: [phase7]
 - evalScript: ${output.firstCode = maestro.copiedText}
 # Leaving and coming back shows the same code (re-viewable, ADR-0010).
 - back
-- tapOn: Delivery code . Track order
+- tapOn: Track order
 - tapOn:
     id: show-delivery-code
 - extendedWaitUntil:

@@ -1,0 +1,131 @@
+# Release m2 (M2-5, ADR-0021; designs m2-app 05, 08, 09, 10): the pack
+# selector, one size in two packs (decision 101), the pack chooser on a
+# category listing, ticks in My packs (an unticked pack stays in the cart),
+# then signed in with the family from 09: the meter and "Fill my pack" adding
+# its suggestions to the pack (decision 100). Runs after 09-family, which gives
+# Member 1 of +91 99999 00002 an age group. No order is placed.
+appId: com.example.samkrushi.dev
+name: Packs
+tags: [m2]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+# The selector under the search bar; the 3-day pack is the default.
+- assertVisible:
+    id: pack-option-three_day
+# Centred, so the pack bar that appears at the bottom doesn't cover the card.
+- scrollUntilVisible:
+    element:
+      id: add-DEV-TOMATO-1
+    direction: DOWN
+    timeout: 60000
+    centerElement: true
+- tapOn:
+    id: add-DEV-TOMATO-1
+# (₹ and · are matched with '.': Maestro on Windows mis-reads non-ASCII.)
+- assertVisible: 3-day pack . .24
+- assertVisible: 1 item . 1 pack
+# The same size in the 1-week pack: ADD again, a second pack in the cart.
+- tapOn:
+    id: pack-option-one_week
+- tapOn:
+    id: add-DEV-TOMATO-1
+- assertVisible: 1-week pack . .24
+- assertVisible: 1 item . 2 packs
+# A category listing adds to the selected pack; Change picks another one.
+- tapOn:
+    id: tab-categories
+- tapOn:
+    id: category-dev-onion-potato
+- extendedWaitUntil:
+    visible:
+      id: listing-pack
+    timeout: 20000
+# Its left side: the dev client's floating menu button covers the right side.
+- tapOn:
+    id: listing-change-pack
+    point: '15%,50%'
+- tapOn:
+    id: choose-pack-three_day
+- extendedWaitUntil:
+    visible: Onion \(DEV\)
+    timeout: 20000
+- tapOn:
+    id: add-DEV-ONION-1
+- assertVisible: 3-day pack . .62
+- assertVisible: 2 items . 2 packs
+- back
+# My packs: both packs ticked; unticking one keeps it in the cart, greyed.
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: cart-bar
+- extendedWaitUntil:
+    visible:
+      id: pack-tick-one_week
+    timeout: 20000
+- assertVisible:
+    id: pack-tick-three_day
+- tapOn:
+    id: pack-tick-one_week
+- assertVisible: 1 item . stays in your cart
+- scrollUntilVisible:
+    element:
+      id: cart-estimate
+    direction: DOWN
+- assertVisible:
+    id: cart-estimate
+    text: '.62'
+# Signed in, the family from 09 gives the 3-day pack its meter.
+- tapOn:
+    id: cart-proceed
+- extendedWaitUntil:
+    visible: Welcome to SAMKRUSHI
+    timeout: 20000
+- tapOn:
+    id: login-phone
+- inputText: '9999900002'
+- hideKeyboard
+- tapOn:
+    id: login-get-otp
+- extendedWaitUntil:
+    visible: Verify your number
+    timeout: 20000
+- inputText: '123456'
+- extendedWaitUntil:
+    visible: Proceed to pay
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: pack-meter-three_day
+    direction: UP
+    timeout: 30000
+# "Fill my pack" (design m2-app 10): the ticked suggestions go into the pack.
+- tapOn:
+    id: pack-fill-three_day
+- extendedWaitUntil:
+    visible:
+      id: fill-add
+    timeout: 30000
+- assertVisible:
+    id: fill-gap-fruit
+- tapOn:
+    id: fill-add
+- extendedWaitUntil:
+    visible: '([3-9]|[1-9][0-9]) items . for [0-9]+ members?'
+    timeout: 20000
+# Cleanup: log out.
+- back
+- tapOn:
+    id: tab-account
+- scrollUntilVisible:
+    element:
+      id: account-logout
+    direction: DOWN
+- tapOn:
+    id: account-logout
+- tapOn:
+    id: android:id/button1
+- extendedWaitUntil:
+    visible: Log in or sign up
+    timeout: 30000

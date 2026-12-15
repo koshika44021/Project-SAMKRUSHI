@@ -39,6 +39,7 @@ Release m2 changes from `docs/specs/SAMKRUSHI_M2_SPEC.md`, applied as they are b
 | New Family tab: family members with an optional name and an age group; the customer is Member 1 (M2-3) | §4.23 | ADR-0019 |
 | Account deletion also deletes the family | §4.21, §7 | ADR-0019 |
 | Nutrient values on product detail and product cards; a size dropdown replaces the size boxes (M2-4) | §4.6 | ADR-0020 |
+| Packs: the cart holds one list per pack type; Home's pack selector, meter and "Fill my pack"; My packs with a tick per pack; payment, order detail and Orders by pack; the pack reminder (M2-5) | §4.24 | ADR-0021 |
 
 ## 1. Purpose and application scope
 
@@ -643,6 +644,19 @@ Purpose: the customer lists the people they shop for, so that packs (M2-5) and m
 - **Add or edit sheet:** the optional name ("Leave it empty and we'll call them Member N"), the age group cards and "Save member". Any member except Member 1 can be removed, after a confirmation in the sheet.
 - **Transports:** members are read RLS-direct from `household_members` (own rows only). The Edge Functions `save-family-member` and `remove-family-member` change them and send the row's version, so a change made elsewhere is refused ("This family member was changed elsewhere. Reload and try again.").
 - **Privacy:** only the customer can read or change the family. Staff can't see it, and the audit history redacts names and age groups. Children's details are personal data under the DPDP Act (launch checklist). The family is deleted with the account.
+
+### 4.24 Packs (release m2, M2-5)
+
+Purpose: produce is ordered in 3-day, 5-day and 1-week packs (decision 65); the family's needs suggest what goes in. M2 spec §5, ADR-0021; designs: flow B in `docs/ui/m2-app/` (screens 05–14); runbook `docs/runbooks/packs.md`.
+
+- **Pack types** come from `get-app-config` (`packTypes`: the shown types in display order, one default). The app never invents a type; a type the dashboard hides leaves the Home selector, and a cart that still holds it can't order it.
+- **Cart:** one list per pack type and the selected pack, stored locally under the same key as before (a cart from before packs moves into the default pack). Every ADD, the product page and "Fill my pack" add to the selected pack. A size can be in several packs; its maximum per order counts all packs, its minimum and step apply per pack line (decision 101). The cart is never a reservation; the server quote decides.
+- **Home:** the pack selector under the search bar; the strip with the family's vegetables and fruit for the selected pack and "Fill my pack", or a prompt to add the family when no member has an age group. The meter needs the suggestion setting on for that type and both category lists set. The pack bar shows the selected pack, its estimate, its items and the number of packs.
+- **"Fill my pack":** suggestions from the vegetable and fruit groups available for the delivery date (decision 100), each ticked or not; the customer unticks what they don't want, then adds the rest to the pack. Figures are a guide, not diet advice.
+- **My packs:** a card per pack with a tick (decision 66), its items, the meter and the lines with their nutrient line. Unticked packs stay in the cart, greyed and read-only. One delivery slot and one bill: a row per ticked pack, the delivery fee once (decision 78), "₹X · N PACKS — Proceed to pay". After the order only the ordered packs leave the cart.
+- **Payment, order detail and Orders:** a row per pack on payment; the order detail has a section per pack with its lines and totals, and "N packs in one delivery"; Orders shows the packs as chips ("3-day pack · 6"). One delivery code covers all packs.
+- **Pack reminder:** one push on the morning of a delivered pack's last day (the delivery date is day 1, decision 102), text and time from the dashboard; tapping it opens Home. No reorder prompts in the app (decision 68).
+- **Transports:** `get-app-config` (types, targets, setting), `get-catalog` (the groups' products for "Fill my pack"), `get-checkout-quote` and `create-order` with `packs` (a request without packs is refused), `customer_order_list` and `get-order-status` with `packs`.
 
 ## 5. State management and data ownership
 
