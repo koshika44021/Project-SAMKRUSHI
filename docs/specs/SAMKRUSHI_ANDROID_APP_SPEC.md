@@ -38,6 +38,7 @@ Release m2 changes from `docs/specs/SAMKRUSHI_M2_SPEC.md`, applied as they are b
 | Bottom tab bar Home · Categories · Orders · Family · Account (M2 spec §3) | §3 | ADR-0019 |
 | New Family tab: family members with an optional name and an age group; the customer is Member 1 (M2-3) | §4.23 | ADR-0019 |
 | Account deletion also deletes the family | §4.21, §7 | ADR-0019 |
+| Nutrient values on product detail and product cards; a size dropdown replaces the size boxes (M2-4) | §4.6 | ADR-0020 |
 
 ## 1. Purpose and application scope
 
@@ -334,6 +335,15 @@ The above is only an illustrative layout; actual catalog values must come from t
 Quantity controls must follow the SKU's configured minimum, maximum and increment (in packs), and must not exceed the server-provided `maxOrderable`. Each SKU is a fixed pack of the product's base unit (`products` + `product_skus`, ADR-0006). Availability is shared across a product's SKUs.
 
 Never invent nutritional values or make unverified claims such as organic, chemical-free or pesticide-free.
+
+**Release m2 (M2-4, ADR-0020; designs m2-app 15–18):**
+
+- **Size:** a small dropdown ("500 g · ₹30") replaces the size boxes (decision 85); sizes sold by weight also show the price per kg.
+- **Nutrient values:** only staff-approved values, from IFCT 2017 or a supplier label, per 100 g of the raw edible part, scaled by the app to the selected size (value × net grams ÷ 100). Piece and bunch sizes use the weight staff entered; a size without one shows no values.
+- Under the name: energy, protein, carbs and fibre as small tags, then the "High in …" highlights with a green double arrow (no "Low in", decision 98; a DEV tag until the founders approve the rule, decision 96). "All nutrients" opens a grid of the 13 values, "—" where not reported (IFCT 2017 has no vitamin B12).
+- The citation and disclaimer line ("IFCT 2017 (ICMR–NIN), per 100 g of the raw edible part, shown for 500 g. A guide only, not medical advice.", decision 99) with "About these values", which opens a sheet on the source, the scaling, the arrow, natural variation and that it is not medical advice.
+- Product cards show two lines of key values and up to three highlights. Cart, pack and order rows get a one-line summary with the M2-5 pack screens.
+- Production shows no values until NIN's written permission is recorded (decision 69).
 
 ### 4.7 Shopping cart
 

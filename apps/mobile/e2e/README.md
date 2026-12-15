@@ -13,6 +13,7 @@ These are tap-through tests of the Android development build against the **local
 | `07-delivery-code`          | After `pnpm dev:fulfil --out`: Orders tab offers the code, rider on the way, **Show delivery code**, the same code on a second view                                     |
 | `08-support`                | A held (unpaid) order cancelled from the order screen (design 29), a support chat about it, the chat list, and account deletion refused while 06's order is active      |
 | `09-family`                 | Release m2 (M2-3): the Family tab signed out, sign-in from it, Member 1's age group on the first visit, a member added without a name, changed and removed (confirmed)  |
+| `10-nutrition`              | Release m2 (M2-4): nutrient values on product detail for the size (by weight and by bunch), the size dropdown rescaling them, All nutrients, About these values, cards  |
 
 ## Prerequisites (one time)
 
@@ -22,7 +23,7 @@ These are tap-through tests of the Android development build against the **local
 ## Run
 
 ```bash
-pnpm db:start && pnpm dev:storefront                        # local stack + DEV catalog supply
+pnpm db:start && pnpm dev:storefront && pnpm dev:ifct       # DEV catalog supply, then IFCT foods and DEV nutrient values
 pnpm exec supabase functions serve --env-file supabase/functions/.env &
 cd apps/mobile && pnpm exec expo start --dev-client --port 8081 &   # .env.local: EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321
 adb reverse tcp:8081 tcp:8081
@@ -34,7 +35,7 @@ export JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.21.102-hotspot" MAESTRO_CL
 pnpm --filter @samkrushi/mobile e2e:android
 ```
 
-`e2e:android` runs flows 01–06, 08 and 09, then `pnpm dev:fulfil --out` (packs the order 06 placed and sends the DEV rider out through the real RPCs), then `07-delivery-code`. Maestro can't run shell commands, so 07 carries the `phase7` tag and the workspace config excludes it from the first pass.
+`e2e:android` runs flows 01–06 and 08–10, then `pnpm dev:fulfil --out` (packs the order 06 placed and sends the DEV rider out through the real RPCs), then `07-delivery-code`. Maestro can't run shell commands, so 07 carries the `phase7` tag and the workspace config excludes it from the first pass.
 
 ## Notes
 
@@ -45,7 +46,10 @@ pnpm --filter @samkrushi/mobile e2e:android
 
 - **Test data:** flows use the DEV zone PIN `999001` (and `999555` / `999009`), the "(DEV)" storefront products, and the local test number `+91 99999 00002` with code `123456`.
   - The integration tests use `00001`, so the two suites don't share addresses.
-  - `04-out-of-stock` relies on `pnpm dev:storefront` leaving Mango without supply for tomorrow.
+  - `04-out-of-stock` relies on `pnpm dev:storefront` leaving Mango without supply for tomorrow. "Tomorrow" is counted from the day of that run, so after midnight Mango has supply again: run `pnpm db:reset`, `pnpm dev:storefront` and `pnpm dev:ifct` on the new day before the suite.
+  - **Don't run the suite between 23:00 and 00:00 IST.** The DEV slots close at 23:00 the day before (`supabase/seed/002_dev_customer.sql`), so Home offers the day after tomorrow and `01` fails on "Tomorrow".
+  - `10-nutrition` needs `pnpm dev:ifct` (IFCT foods and the DEV products' approved values) and opens products by deep link (`samkrushi-dev://product/<id>`).
   - `09-family` removes the member it adds, so it can run again. Member 1 keeps its age group after the first run, so later runs skip the first-visit step. To see it again, clear the age group of `+919999900002`'s Member 1 in the local database (`update household_members set age_group = null, display_name = null where is_account_holder and user_id = (select id from profiles where phone_e164 = '+919999900002');`).
 - **Text matching:** Maestro on Windows mis-reads non-ASCII text in flows, so `₹`, `·` and `–` are matched with `.`.
+- **Slow machine:** with the emulator, Docker and Metro running, the host CPU can sit near 100 % and Maestro steps take up to 15 s. The Home scrolls to Tomato in `02`, `03`, `06` and `08` therefore allow 60 s, and `03` waits 60 s for the cart after sign-in.
 - **Permissions:** Maestro pre-grants permissions, so the development launcher's "nearby devices" (server discovery) prompt never blocks a flow. The app asks for notification permission at first launch (Phase 9); the pre-grant means that prompt never appears in a flow either.

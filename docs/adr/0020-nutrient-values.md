@@ -107,8 +107,8 @@ Not used: the lower "Source" tier, sugars and sodium (not stored) and vitamin B1
 
 - Two new tables, one new column, three staff RPCs and changes to the two catalog functions and their shared contracts.
 - Without NIN's permission, production has no nutrient values at all; nothing else depends on them.
-- When the founders approve section 5 and the disclaimer, the DEV tags come off with a small code change and a decision record.
+- When the founders approve section 5, the DEV tags come off with a small code change and a decision record. The disclaimer needs no change (decision 99).
 
 ## References
 
-M2 spec §4; decisions 69, 70, 84, 85, 88, 90, 96, 97; [FSSAI (Advertising and Claims) Regulations, 2018, compendium Version III](https://www.fssai.gov.in/upload/uploadfiles/files/Compendium_Advertising_Claims_Regulations_04_10_2022.pdf) (Schedule I, regulations 2(1)(n) and 9(1)); [ICMR–NIN 2020 brief note on nutrient requirements](https://www.nin.res.in/rdabook/brief_note.pdf) (Tables 2a, 3, 4); [Codex Guidelines on Nutrition Labelling CXG 2-1985](https://www.fao.org/input/download/standards/34/CXG_002e_2015.pdf) (NRVs, β-carotene factor); `@ifct2017/compositions` 2.0.9 on npm; designs `docs/ui/m2-app/` flow C and `docs/ui/m2-admin/` flow D.
+M2 spec §4; decisions 69, 70, 84, 85, 88, 90, 96–99; [FSSAI (Advertising and Claims) Regulations, 2018, compendium Version III](https://www.fssai.gov.in/upload/uploadfiles/files/Compendium_Advertising_Claims_Regulations_04_10_2022.pdf) (Schedule I, regulations 2(1)(n) and 9(1)); [ICMR–NIN 2020 brief note on nutrient requirements](https://www.nin.res.in/rdabook/brief_note.pdf) (Tables 2a, 3, 4); [Codex Guidelines on Nutrition Labelling CXG 2-1985](https://www.fao.org/input/download/standards/34/CXG_002e_2015.pdf) (NRVs, β-carotene factor); `@ifct2017/compositions` 2.0.9 on npm; designs `docs/ui/m2-app/` flow C and `docs/ui/m2-admin/` flow D.

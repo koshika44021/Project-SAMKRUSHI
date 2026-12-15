@@ -168,7 +168,14 @@ export function AllNutrients({
               <View key={key} style={styles.cell}>
                 <View style={styles.cellLabel}>
                   {high.has(key) ? <Arrow size={11} /> : null}
-                  <T size={10.5} color={colors.ink2} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  <T
+                    size={10.5}
+                    color={colors.ink2}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={{ flexShrink: 1 }}
+                  >
                     {NUTRIENTS[key].label}
                   </T>
                 </View>
@@ -197,19 +204,23 @@ export function NutritionNote({
   return (
     <View style={styles.note}>
       <Icon as={Info} size={14} color={colors.ink3} />
-      <T size={11.5} color={colors.ink2} style={{ flex: 1, lineHeight: 16 }}>
-        {`${nutritionCitation(nutrition, sizeLabel)} ${NUTRITION_DISCLAIMER} `}
-        <T
-          size={11.5}
-          weight="semibold"
-          color={colors.deep}
+      <View style={{ flex: 1 }}>
+        <T size={11.5} color={colors.ink2} style={{ lineHeight: 16 }}>
+          {`${nutritionCitation(nutrition, sizeLabel)} ${NUTRITION_DISCLAIMER}`}
+        </T>
+        {/* Its own touch target: a link nested in the paragraph is hard to tap on Android. */}
+        <Pressable
           accessibilityRole="link"
           onPress={onAbout}
+          hitSlop={8}
+          style={{ alignSelf: 'flex-start', marginTop: 2 }}
           testID="about-values"
         >
-          About these values
-        </T>
-      </T>
+          <T size={11.5} weight="semibold" color={colors.deep}>
+            About these values
+          </T>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -289,7 +300,13 @@ export function CardNutrition({ product, sku }: { product: CatalogProduct; sku: 
   return (
     <View testID={`card-nutrition-${product.productCode}`}>
       <View style={styles.cardBox}>
-        <T size={10.5} color={colors.ink2} numberOfLines={1}>
+        <T
+          size={10.5}
+          color={colors.ink2}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           <T size={10.5} weight="bold">
             {kcal}
           </T>
@@ -299,7 +316,13 @@ export function CardNutrition({ product, sku }: { product: CatalogProduct; sku: 
           </T>
           {' protein'}
         </T>
-        <T size={10.5} color={colors.ink2} numberOfLines={1}>
+        <T
+          size={10.5}
+          color={colors.ink2}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           <T size={10.5} weight="bold">
             {carbs}
           </T>

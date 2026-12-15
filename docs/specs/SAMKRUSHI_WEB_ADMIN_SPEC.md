@@ -32,6 +32,7 @@ Release m2 restyled every page to the approved designs and built the design feat
 | Settings editors: Store & contacts, Delivery slots, Service zones & PINs, Pause deliveries | §3, §16 | ADR-0018 §8 |
 | Payments & refunds hub: read-only Payments and Refunds lists | §15 | ADR-0018 §9 |
 | Hosted payment page summary and hold countdown; public pages and the rider route restyled | §14, §15 | ADR-0018 §11 |
+| Products & availability › Nutrition: IFCT 2017 matching, supplier-label values, piece and bunch weights, approval with a reason (M2-4) | §7 | ADR-0020 §7 |
 
 ## 1. Purpose and release boundary
 
@@ -174,6 +175,8 @@ Data model (ADR-0006):
 - SKU price history and order snapshots.
 
 Supply, batches and reservations are kept in the product base unit. Per-SKU availability is derived from the product pool. Never sum unlike units. Pack sizes, prices and tax classification are founder decisions. Never expose supplier purchase cost/margin. No unsupported organic/chemical-free/pesticide-free claims.
+
+**Nutrition (release m2, M2-4, ADR-0020; designs m2-admin 13–14).** `/availability/nutrition`, reached by the "Availability | Nutrition" switch, lists every active product with its IFCT food, kcal per 100 g, "High in" highlights (DEV until approved, decision 96), weight per size and status: Approved, Draft, Not matched (no values) or Weight missing (a piece or bunch size without a weight). Cards count approved products, drafts, unmatched products and sizes without a weight; tabs filter by category group, with search and status and highlight filters. The catalog view roles read it. super_admin and operations_admin edit in a drawer: search IFCT foods by name, code or local name (the database copies the values; energy kJ ÷ 4.184) or type a supplier label's values per 100 g; enter piece and bunch weights in grams; give a reason; then Save draft or Approve values (`admin_save_product_nutrition`, `admin_approve_product_nutrition`, `admin_set_sku_net_weight`; all audited). A new draft takes approved values out of the app until it is approved. IFCT data is loaded only by `pnpm dev:ifct` on a local stack until NIN's written permission is recorded (decision 69).
 
 ## 8. Farmer-confirmed supply
 

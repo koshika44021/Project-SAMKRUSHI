@@ -1,0 +1,73 @@
+# M2-4 nutrient values (ADR-0020 §6; designs m2-app 15–18): product detail
+# shows the key values for the selected size, "High in" highlights (no
+# "Low in", decision 98), "All nutrients", the IFCT citation and the
+# "About these values" sheet; changing the size rescales the values; a bunch
+# size uses its staff weight; product cards show two lines of values.
+# Needs `pnpm dev:ifct` (IFCT foods and the DEV products' approved values).
+appId: com.example.samkrushi.dev
+name: Nutrient values
+tags: [m2-4]
+---
+- runFlow: subflows/launch-clean.yaml
+- runFlow: subflows/pin-dev-zone.yaml
+# Carrot (DEV), IFCT F002, sold by weight: 500 g = five times the 100 g values.
+- openLink: samkrushi-dev://product/5eed0000-0000-4000-8001-000000000011
+- extendedWaitUntil:
+    visible:
+      id: size-select
+    timeout: 30000
+- assertVisible: 166 kcal
+- assertVisible: 4.8 g protein
+- assertVisible: High in vitamin A
+- assertNotVisible: Low in fat
+- assertVisible: .*60 per kg
+- scrollUntilVisible:
+    element:
+      id: all-nutrients
+    direction: DOWN
+- tapOn:
+    id: all-nutrients
+- assertVisible: Vitamin B12
+- assertVisible: 27,115 .g
+- scrollUntilVisible:
+    element:
+      id: about-values
+    direction: DOWN
+    centerElement: true
+- assertVisible: .*IFCT 2017 .ICMR.NIN., per 100 g of the raw edible part, shown for 500 g\. A guide only, not medical advice\..*
+- tapOn:
+    id: about-values
+- extendedWaitUntil:
+    visible: Where they come from
+    timeout: 10000
+- tapOn:
+    id: about-ok
+# Tomato (DEV), IFCT D075: switching 500 g to 1 kg doubles the values.
+- openLink: samkrushi-dev://product/5eed0000-0000-4000-8001-000000000001
+- extendedWaitUntil:
+    visible:
+      id: size-select
+    timeout: 30000
+- assertVisible: 95 kcal
+- tapOn:
+    id: size-select
+- tapOn:
+    id: pack-DEV-TOMATO-2
+- assertVisible: 189 kcal
+- assertVisible: All nutrients . 1 kg
+# Spinach (DEV), IFCT C033, sold by the bunch: its DEV weight is 250 g.
+- openLink: samkrushi-dev://product/5eed0000-0000-4000-8001-000000000016
+- extendedWaitUntil:
+    visible:
+      id: size-select
+    timeout: 30000
+- assertVisible: 61 kcal
+- assertVisible: High in folate
+- assertNotVisible: .*per kg
+# Cards: two lines of values and the strongest highlights.
+- openLink: samkrushi-dev://category/dev-roots
+- extendedWaitUntil:
+    visible:
+      id: card-nutrition-DEV-CARROT
+    timeout: 30000
+- assertVisible: Vit A

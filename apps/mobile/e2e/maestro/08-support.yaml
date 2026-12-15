@@ -13,6 +13,7 @@ tags: [phase8]
     element:
       id: add-DEV-TOMATO-1
     direction: DOWN
+    timeout: 60000
 - tapOn:
     id: add-DEV-TOMATO-1
 - tapOn:

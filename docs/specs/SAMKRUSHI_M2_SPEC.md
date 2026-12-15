@@ -48,14 +48,14 @@ No screen is built before its mockup is approved (decision 62).
 3. **Not in IFCT** (for example toned milk, curd): values from the supplier's FSSAI label, with the source shown as "Supplier label".
 4. **Storage:** per product, per 100 g of edible portion, with the IFCT food code, source, data version and a status (draft → approved by staff with a reason, audited).
 5. **Nutrients:** energy (kcal), protein, fat, carbohydrate, dietary fibre, calcium, iron, magnesium, potassium, vitamin C, folate, vitamin A (β-carotene) and vitamin B12. IFCT stores energy in kJ (`enerc`): kcal = kJ ÷ 4.184. Check the unit of every column (g, mg, µg).
-6. **Display in the app** (decisions 70, 84–85, 88):
-   - **Product detail:** the key values (energy, protein, carbs, fibre) appear as small tags right under the product name. Highlights follow, each with a green double arrow up (high in) or a neutral grey double arrow down (low in). The arrows are Lucide `chevrons-up` and `chevrons-down` (decision 88). "All nutrients" opens a compact grid of all 13 values without long scrolling.
-   - **Everywhere else:** every product card and product row (home, categories, search, listings, packs, orders, suggestions) shows the key values and arrows in small type.
+6. **Display in the app** (decisions 70, 84–85, 88, 98):
+   - **Product detail:** the key values (energy, protein, carbs, fibre) appear as small tags right under the product name. The "High in" highlights follow, each with a green double arrow up, Lucide `chevrons-up` (decision 88). There are no "Low in" highlights: they applied to nearly every vegetable (decision 98, which drops the grey down arrow of decision 88). "All nutrients" opens a compact grid of all 13 values without long scrolling.
+   - **Everywhere else:** every product card and product row (home, categories, search, listings, packs, orders, suggestions) shows the key values and highlights in small type.
    - **Size:** a small dropdown replaces the size boxes; sizes go up to 5 kg.
    - Values are shown **for the selected size**: value per 100 g × net grams ÷ 100 (if 1 kg of carrot shows 200 kcal, 500 g shows 100 kcal). The app computes this from server data, instantly when the size changes. Pack and order rows show values for the quantity in the pack.
    - Sizes sold by piece or bunch need an approximate net weight per SKU, entered by staff (decision 97).
 7. **Highlight rule:** which nutrients count as "high" must follow an official rule. It follows the FSSAI nutrient-claim conditions (decision 96); ADR-0020 §5 gives the thresholds for approval, and until the founders approve them highlights are labelled DEV.
-8. **Citation and disclaimer** appear wherever values are shown. The disclaimer says the values are indicative and educational, not medical advice; its text needs founder or legal approval.
+8. **Citation and disclaimer** appear wherever values are shown. The disclaimer reads "A guide only, not medical advice." (decision 99).
 9. **Admin:** a nutrition editor per product (search IFCT foods by name or code, preview, approve) and a list of products without approved values.
 
 ## 5. Packs (M2-5)
