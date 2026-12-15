@@ -275,5 +275,19 @@ select is((select count(*)::int from public.order_day_packs where order_id = (te
   'the order roles read the packs');
 select tests.clear_authentication();
 
+-- --------------------------------------------------------------- app config
+select results_eq(
+  $$select t ->> 'code', (t ->> 'isDefault')::boolean
+    from jsonb_array_elements(public.get_customer_app_config() -> 'packTypes') t$$,
+  $$values ('three_day', true), ('five_day', false)$$,
+  'get-app-config lists the shown pack types and the default (the 1-week pack is hidden above)');
+select is(jsonb_array_length(public.get_customer_app_config() -> 'nutritionTargets'), 3,
+  'and the daily amounts of the three age groups');
+select is(public.get_customer_app_config() #>> '{nutritionTargets,0,vegetablesG}', '260',
+  'with the current values');
+select ok(public.get_customer_app_config() -> 'settings' ? 'packs.suggestions', 'the suggestion setting reaches the app');
+select ok(not (public.get_customer_app_config() -> 'settings' ? 'packs.reminder'),
+  'the reminder setting stays on the server');
+
 select * from finish();
 rollback;

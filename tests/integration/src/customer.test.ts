@@ -93,6 +93,13 @@ describe('public customer reads', () => {
     expect(data.serverBusinessDate).toBe(toBusinessDate(new Date()));
     expect(Object.keys(data.settings)).not.toContain('rate_limit.staff_login');
     expect(Object.keys(data.settings)).not.toContain('customer.max_addresses');
+    // Packs (ADR-0021): the shown pack types with the default, the daily amounts and the
+    // suggestion setting; the reminder setting stays on the server.
+    expect(data.packTypes.map((t) => t.code)).toEqual(['three_day', 'five_day', 'one_week']);
+    expect(data.packTypes.find((t) => t.isDefault)?.code).toBe('three_day');
+    expect(data.nutritionTargets.map((t) => t.ageGroup)).toEqual(['child', 'teen', 'adult']);
+    expect(Object.keys(data.settings)).toContain('packs.suggestions');
+    expect(Object.keys(data.settings)).not.toContain('packs.reminder');
   });
 
   it('get-serviceability distinguishes every result', async () => {

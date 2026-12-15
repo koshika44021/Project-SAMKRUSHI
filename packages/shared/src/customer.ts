@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { reasonSchema } from './farmer.ts';
+import { appPackTypeSchema, nutritionTargetSchema } from './packs.ts';
 import { indianMobileSchema, normalizeIndianMobile } from './phone.ts';
 import { businessDateSchema } from './time.ts';
 
@@ -20,6 +21,10 @@ export const appConfigDataSchema = z.object({
       effectiveFrom: z.string().nullable(),
     }),
   ),
+  /** The pack types customers can choose, in display order (ADR-0021 §2). */
+  packTypes: z.array(appPackTypeSchema),
+  /** Daily amounts per age group for pack and milk suggestions (ADR-0021 §7). */
+  nutritionTargets: z.array(nutritionTargetSchema),
   serverBusinessDate: businessDateSchema,
   serverTime: z.string(),
 });
