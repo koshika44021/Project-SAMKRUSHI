@@ -1,5 +1,12 @@
+import type { OrderListItem } from '@samkrushi/shared';
 import { router } from 'expo-router';
-import { ChevronRight, CircleHelp, ReceiptIndianRupee } from 'lucide-react-native';
+import {
+  ChevronRight,
+  CircleHelp,
+  KeyRound,
+  Package,
+  ReceiptIndianRupee,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -27,10 +34,27 @@ const GROUPS: { key: OrderGroup; label: string }[] = [
   { key: 'cancelled', label: 'Cancelled' },
 ];
 
+/** "Arriving tomorrow, 6–8 AM", "Delivered on 8 Dec, 7:12 AM", "Cancelled on 24 Nov · …". */
+function whenLine(item: OrderListItem, today: string | null): string {
+  const ended = item.status === 'cancelled' || item.status === 'returned';
+  if (item.status === 'pending_payment') return 'Waiting for payment';
+  if (ended) {
+    const paid = paymentLine(item.paymentStatus, item.refundStatus);
+    return `Cancelled${item.cancelledAt ? ` on ${dateTimeIst(item.cancelledAt).split(',')[0]}` : ''}${paid ? ` · ${paid.toLowerCase()}` : ''}`;
+  }
+  if (item.status === 'delivered') {
+    return item.deliveredAt ? `Delivered on ${dateTimeIst(item.deliveredAt)}` : 'Delivered';
+  }
+  const day = dayLabel(item.delivery.date, today);
+  const dayText =
+    day.toLowerCase() === 'today' || day.toLowerCase() === 'tomorrow' ? day.toLowerCase() : day;
+  return `Arriving ${dayText}, ${slotShort(item.delivery.startsAt, item.delivery.endsAt)}`;
+}
+
 /**
- * My orders (ANDROID §4.16, design 18): the customer's own orders from the
- * server, grouped active / delivered / cancelled. Cancellation and "Get
- * help" live on the order screen (Phase 8).
+ * My orders (ANDROID §4.16; design m2-app 13, compact): the customer's own
+ * orders from the server with their packs. Cancellation and "Get help" live
+ * on the order screen (Phase 8).
  */
 export default function OrdersScreen() {
   const insets = useSafeAreaInsets();
@@ -43,10 +67,15 @@ export default function OrdersScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.white, paddingTop: insets.top }}>
       <View style={styles.head}>
-        <T size={28} weight="bold" accessibilityRole="header">
+        <T size={20} weight="bold" style={{ letterSpacing: -0.3 }} accessibilityRole="header">
           My orders
         </T>
-        <RoundButton icon={CircleHelp} label="Help" onPress={() => router.push('/help')} />
+        <RoundButton
+          icon={CircleHelp}
+          label="Help"
+          onPress={() => router.push('/help')}
+          size={34}
+        />
       </View>
       {!session ? (
         <StateView
@@ -71,7 +100,7 @@ export default function OrdersScreen() {
                 style={[styles.chip, group === g.key ? styles.chipOn : null]}
                 testID={`orders-${g.key}`}
               >
-                <T size={14} weight="medium" color={group === g.key ? colors.pure : colors.ink}>
+                <T size={12.5} weight="medium" color={group === g.key ? colors.pure : colors.ink}>
                   {g.label}
                 </T>
               </Pressable>
@@ -92,68 +121,14 @@ export default function OrdersScreen() {
               <FlatList
                 data={orders.data}
                 keyExtractor={(o) => o.id}
-                contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 110 }}
+                contentContainerStyle={{ padding: 10, gap: 8, paddingBottom: 100 }}
                 refreshControl={
                   <RefreshControl
                     refreshing={orders.isRefetching}
                     onRefresh={() => void orders.refetch()}
                   />
                 }
-                renderItem={({ item }) => {
-                  const ended = item.status === 'cancelled' || item.status === 'returned';
-                  const day = dayLabel(item.delivery.date, today);
-                  const sub =
-                    item.status === 'pending_payment'
-                      ? 'Waiting for payment'
-                      : ended
-                        ? `Cancelled${item.cancelledAt ? ` on ${dateTimeIst(item.cancelledAt).split(',')[0]}` : ''}${paymentLine(item.paymentStatus, item.refundStatus) ? ` · ${paymentLine(item.paymentStatus, item.refundStatus)}` : ''}`
-                        : item.status === 'delivered'
-                          ? 'Delivered'
-                          : `Arriving ${day.toLowerCase() === 'today' || day.toLowerCase() === 'tomorrow' ? day.toLowerCase() : day}, ${slotShort(item.delivery.startsAt, item.delivery.endsAt)}`;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => router.push(`/order/${item.id}`)}
-                      style={styles.card}
-                      testID={`order-card-${item.orderNumber}`}
-                    >
-                      <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <View style={{ flex: 1 }}>
-                          <T size={18} weight="bold">
-                            #{item.orderNumber}
-                          </T>
-                          <T size={14} color={colors.ink2}>
-                            {sub}
-                          </T>
-                        </View>
-                        <View>
-                          <OrderStatusPill status={item.status} />
-                        </View>
-                      </View>
-                      <View style={styles.row}>
-                        <OrderThumbs keys={item.imageKeys} size={46} />
-                        <T size={14} color={colors.ink2} style={{ flex: 1 }}>
-                          {item.itemCount} {item.itemCount === 1 ? 'item' : 'items'}
-                        </T>
-                        <T size={17} weight="bold">
-                          {rupees(item.totalPaise)}
-                        </T>
-                        <Icon as={ChevronRight} size={20} />
-                      </View>
-                      {!ended && item.status !== 'delivered' ? (
-                        <View style={styles.actions}>
-                          <T size={14} weight="semibold" color={colors.deep}>
-                            {item.status === 'pending_payment'
-                              ? 'Complete payment'
-                              : item.status === 'out_for_delivery'
-                                ? 'Delivery code · Track order'
-                                : 'Track order'}
-                          </T>
-                        </View>
-                      ) : null}
-                    </Pressable>
-                  );
-                }}
+                renderItem={({ item }) => <OrderCard item={item} today={today} />}
               />
             )}
           </View>
@@ -163,38 +138,150 @@ export default function OrdersScreen() {
   );
 }
 
+function OrderCard({ item, today }: { item: OrderListItem; today: string | null }) {
+  const ended = item.status === 'cancelled' || item.status === 'returned';
+  const help = item.status === 'delivered' || item.status === 'delivery_failed';
+  const open = () => router.push(`/order/${item.id}`);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={open}
+      style={styles.card}
+      testID={`order-card-${item.orderNumber}`}
+    >
+      <View style={styles.top}>
+        <View style={{ flex: 1 }}>
+          <T size={13.5} weight="bold">
+            #{item.orderNumber}
+          </T>
+          <T size={11.5} color={colors.ink2}>
+            {whenLine(item, today)}
+          </T>
+        </View>
+        <OrderStatusPill status={item.status} />
+      </View>
+      <View style={styles.row}>
+        {item.packs.length ? (
+          <View style={styles.packChips}>
+            {item.packs.map((pack) => (
+              <View key={pack.packType} style={styles.packChip}>
+                <Icon as={Package} size={13} color={colors.deep} strokeWidth={2.2} />
+                <T size={11.5} weight="medium" color={colors.deep}>
+                  {`${pack.name} · ${pack.itemCount}`}
+                </T>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <>
+            <OrderThumbs keys={item.imageKeys} size={36} />
+            <T size={12} color={colors.ink2} style={{ flex: 1 }}>
+              {item.itemCount} {item.itemCount === 1 ? 'item' : 'items'}
+            </T>
+          </>
+        )}
+        <T size={13.5} weight="bold">
+          {rupees(item.totalPaise)}
+        </T>
+        <Icon as={ChevronRight} size={15} />
+      </View>
+      {!ended ? (
+        <View style={styles.foot}>
+          {item.status === 'pending_payment' ? (
+            <T size={12.5} weight="semibold" color={colors.deep}>
+              Complete payment
+            </T>
+          ) : help ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() =>
+                router.push({
+                  pathname: '/support/new',
+                  params: { orderId: item.id, orderNumber: item.orderNumber },
+                })
+              }
+            >
+              <T size={12.5} weight="semibold" color={colors.deep}>
+                Get help
+              </T>
+            </Pressable>
+          ) : (
+            <>
+              {item.status === 'out_for_delivery' ? (
+                <View style={styles.link}>
+                  <Icon as={KeyRound} size={13} color={colors.deep} strokeWidth={2.2} />
+                  <T size={12.5} weight="semibold" color={colors.deep}>
+                    Delivery code
+                  </T>
+                </View>
+              ) : null}
+              <T size={12.5} weight="semibold" color={colors.deep}>
+                Track order
+              </T>
+            </>
+          )}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 6,
+    paddingHorizontal: 14,
+    paddingTop: 4,
+    paddingBottom: 2,
   },
   chips: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingTop: 6,
+    paddingBottom: 10,
     flexWrap: 'wrap',
   },
   chip: {
+    height: 30,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.lineStrong,
     borderRadius: radius.pill,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
     backgroundColor: colors.pure,
   },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   card: {
     backgroundColor: colors.pure,
-    borderRadius: radius.card,
-    padding: 16,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderWidth: 1,
     borderColor: colors.line,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
-  actions: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 14, paddingTop: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 8 },
+  packChips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  packChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 26,
+    paddingHorizontal: 9,
+    borderRadius: radius.pill,
+    backgroundColor: colors.tint,
+    borderWidth: 1,
+    borderColor: 'rgba(249,128,41,0.35)',
+  },
+  foot: {
+    flexDirection: 'row',
+    gap: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 8,
+  },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

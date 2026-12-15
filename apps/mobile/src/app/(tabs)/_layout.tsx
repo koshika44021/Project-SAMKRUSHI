@@ -12,7 +12,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CartBar } from '@/components/blocks';
 import { Icon, T } from '@/components/ui';
-import { useDelivery } from '@/features/data/use-delivery';
 import { colors } from '@/theme/tokens';
 
 const TABS: Record<string, { label: string; icon: LucideIcon }> = {
@@ -27,12 +26,12 @@ const CART_BAR_TABS = new Set(['index', 'categories']);
 /** Bottom nav (mockups `.nav`): active tab in a tint-2 bubble; cart bar floats above it. */
 function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { headline } = useDelivery();
   const current = state.routes[state.index]?.name ?? '';
-  const navHeight = 64 + Math.max(insets.bottom, 6) - 6;
+  // m2 density (decision 86): a 56 px bar above the system inset.
+  const navHeight = 56 + Math.max(insets.bottom, 6) - 6;
   return (
     <View>
-      {CART_BAR_TABS.has(current) ? <CartBar subtitle={headline} bottom={navHeight + 10} /> : null}
+      {CART_BAR_TABS.has(current) ? <CartBar bottom={navHeight + 8} /> : null}
       <View style={[styles.nav, { paddingBottom: Math.max(insets.bottom, 6), height: navHeight }]}>
         {state.routes.map((route, index) => {
           const tab = TABS[route.name];
@@ -56,10 +55,15 @@ function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               testID={`tab-${route.name}`}
             >
               <View style={[styles.bubble, focused ? styles.bubbleOn : null]}>
-                <Icon as={tab.icon} size={22} color={focused ? colors.deep : colors.ink2} />
+                <Icon
+                  as={tab.icon}
+                  size={20}
+                  color={focused ? colors.deep : colors.ink2}
+                  strokeWidth={focused ? 2.1 : 1.8}
+                />
               </View>
               <T
-                size={11}
+                size={10.5}
                 weight={focused ? 'semibold' : 'medium'}
                 color={focused ? colors.ink : colors.ink2}
                 numberOfLines={1}
@@ -95,14 +99,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pure,
     borderTopWidth: 1,
     borderTopColor: colors.line,
-    paddingTop: 6,
-    paddingHorizontal: 8,
+    paddingTop: 4,
+    paddingHorizontal: 6,
   },
-  item: { flex: 1, alignItems: 'center', gap: 2 },
+  item: { flex: 1, alignItems: 'center', gap: 1 },
   bubble: {
-    width: 56,
-    height: 30,
-    borderRadius: 15,
+    width: 48,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

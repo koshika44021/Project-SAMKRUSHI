@@ -1,4 +1,4 @@
-import { DEFAULT_DAY_PACK, type PaymentMethod } from '@samkrushi/shared';
+import { checkoutPacks, type PaymentMethod } from '@samkrushi/shared';
 import { useMemo } from 'react';
 import { useCartStore } from '@/store/cart-store';
 import { useSession } from './auth';
@@ -7,37 +7,27 @@ import { useAddresses } from './queries';
 import { useDelivery } from './use-delivery';
 
 /**
- * Everything the cart review and payment screens share: the cart lines, the
- * delivery address (default first) and slot, and the server quote for them.
- * The quote exists only for a signed-in customer with an address and a slot.
- * Until the cart keeps one list per pack (M2-5 step 5.4), the whole cart is
- * ordered as the default pack.
+ * Everything My packs and the payment screen share: the cart, the delivery
+ * address (default first) and slot, and the server quote for the ticked packs
+ * (ADR-0021 §4: one order, one slot and one fee for all of them). The quote
+ * exists only for a signed-in customer with an address and a slot.
  */
 export function useCheckout(paymentMethod: PaymentMethod = 'online') {
   const delivery = useDelivery();
   const { session } = useSession();
-  const lines = useCartStore((s) => s.cart.lines);
+  const cart = useCartStore((s) => s.cart);
+  const packs = useMemo(() => checkoutPacks(cart), [cart]);
   const addresses = useAddresses(Boolean(session));
   const address = addresses.data?.find((a) => a.isDefault) ?? addresses.data?.[0] ?? null;
   const slotId = delivery.slot?.id ?? null;
 
   const input = useMemo<CheckoutInput | null>(
     () =>
-      session && address && slotId && lines.length
-        ? {
-            packs: [
-              {
-                packType: DEFAULT_DAY_PACK,
-                lines: lines.map((l) => ({ skuId: l.skuId, quantity: l.quantity })),
-              },
-            ],
-            addressId: address.id,
-            slotId,
-            paymentMethod,
-          }
+      session && address && slotId && packs.length
+        ? { packs, addressId: address.id, slotId, paymentMethod }
         : null,
-    [session, address, slotId, lines, paymentMethod],
+    [session, address, slotId, packs, paymentMethod],
   );
   const quote = useCheckoutQuote(input);
-  return { delivery, session, lines, addresses, address, input, quote };
+  return { delivery, session, cart, packs, addresses, address, input, quote };
 }

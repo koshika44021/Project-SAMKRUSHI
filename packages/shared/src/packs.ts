@@ -26,6 +26,13 @@ import { type AgeGroup, ageGroupSchema } from './family.ts';
  */
 
 // ------------------------------------------------------------------ config
+/** The names the database fixes for the three types (decisions 65, 103). */
+export const DAY_PACK_NAMES: Record<DayPackCode, string> = {
+  three_day: '3-day pack',
+  five_day: '5-day pack',
+  one_week: '1-week pack',
+};
+
 /** A pack type customers can choose (only the shown ones are sent). */
 export const appPackTypeSchema = z.object({
   code: dayPackCodeSchema,

@@ -1,4 +1,4 @@
-import type { HomeBanner } from '@samkrushi/shared';
+import { DAY_PACK_NAMES, type HomeBanner } from '@samkrushi/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppConfig } from '@/features/data/queries';
 import { rupees } from '@/lib/format';
 import { isPhoto, productImageUrl, resolveImageUrl } from '@/lib/images';
 import { useCartStore } from '@/store/cart-store';
@@ -73,14 +74,14 @@ export function CategoryTile({
           />
         ) : null}
       </View>
-      <T size={12} weight="medium" style={styles.catLabel} numberOfLines={3}>
+      <T size={10.5} weight="medium" style={styles.catLabel} numberOfLines={3}>
         {name}
       </T>
     </Pressable>
   );
 }
 
-/** Section heading with optional subtitle and a right action. */
+/** Section heading with optional subtitle and a right action (m2 density: 15 px title). */
 export function SectionHeader({
   title,
   subtitle,
@@ -93,11 +94,11 @@ export function SectionHeader({
   return (
     <View style={styles.secH}>
       <View style={{ flex: 1 }}>
-        <T size={18} weight="bold" style={{ letterSpacing: -0.2 }} accessibilityRole="header">
+        <T size={15} weight="bold" style={{ letterSpacing: -0.2 }} accessibilityRole="header">
           {title}
         </T>
         {subtitle ? (
-          <T size={12} color={colors.ink2}>
+          <T size={11} color={colors.ink2}>
             {subtitle}
           </T>
         ) : null}
@@ -105,7 +106,7 @@ export function SectionHeader({
       {action ? (
         action.label ? (
           <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
-            <T size={13} weight="semibold" color={colors.deep}>
+            <T size={12.5} weight="semibold" color={colors.deep}>
               {action.label}
             </T>
           </Pressable>
@@ -114,9 +115,10 @@ export function SectionHeader({
             accessibilityRole="button"
             accessibilityLabel={`See all ${title}`}
             onPress={action.onPress}
+            hitSlop={8}
             style={styles.circleBtn}
           >
-            <Icon as={ChevronRight} size={18} />
+            <Icon as={ChevronRight} size={16} strokeWidth={2.2} />
           </Pressable>
         )
       ) : null}
@@ -124,17 +126,28 @@ export function SectionHeader({
   );
 }
 
-/** Floating cart bar (mockups `.cartbar`): thumbnails, "N items · ₹total", slot, View cart. */
-export function CartBar({ subtitle, bottom = 12 }: { subtitle?: string | null; bottom?: number }) {
-  const lines = useCartStore((s) => s.cart.lines);
-  if (lines.length === 0) return null;
-  const packs = lines.reduce((sum, l) => sum + l.quantity, 0);
+/**
+ * Floating pack bar (design m2-app 05): the selected pack with its estimate,
+ * its items and the number of packs in the cart, and View packs.
+ */
+export function CartBar({ bottom = 12 }: { bottom?: number }) {
+  const cart = useCartStore((s) => s.cart);
+  const types = useAppConfig().data?.packs.types;
+  const current = cart.packs.find((p) => p.packType === cart.selected) ?? cart.packs[0];
+  if (!current) return null;
+  const lines = current.lines;
+  const name =
+    types?.find((t) => t.code === current.packType)?.name ?? DAY_PACK_NAMES[current.packType];
+  const packCount = cart.packs.length;
   // Display estimate from the prices seen when adding; the server quote decides.
   const estimate = lines.reduce((sum, l) => sum + l.snapshot.pricePaise * l.quantity, 0);
+  const subtitle = `${lines.length} ${lines.length === 1 ? 'item' : 'items'} · ${packCount} ${
+    packCount === 1 ? 'pack' : 'packs'
+  }`;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`View cart, ${packs} items, about ${rupees(estimate)}`}
+      accessibilityLabel={`View packs, ${name}, ${subtitle}, about ${rupees(estimate)}`}
       onPress={() => router.push('/cart')}
       style={[styles.cartbar, { bottom }]}
       testID="cart-bar"
@@ -153,20 +166,18 @@ export function CartBar({ subtitle, bottom = 12 }: { subtitle?: string | null; b
         ))}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={14} weight="bold" color={colors.pure} numberOfLines={1}>
-          {packs} {packs === 1 ? 'item' : 'items'} · {rupees(estimate)}
+        <T size={13} weight="bold" color={colors.pure} numberOfLines={1}>
+          {`${name} · ${rupees(estimate)}`}
         </T>
-        {subtitle ? (
-          <T size={11} color="rgba(255,255,255,0.92)" numberOfLines={1}>
-            {subtitle}
-          </T>
-        ) : null}
+        <T size={11} color="rgba(255,255,255,0.92)" numberOfLines={1}>
+          {subtitle}
+        </T>
       </View>
       <View style={styles.go}>
-        <T size={14} weight="bold" color={colors.pure}>
-          View cart
+        <T size={13} weight="bold" color={colors.pure}>
+          View packs
         </T>
-        <Icon as={ChevronRight} size={16} color={colors.pure} strokeWidth={2.5} />
+        <Icon as={ChevronRight} size={15} color={colors.pure} strokeWidth={2.4} />
       </View>
     </Pressable>
   );
@@ -405,7 +416,7 @@ export function BannerCard({ banner, width }: { banner: HomeBanner; width: numbe
               {banner.eyebrow}
             </T>
           ) : null}
-          <T size={18} weight="bold" color={colors.pure} style={{ lineHeight: 22, marginTop: 4 }}>
+          <T size={15} weight="bold" color={colors.pure} style={{ lineHeight: 19, marginTop: 2 }}>
             {banner.title}
           </T>
         </View>
@@ -431,7 +442,7 @@ export function BannerCard({ banner, width }: { banner: HomeBanner; width: numbe
       <View style={styles.bnText}>
         {banner.eyebrow ? (
           <T
-            size={10}
+            size={9.5}
             weight="semibold"
             color={colors.pure}
             style={{ letterSpacing: 1.2, opacity: 0.9 }}
@@ -440,19 +451,20 @@ export function BannerCard({ banner, width }: { banner: HomeBanner; width: numbe
           </T>
         ) : null}
         <T
-          size={19}
+          size={15}
           weight="bold"
           color={colors.pure}
-          style={{ lineHeight: 23, marginTop: 4, marginBottom: 12 }}
+          numberOfLines={2}
+          style={{ lineHeight: 19, marginTop: 2, marginBottom: 8 }}
         >
           {banner.title}
         </T>
         {banner.ctaLabel ? (
           <View style={styles.pill}>
-            <T size={12} weight="semibold">
+            <T size={11.5} weight="semibold">
               {banner.ctaLabel}
             </T>
-            <Icon as={ChevronRight} size={14} />
+            <Icon as={ChevronRight} size={13} strokeWidth={2.4} />
           </View>
         ) : null}
       </View>
@@ -483,12 +495,12 @@ export function InfoStrip({
 }) {
   return (
     <View style={[styles.strip, dark ? { backgroundColor: colors.ink } : null]}>
-      <Icon as={icon} size={18} color={dark ? colors.orange : colors.deep} />
+      <Icon as={icon} size={15} color={dark ? colors.orange : colors.deep} strokeWidth={2.4} />
       <T
-        size={13}
+        size={12}
         weight={dark ? 'regular' : 'semibold'}
         color={dark ? colors.pure : colors.deep}
-        style={{ flex: 1 }}
+        style={{ flexShrink: 1 }}
       >
         {text}
       </T>
@@ -505,47 +517,47 @@ export const fontFamily = font;
 
 const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
-  cat: { alignItems: 'center', gap: 6 },
+  cat: { alignItems: 'center', gap: 3 },
   catTile: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: radius.xl,
+    borderRadius: 14,
     backgroundColor: colors.tint,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
   catCut: { width: '86%', height: '86%' },
-  catLabel: { textAlign: 'center', lineHeight: 15 },
-  secH: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 8 },
+  catLabel: { textAlign: 'center', lineHeight: 13 },
+  secH: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 },
   circleBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cartbar: {
     position: 'absolute',
-    left: 12,
-    right: 12,
-    height: 58,
-    borderRadius: radius.xl,
+    left: 10,
+    right: 10,
+    height: 50,
+    borderRadius: 14,
     backgroundColor: colors.orange,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 8,
-    paddingRight: 10,
-    gap: 10,
+    paddingRight: 8,
+    gap: 8,
     zIndex: 10,
     ...shadow.orange,
   },
   thumbs: { flexDirection: 'row' },
   thumb: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: colors.pure,
     borderWidth: 2,
     borderColor: colors.orange,
@@ -553,15 +565,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  thumbImg: { width: 30, height: 30 },
+  thumbImg: { width: 26, height: 26 },
   go: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
     backgroundColor: 'rgba(0,0,0,0.14)',
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 11,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
   },
   sheetRoot: { flex: 1, justifyContent: 'flex-end' },
   dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.dim },
@@ -622,20 +634,20 @@ const styles = StyleSheet.create({
   fieldCompact: { height: 46, borderRadius: 12 },
   fieldFocus: { borderWidth: 2, borderColor: colors.orange },
   input: { flex: 1, fontFamily: font.medium, fontSize: 15, color: colors.ink, paddingVertical: 0 },
-  bn: { height: 168, borderRadius: radius.card, overflow: 'hidden' },
-  story: { height: 150, borderRadius: radius.card, overflow: 'hidden' },
-  bnText: { position: 'absolute', left: 16, top: 16, width: 190 },
+  bn: { height: 116, borderRadius: 16, overflow: 'hidden' },
+  story: { height: 130, borderRadius: 16, overflow: 'hidden' },
+  bnText: { position: 'absolute', left: 14, top: 12, width: 190 },
   pill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: colors.pure,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: radius.pill,
   },
-  dots: { flexDirection: 'row', gap: 5, justifyContent: 'center', marginTop: 10 },
+  dots: { flexDirection: 'row', gap: 5, justifyContent: 'center', marginTop: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.15)' },
   dotOn: { width: 18, backgroundColor: colors.orange },
   strip: {
@@ -643,9 +655,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    minHeight: 38,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    gap: 6,
+    minHeight: 30,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
   },
 });

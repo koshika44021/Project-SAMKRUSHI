@@ -4,6 +4,7 @@ import {
   CHECKOUT_SETTING_KEYS,
   checkoutRequestSchema,
   createOrderRequestSchema,
+  orderListItemSchema,
   parseCheckoutSetting,
   paymentActionSchema,
   quoteChangedPayloadSchema,
@@ -246,5 +247,40 @@ describe('checkout settings', () => {
         'rate_limit.checkout',
       ]),
     );
+  });
+});
+
+describe('order list row', () => {
+  const row = {
+    id: ID,
+    orderNumber: 'SAM-ORD-000123',
+    status: 'delivered',
+    paymentStatus: 'captured',
+    paymentMethod: 'online',
+    totalPaise: 30400,
+    delivery: { date: '2026-12-16', startsAt: '06:00', endsAt: '08:00' },
+    placedAt: '2026-12-15T14:42:00Z',
+    cancelledAt: null,
+    deliveredAt: '2026-12-16T01:42:00Z',
+    itemCount: 9,
+    imageKeys: [],
+    packs: [
+      { packType: 'three_day', name: '3-day pack', itemCount: 6 },
+      { packType: 'five_day', name: '5-day pack', itemCount: 2 },
+    ],
+    refundStatus: null,
+  };
+
+  it('carries the packs of the order in label order (design m2-app 13)', () => {
+    const parsed = orderListItemSchema.parse(row);
+    expect(parsed.packs.map((p) => `${p.name} · ${p.itemCount}`)).toEqual([
+      '3-day pack · 6',
+      '5-day pack · 2',
+    ]);
+    expect(orderListItemSchema.safeParse({ ...row, packs: [] }).success).toBe(true);
+    expect(
+      orderListItemSchema.safeParse({ ...row, packs: [{ ...row.packs[0], packType: 'two_day' }] })
+        .success,
+    ).toBe(false);
   });
 });

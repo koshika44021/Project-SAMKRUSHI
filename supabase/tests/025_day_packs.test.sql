@@ -249,6 +249,12 @@ select is(public.customer_create_order(tests.req(jsonb_build_array(
 select is((select count(*)::int from public.order_day_packs), 2, 'the customer reads their order''s packs');
 select is(jsonb_array_length(public.customer_get_order_status((tests.ctx('o1') #>> '{order,id}')::uuid) -> 'packs'), 2,
   'the order status shows the packs');
+select results_eq(
+  $$select p ->> 'packType', p ->> 'name', (p ->> 'itemCount')::int
+    from jsonb_array_elements(public.customer_order_list('all') -> 0 -> 'packs') p$$,
+  $$values ('three_day', '3-day pack', 1), ('five_day', '5-day pack', 2)$$,
+  'My orders lists the order''s packs in label order');
+select ok((public.customer_order_list('all') -> 0) ? 'deliveredAt', 'and when it was delivered');
 select tests.clear_authentication();
 
 select is((select count(*)::int from public.order_day_packs where order_id = (tests.ctx('o1') #>> '{order,id}')::uuid), 2,

@@ -1,7 +1,7 @@
 import type { PaymentMethod } from '@samkrushi/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Banknote, Lock, ShieldCheck, Wallet } from 'lucide-react-native';
+import { Banknote, Lock, Package, ShieldCheck, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { useCheckout } from '@/features/data/use-checkout';
 import { ApiClientError } from '@/lib/api';
 import { rupees } from '@/lib/format';
 import { resolveImageUrl } from '@/lib/images';
-import { colors, radius } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 /**
  * Payment (ANDROID §4.14, design 15). Shows the SERVER total and the payment
@@ -24,11 +24,12 @@ export default function PaymentScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [method, setMethod] = useState<PaymentMethod>('online');
-  const { delivery, lines, input, quote } = useCheckout(method);
+  const { delivery, cart, packs, input, quote } = useCheckout(method);
   const [busy, setBusy] = useState(false);
   const q = quote.data;
   const cod = q?.paymentMethods.find((m) => m.method === 'cod');
-  const packs = lines.reduce((sum, l) => sum + l.quantity, 0);
+  // The ticked packs go into this order (decision 78).
+  const lines = cart.packs.filter((p) => p.ticked).flatMap((p) => p.lines);
 
   const pay = async () => {
     if (!q || !input || !q.canPlaceOrder) {
@@ -71,16 +72,17 @@ export default function PaymentScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <AppBar
+        compact
         title="Payment"
-        subtitle={`${packs} ${packs === 1 ? 'item' : 'items'}${delivery.headline ? ` · ${delivery.headline}` : ''}`}
+        subtitle={`${packs.length} ${packs.length === 1 ? 'pack' : 'packs'}${delivery.headline ? ` · ${delivery.headline}` : ''}`}
         onBack={() => router.back()}
         line
         right={
           <View style={{ alignItems: 'flex-end' }}>
-            <T size={12} color={colors.ink2}>
+            <T size={10.5} color={colors.ink2}>
               To pay
             </T>
-            <T size={18} weight="bold" testID="payment-total">
+            <T size={15} weight="bold" testID="payment-total">
               {q ? rupees(q.totalPaise) : '…'}
             </T>
           </View>
@@ -88,10 +90,35 @@ export default function PaymentScreen() {
       />
       <ScrollView
         style={{ backgroundColor: colors.surface }}
-        contentContainerStyle={{ padding: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 10, paddingBottom: 14 }}
       >
-        <T size={13} weight="semibold" color={colors.ink2} style={styles.caps}>
-          RECOMMENDED
+        {q?.packs.length ? (
+          // One row per pack in this order (design m2-app 11).
+          <View style={styles.packs} testID="payment-packs">
+            {q.packs.map((pack, i) => (
+              <View
+                key={pack.packType}
+                style={[styles.packRow, i > 0 ? styles.packRowLine : null]}
+                testID={`payment-pack-${pack.packType}`}
+              >
+                <IconBox icon={Package} size={32} />
+                <View style={{ flex: 1 }}>
+                  <T size={13.5} weight="semibold">
+                    {pack.name}
+                  </T>
+                  <T size={11.5} color={colors.ink2}>
+                    {`${pack.itemCount} ${pack.itemCount === 1 ? 'item' : 'items'} · one delivery`}
+                  </T>
+                </View>
+                <T size={14} weight="bold">
+                  {rupees(pack.subtotalPaise)}
+                </T>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <T size={11.5} weight="semibold" color={colors.ink2} style={styles.caps}>
+          PAY WITH
         </T>
         <Pressable
           accessibilityRole="radio"
@@ -101,21 +128,21 @@ export default function PaymentScreen() {
           testID="pay-online"
         >
           <View style={styles.optionHead}>
-            <IconBox icon={Wallet} size={48} />
+            <IconBox icon={Wallet} size={36} />
             <View style={{ flex: 1 }}>
-              <T size={16} weight="semibold">
+              <T size={13.5} weight="semibold">
                 Pay online
               </T>
-              <T size={13} color={colors.ink2}>
+              <T size={11.5} color={colors.ink2}>
                 UPI, cards, net banking
               </T>
             </View>
             <Radio on={method === 'online'} />
           </View>
           <View style={styles.chips}>
-            {['UPI', 'Cards', 'Net banking'].map((label) => (
+            {['UPI', 'CARDS', 'NET BANKING'].map((label) => (
               <View key={label} style={styles.chip}>
-                <T size={12} weight="bold">
+                <T size={10.5} weight="bold">
                   {label}
                 </T>
               </View>
@@ -123,9 +150,6 @@ export default function PaymentScreen() {
           </View>
         </Pressable>
 
-        <T size={13} weight="semibold" color={colors.ink2} style={[styles.caps, { marginTop: 22 }]}>
-          OTHER OPTIONS
-        </T>
         <Pressable
           accessibilityRole="radio"
           accessibilityState={{ checked: method === 'cod', disabled: !cod?.available }}
@@ -133,18 +157,19 @@ export default function PaymentScreen() {
           onPress={() => setMethod('cod')}
           style={[
             styles.option,
+            { marginTop: 8 },
             method === 'cod' ? styles.optionOn : null,
-            !cod?.available ? { opacity: 0.55 } : null,
+            !cod?.available ? { opacity: 0.45 } : null,
           ]}
           testID="pay-cod"
         >
           <View style={styles.optionHead}>
-            <IconBox icon={Banknote} size={48} />
+            <IconBox icon={Banknote} size={36} />
             <View style={{ flex: 1 }}>
-              <T size={16} weight="semibold">
+              <T size={13.5} weight="semibold">
                 Cash on delivery
               </T>
-              <T size={13} color={colors.ink2}>
+              <T size={11.5} color={colors.ink2}>
                 {cod?.available ? 'Pay when your order arrives' : 'Not available for this order'}
               </T>
             </View>
@@ -153,21 +178,22 @@ export default function PaymentScreen() {
         </Pressable>
 
         <View style={styles.note}>
-          <Icon as={ShieldCheck} size={20} color={colors.deep} />
-          <T size={13} color={colors.ink2} style={{ flex: 1 }}>
+          <Icon as={ShieldCheck} size={17} color={colors.deep} />
+          <T size={11.5} color={colors.ink2} style={{ flex: 1, lineHeight: 16 }}>
             {method === 'online'
               ? "You'll pay on a secure Razorpay page and come straight back to SAMKRUSHI."
               : 'Keep the exact amount ready. Your order is confirmed now.'}
           </T>
         </View>
         {q && !q.canPlaceOrder ? (
-          <T size={13} weight="semibold" color={colors.deep} style={{ marginTop: 12 }}>
+          <T size={12} weight="semibold" color={colors.deep} style={{ marginTop: 8 }}>
             Your order needs a review before payment.
           </T>
         ) : null}
       </ScrollView>
-      <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
+      <View style={[styles.foot, { paddingBottom: insets.bottom + 8 }]}>
         <Button
+          compact
           label={
             q
               ? method === 'online'
@@ -198,39 +224,57 @@ function Radio({ on }: { on: boolean }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  caps: { letterSpacing: 1, marginBottom: 10 },
-  option: {
+  caps: { letterSpacing: 0.6, marginTop: 14, marginBottom: 8, marginHorizontal: 4 },
+  packs: {
     backgroundColor: colors.pure,
-    borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    padding: 16,
-  },
-  optionOn: { borderColor: colors.orange, borderWidth: 2 },
-  optionHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginLeft: 62 },
-  chip: {
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 2,
+  },
+  packRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
+  packRowLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  option: {
+    backgroundColor: colors.pure,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  optionOn: { borderColor: colors.orange, borderWidth: 2 },
+  optionHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, marginLeft: 48 },
+  chip: {
+    height: 26,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 7,
+    paddingHorizontal: 9,
     backgroundColor: colors.pure,
   },
   radio: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
-    borderColor: colors.lineStrong,
+    borderColor: 'rgba(0,0,0,0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioOn: { borderColor: colors.orange, backgroundColor: colors.orange },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.pure },
-  note: { flexDirection: 'row', gap: 10, marginTop: 22, paddingHorizontal: 4 },
+  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.pure },
+  note: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+    marginTop: 14,
+    marginHorizontal: 6,
+  },
   foot: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: 10,
     backgroundColor: colors.pure,
     borderTopWidth: 1,

@@ -112,11 +112,14 @@ export function HighlightRow({
   const shown = highlights.slice(0, max);
   if (shown.length === 0) return null;
   return (
-    <View style={[styles.highlights, compact ? { gap: 8 } : null]} testID="nutrient-highlights">
+    <View
+      style={[styles.highlights, compact ? { columnGap: 8, rowGap: 0, marginTop: 3 } : null]}
+      testID="nutrient-highlights"
+    >
       {shown.map((h) => (
         <View key={h.key} style={styles.highlight}>
-          <Arrow size={compact ? 12 : 16} />
-          <T size={compact ? 11 : 13} weight="semibold">
+          <Arrow size={compact ? 11 : 16} />
+          <T size={compact ? 10 : 13} weight="semibold">
             {compact ? h.short : h.text}
           </T>
         </View>
@@ -289,6 +292,48 @@ export function AboutValuesSheet({ visible, onClose }: { visible: boolean; onClo
   );
 }
 
+/**
+ * One line on pack, order and "Fill my pack" rows (design 09): energy and
+ * protein for the line's quantity, and the main highlight.
+ */
+export function RowNutrition({
+  product,
+  sku,
+  quantity,
+}: {
+  product: CatalogProduct;
+  sku: CatalogSku;
+  quantity: number;
+}) {
+  const values = skuNutrition(product, sku);
+  if (!values) return null;
+  const kcal = values.amounts.energyKcal;
+  const protein = values.amounts.proteinG;
+  const top = values.highlights[0];
+  return (
+    <View style={styles.rowLine} testID={`row-nutrition-${product.productCode}`}>
+      <T size={10} color={colors.ink2} numberOfLines={1} style={{ flexShrink: 1 }}>
+        <T size={10} weight="semibold">
+          {kcal === null ? '—' : String(Math.round(kcal * quantity))}
+        </T>
+        {' kcal · '}
+        <T size={10} weight="semibold">
+          {formatNutrient('proteinG', protein === null ? null : protein * quantity)}
+        </T>
+        {top ? ' protein · ' : ' protein'}
+      </T>
+      {top ? (
+        <>
+          <Arrow size={10} />
+          <T size={10} color={colors.ink2}>
+            {top.short}
+          </T>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 /** Two lines of key values and up to three highlights on a product card (design 05). */
 export function CardNutrition({ product, sku }: { product: CatalogProduct; sku: CatalogSku }) {
   const values = skuNutrition(product, sku);
@@ -301,33 +346,33 @@ export function CardNutrition({ product, sku }: { product: CatalogProduct; sku: 
     <View testID={`card-nutrition-${product.productCode}`}>
       <View style={styles.cardBox}>
         <T
-          size={10.5}
+          size={9.5}
           color={colors.ink2}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
-          <T size={10.5} weight="bold">
+          <T size={9.5} weight="semibold" color={colors.ink}>
             {kcal}
           </T>
           {' kcal · '}
-          <T size={10.5} weight="bold">
+          <T size={9.5} weight="semibold" color={colors.ink}>
             {protein}
           </T>
           {' protein'}
         </T>
         <T
-          size={10.5}
+          size={9.5}
           color={colors.ink2}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
-          <T size={10.5} weight="bold">
+          <T size={9.5} weight="semibold" color={colors.ink}>
             {carbs}
           </T>
           {' carbs · '}
-          <T size={10.5} weight="bold">
+          <T size={9.5} weight="semibold" color={colors.ink}>
             {fibre}
           </T>
           {' fibre'}
@@ -396,10 +441,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rowLine: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 1 },
   cardBox: {
     marginTop: 4,
     backgroundColor: colors.surface,
-    borderRadius: 8,
+    borderRadius: 7,
     paddingHorizontal: 6,
     paddingVertical: 3,
   },

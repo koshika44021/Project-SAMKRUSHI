@@ -7,9 +7,9 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
+  Package,
   Search,
   Share2,
-  ShoppingBag,
   Sun,
   Truck,
 } from 'lucide-react-native';
@@ -38,10 +38,11 @@ import { AddControl, ProductCard } from '@/components/product-card';
 import { Button, Card, Icon, IconBox, RoundButton, T, Tag } from '@/components/ui';
 import { queryKeys, useCatalog, useProductDetail } from '@/features/data/queries';
 import { useDelivery } from '@/features/data/use-delivery';
+import { usePackSummaries } from '@/features/data/use-packs';
 import { apiGet } from '@/lib/api';
 import { clockShort, dateParts, dayLabel, rupees, timeIst } from '@/lib/format';
 import { isPhoto, resolveImageUrl } from '@/lib/images';
-import { useCartStore } from '@/store/cart-store';
+import { selectSelectedLines, useCartStore } from '@/store/cart-store';
 import { useLocationStore } from '@/store/location-store';
 import { colors, radius } from '@/theme/tokens';
 
@@ -65,8 +66,12 @@ export default function ProductScreen() {
   const skuId = sku?.skuId ?? null;
   const [aboutOpen, setAboutOpen] = useState(false);
   const values = product ? skuNutrition(product, sku) : null;
-  const inCart = useCartStore((s) => s.cart.lines.find((l) => l.skuId === skuId)?.quantity ?? 0);
+  const inCart = useCartStore(
+    (s) => selectSelectedLines(s).find((l) => l.skuId === skuId)?.quantity ?? 0,
+  );
   const add = useCartStore((s) => s.add);
+  const packs = usePackSummaries();
+  const packName = packs.name(packs.selected);
   const soldOut = product ? product.availabilityStatus === 'unavailable' : false;
 
   // Out of stock: check the next delivery dates with open slots (server truth).
@@ -102,10 +107,6 @@ export default function ProductScreen() {
       : null,
   );
   const relatedItems = (related.data?.products ?? []).filter((p) => p.productId !== id);
-  const deliveryText =
-    delivery.dayText && delivery.slot
-      ? `${delivery.dayText}, ${clockShort(delivery.slot.startsAt)}`
-      : delivery.dayText;
   const cutoff = delivery.slots.data?.days
     .find((d) => d.date === delivery.date)
     ?.slots.find((s) => s.id === delivery.slot?.id)?.cutoffAt;
@@ -413,11 +414,9 @@ export default function ProductScreen() {
               keyExtractor={(p) => p.productId}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 10, paddingRight: 16 }}
+              contentContainerStyle={{ gap: 8, paddingRight: 16 }}
               style={{ marginRight: -16 }}
-              renderItem={({ item }) => (
-                <ProductCard product={item} width={138} deliveryText={deliveryText} />
-              )}
+              renderItem={({ item }) => <ProductCard product={item} width={150} />}
             />
           </View>
         ) : null}
@@ -438,11 +437,11 @@ export default function ProductScreen() {
           />
         ) : sku ? (
           <>
-            <View style={{ minWidth: 72 }}>
-              <T size={12} color={colors.ink2}>
+            <View style={{ minWidth: 64 }}>
+              <T size={11} color={colors.ink2}>
                 {sku.label}
               </T>
-              <T size={20} weight="bold">
+              <T size={18} weight="bold">
                 {rupees(sku.pricePaise)}
               </T>
             </View>
@@ -451,9 +450,11 @@ export default function ProductScreen() {
                 <AddControl product={product} sku={sku} size="row" />
               </View>
             ) : (
+              // Items go into the selected pack (ADR-0021 §3; design m2-app 15).
               <Button
-                label="Add to cart"
-                icon={<Icon as={ShoppingBag} size={20} color={colors.pure} />}
+                compact
+                label={`Add to ${packName}`}
+                icon={<Icon as={Package} size={18} color={colors.pure} strokeWidth={2.2} />}
                 disabled={sku.maxOrderable === 0}
                 style={{ flex: 1 }}
                 testID="add-to-cart"
@@ -657,9 +658,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingTop: 8,
     backgroundColor: colors.pure,
     borderTopWidth: 1,
     borderTopColor: colors.line,

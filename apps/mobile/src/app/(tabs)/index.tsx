@@ -22,22 +22,28 @@ import {
   Skeleton,
   StateView,
 } from '@/components/blocks';
+import { FocusStatusBar } from '@/components/focus-status-bar';
+import { FillPackSheet, PackSelector, PackStrip } from '@/components/packs';
 import { PendingCheckoutBanner } from '@/components/pending-checkout-banner';
 import { ProductCard } from '@/components/product-card';
 import { SlotSheet } from '@/components/slot-sheet';
-import { FocusStatusBar } from '@/components/focus-status-bar';
 import { Icon, T } from '@/components/ui';
 import { useSession } from '@/features/data/auth';
 import { useAddresses, useCatalog, useCategories } from '@/features/data/queries';
 import { useDelivery } from '@/features/data/use-delivery';
 import { ApiClientError } from '@/lib/api';
-import { clockShort } from '@/lib/format';
 import { productImageUrl } from '@/lib/images';
-import { colors, gradients, radius, shadow } from '@/theme/tokens';
+import { useCartStore } from '@/store/cart-store';
+import { colors, gradients, shadow } from '@/theme/tokens';
 
 const basket = require('../../../assets/images/photos/hero-basket.jpg') as number;
 
-/** Home (ANDROID §4.3, design 07). Everything shown comes from the backend. */
+/**
+ * Home (ANDROID §4.3; design m2-app 05): the pack selector under the search
+ * bar, the pack strip with the family meter and "Fill my pack", then the
+ * shop. Items added anywhere go into the selected pack (ADR-0021 §3).
+ * Everything shown comes from the backend.
+ */
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -45,10 +51,12 @@ export default function HomeScreen() {
   const { session } = useSession();
   const addresses = useAddresses(Boolean(session));
   const categories = useCategories();
+  const selected = useCartStore((s) => s.cart.selected);
   const [tab, setTab] = useState<string>('all');
   const [slotOpen, setSlotOpen] = useState(false);
+  const [fillOpen, setFillOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
-  // Once the search sheet sticks to the top, it needs a status-bar spacer.
+  // Once the search block sticks to the top, it needs a status-bar spacer.
   const [headerHeight, setHeaderHeight] = useState(0);
   const [stuck, setStuck] = useState(false);
 
@@ -63,10 +71,6 @@ export default function HomeScreen() {
       : null,
   );
   const products = useMemo(() => catalog.data?.products ?? [], [catalog.data]);
-  const deliveryText =
-    delivery.dayText && delivery.slot
-      ? `${delivery.dayText}, ${clockShort(delivery.slot.startsAt)}`
-      : delivery.dayText;
 
   const tree = categories.data;
   const tabs = useMemo(
@@ -102,7 +106,8 @@ export default function HomeScreen() {
   const heroBanners = banners.filter((b) => b.style === 'hero');
   const storyBanners = banners.filter((b) => b.style === 'story');
   const defaultAddress = addresses.data?.find((a) => a.isDefault);
-  const bannerWidth = Math.min(300, width - 48);
+  const bannerWidth = Math.min(286, width - 48);
+  const cardWidth = (width - 24 - 8) / 2;
 
   const addressLine = defaultAddress
     ? {
@@ -119,7 +124,7 @@ export default function HomeScreen() {
         contentContainerStyle={{ paddingBottom: 110 }}
         scrollEventThrottle={32}
         onScroll={(e) => {
-          const next = headerHeight > 0 && e.nativeEvent.contentOffset.y > headerHeight - 18;
+          const next = headerHeight > 0 && e.nativeEvent.contentOffset.y > headerHeight - 12;
           if (next !== stuck) setStuck(next);
         }}
         refreshControl={
@@ -139,7 +144,7 @@ export default function HomeScreen() {
         <LinearGradient
           colors={gradients.header}
           locations={[0, 0.7, 1]}
-          style={[styles.head, { paddingTop: 6 }]}
+          style={[styles.head, { paddingTop: 4 }]}
           onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
         >
           <View style={styles.headTop}>
@@ -151,16 +156,16 @@ export default function HomeScreen() {
               testID="home-delivery"
             >
               <View style={styles.row4}>
-                <Icon as={Sun} size={13} color={colors.pure} />
-                <T size={12} weight="medium" color="rgba(255,255,255,0.92)">
+                <Icon as={Sun} size={13} color={colors.pure} strokeWidth={2.2} />
+                <T size={11} weight="medium" color="rgba(255,255,255,0.92)">
                   Delivery
                 </T>
               </View>
               <T
-                size={25}
+                size={20}
                 weight="bold"
                 color={colors.pure}
-                style={{ letterSpacing: -0.4, lineHeight: 32 }}
+                style={{ letterSpacing: -0.3, lineHeight: 26 }}
               >
                 {delivery.headline ?? 'Choose a delivery date'}
               </T>
@@ -171,33 +176,33 @@ export default function HomeScreen() {
               onPress={() => router.push('/(tabs)/account')}
               style={styles.avatar}
             >
-              <Icon as={User} size={22} />
+              <Icon as={User} size={18} />
             </Pressable>
           </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Change delivery location"
             onPress={() => router.push('/pin')}
-            style={[styles.row4, { marginTop: 2 }]}
+            style={styles.row4}
           >
             <T
-              size={13}
+              size={12}
               weight="medium"
               color={colors.pure}
               numberOfLines={1}
               style={{ flexShrink: 1 }}
             >
-              <T size={13} weight="bold" color={colors.pure}>
+              <T size={12} weight="bold" color={colors.pure}>
                 {addressLine.label}
               </T>
               {addressLine.text ? ` – ${addressLine.text}` : ''}
             </T>
-            <Icon as={ChevronDown} size={16} color={colors.pure} />
+            <Icon as={ChevronDown} size={15} color={colors.pure} strokeWidth={2.4} />
           </Pressable>
         </LinearGradient>
 
-        {/* White sheet: search + category tabs (sticky) */}
-        <View style={styles.sheet}>
+        {/* White sheet: search and the pack selector (sticky; square once stuck) */}
+        <View style={[styles.sheet, stuck ? styles.sheetStuck : null]}>
           <Pressable
             accessibilityRole="search"
             accessibilityLabel="Search products"
@@ -205,11 +210,17 @@ export default function HomeScreen() {
             style={styles.search}
             testID="home-search"
           >
-            <Icon as={Search} size={20} />
-            <T size={14} color={colors.ink2}>
+            <Icon as={Search} size={18} />
+            <T size={13} color={colors.ink2}>
               Search for fruits and vegetables
             </T>
           </Pressable>
+          <PackSelector />
+          <View style={{ height: 8 }} />
+        </View>
+
+        <View style={{ backgroundColor: colors.white }}>
+          <PackStrip onFill={() => setFillOpen(true)} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -232,19 +243,19 @@ export default function HomeScreen() {
                       colors={gradients.tabOn}
                       style={[
                         StyleSheet.absoluteFill,
-                        { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
+                        { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
                       ]}
                     />
                   ) : null}
                   <View style={styles.tabImg}>
                     <Image
                       source={url ? { uri: url } : basket}
-                      style={url ? styles.tabCut : styles.tabPhoto}
+                      style={styles.tabPic}
                       contentFit={url ? 'contain' : 'cover'}
                     />
                   </View>
                   <T
-                    size={12}
+                    size={11}
                     weight={on ? 'semibold' : 'medium'}
                     color={on ? colors.ink : colors.ink2}
                     numberOfLines={1}
@@ -256,6 +267,7 @@ export default function HomeScreen() {
               );
             })}
           </ScrollView>
+          <View style={styles.tabsRule} />
         </View>
 
         <PendingCheckoutBanner />
@@ -278,12 +290,10 @@ export default function HomeScreen() {
             <View style={styles.grid}>
               {catalog.isLoading
                 ? [0, 1, 2, 3].map((i) => (
-                    <Skeleton key={i} style={{ width: '48%', height: 230 }} />
+                    <Skeleton key={i} style={{ width: cardWidth, height: 210 }} />
                   ))
                 : products.map((p) => (
-                    <View key={p.productId} style={{ width: '48%' }}>
-                      <ProductCard product={p} deliveryText={deliveryText} />
-                    </View>
+                    <ProductCard key={p.productId} product={p} width={cardWidth} />
                   ))}
             </View>
             {!catalog.isLoading && products.length === 0 ? (
@@ -299,11 +309,11 @@ export default function HomeScreen() {
                   keyExtractor={(b) => b.id}
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  snapToInterval={bannerWidth + 10}
+                  snapToInterval={bannerWidth + 8}
                   decelerationRate="fast"
-                  contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingTop: 18 }}
+                  contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingTop: 10 }}
                   onMomentumScrollEnd={(e) =>
-                    setBannerIndex(Math.round(e.nativeEvent.contentOffset.x / (bannerWidth + 10)))
+                    setBannerIndex(Math.round(e.nativeEvent.contentOffset.x / (bannerWidth + 8)))
                   }
                   renderItem={({ item }) => <BannerCard banner={item} width={bannerWidth} />}
                 />
@@ -318,7 +328,7 @@ export default function HomeScreen() {
                   action={{ label: 'See all', onPress: () => router.push('/(tabs)/categories') }}
                 />
                 <View style={styles.cats}>
-                  {leafCategories.slice(0, 8).map((c) => (
+                  {leafCategories.slice(0, 4).map((c) => (
                     <View key={c.id} style={styles.catCell}>
                       <CategoryTile
                         name={c.name}
@@ -335,9 +345,9 @@ export default function HomeScreen() {
             ) : null}
 
             {catalog.isLoading ? (
-              <View style={[styles.sec, { flexDirection: 'row', gap: 10 }]}>
+              <View style={[styles.sec, { flexDirection: 'row', gap: 8 }]}>
                 {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} style={{ width: 138, height: 230 }} />
+                  <Skeleton key={i} style={{ width: 150, height: 210 }} />
                 ))}
               </View>
             ) : rails.length === 0 ? (
@@ -361,16 +371,14 @@ export default function HomeScreen() {
                       keyExtractor={(p) => p.productId}
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={{ gap: 10, paddingRight: 16 }}
-                      style={{ marginRight: -16 }}
-                      renderItem={({ item }) => (
-                        <ProductCard product={item} width={138} deliveryText={deliveryText} />
-                      )}
+                      contentContainerStyle={{ gap: 8, paddingRight: 12 }}
+                      style={{ marginRight: -12 }}
+                      renderItem={({ item }) => <ProductCard product={item} width={150} />}
                     />
                   </View>
                   {i === 0 && storyBanners[0] ? (
-                    <View style={[styles.sec, { paddingTop: 28 }]}>
-                      <BannerCard banner={storyBanners[0]} width={width - 32} />
+                    <View style={[styles.sec, { paddingTop: 16 }]}>
+                      <BannerCard banner={storyBanners[0]} width={width - 24} />
                     </View>
                   ) : null}
                 </View>
@@ -380,6 +388,7 @@ export default function HomeScreen() {
         )}
       </ScrollView>
       <SlotSheet visible={slotOpen} onClose={() => setSlotOpen(false)} />
+      <FillPackSheet packType={selected} visible={fillOpen} onClose={() => setFillOpen(false)} />
     </View>
   );
 }
@@ -399,13 +408,13 @@ function EmptyForDate({ onChange }: { onChange: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  head: { paddingHorizontal: 16, paddingBottom: 30 },
-  headTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  head: { paddingHorizontal: 14, paddingBottom: 20 },
+  headTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 2 },
   row4: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colors.pure,
     alignItems: 'center',
     justifyContent: 'center',
@@ -413,54 +422,49 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: colors.white,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    marginTop: -18,
-    paddingTop: 14,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    marginTop: -12,
+    paddingTop: 10,
   },
+  sheetStuck: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   search: {
-    marginHorizontal: 16,
-    height: 48,
-    borderRadius: radius.lg,
+    marginHorizontal: 12,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: colors.pure,
     borderWidth: 1,
     borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
+    gap: 8,
+    paddingHorizontal: 12,
     ...shadow.soft,
   },
-  tabs: { gap: 4, paddingHorizontal: 12, paddingTop: 14 },
-  tab: {
-    width: 72,
-    alignItems: 'center',
-    gap: 4,
-    paddingTop: 6,
-    paddingBottom: 9,
-  },
+  tabs: { gap: 2, paddingHorizontal: 8, paddingTop: 8 },
+  tab: { width: 60, alignItems: 'center', gap: 2, paddingTop: 4, paddingBottom: 6 },
   tabImg: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabCut: { width: 40, height: 40 },
-  tabPhoto: { width: 40, height: 40 },
+  tabPic: { width: 30, height: 30 },
   tabBar: {
     position: 'absolute',
-    left: 14,
-    right: 14,
+    left: 12,
+    right: 12,
     bottom: 0,
     height: 3,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
     backgroundColor: colors.orange,
   },
-  sec: { paddingHorizontal: 16, paddingTop: 22 },
-  cats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, marginHorizontal: -5 },
-  catCell: { width: '25%', paddingHorizontal: 5 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 18 },
+  tabsRule: { height: 1, backgroundColor: colors.line },
+  sec: { paddingHorizontal: 12, paddingTop: 12 },
+  cats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginHorizontal: -4 },
+  catCell: { width: '25%', paddingHorizontal: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 },
 });

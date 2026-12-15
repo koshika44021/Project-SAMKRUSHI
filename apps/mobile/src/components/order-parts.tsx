@@ -46,7 +46,7 @@ export function OrderStatusPill({ status }: { status: OrderStatus }) {
         : { bg: colors.tint2, fg: colors.deep, border: colors.tint2 };
   return (
     <View style={[styles.pill, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-      <T size={12} weight="semibold" color={tone.fg}>
+      <T size={10.5} weight="semibold" color={tone.fg}>
         {ORDER_STATUS_LABELS[status]}
       </T>
     </View>
@@ -73,5 +73,12 @@ const styles = StyleSheet.create({
   },
   fill: { width: '100%', height: '100%' },
   cut: { width: '84%', height: '84%' },
-  pill: { borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
+  // m2 density (`.tagk`): 20 px high, 10.5 px type.
+  pill: {
+    height: 20,
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    paddingHorizontal: 7,
+  },
 });

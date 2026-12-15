@@ -1,52 +1,52 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Image } from 'expo-image';
+import type { CatalogProduct } from '@samkrushi/shared';
 import { router } from 'expo-router';
-import { ArrowLeft, ChevronRight, History, Search as SearchIcon, X } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ArrowLeft, ChevronDown, History, Search as SearchIcon, X } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CategoryTile, Field, StateView } from '@/components/blocks';
+import { CartBar, CategoryTile, Field, SectionHeader, StateView } from '@/components/blocks';
+import { defaultSku, ProductCard } from '@/components/product-card';
 import { Icon, T } from '@/components/ui';
 import { useCatalog, useCategories } from '@/features/data/queries';
 import { useDebouncedValue } from '@/features/data/use-debounced-value';
 import { useDelivery } from '@/features/data/use-delivery';
-import { isPhoto, resolveImageUrl } from '@/lib/images';
 import { colors, radius } from '@/theme/tokens';
 
 const RECENT_KEY = 'samkrushi.recent-searches.v1';
 const MAX_RECENT = 6;
 
-/** Bold the matching part of a name (case-insensitive). */
-function Highlight({ text, query }: { text: string; query: string }) {
-  const i = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-  if (i < 0)
-    return (
-      <T size={15} weight="medium">
-        {text}
-      </T>
-    );
-  return (
-    <T size={15} weight="medium" numberOfLines={1}>
-      {text.slice(0, i)}
-      <T size={15} weight="bold">
-        {text.slice(i, i + query.length)}
-      </T>
-      {text.slice(i + query.length)}
-    </T>
-  );
-}
+const SORTS = [
+  { key: 'relevance', label: 'Sort' },
+  { key: 'price-asc', label: 'Price: low to high' },
+  { key: 'price-desc', label: 'Price: high to low' },
+] as const;
+type SortKey = (typeof SORTS)[number]['key'];
+const price = (p: CatalogProduct) => defaultSku(p)?.pricePaise ?? 0;
 
 /**
- * Search (ANDROID §4.5, design 10). Matching happens on the server
- * (`get-catalog?q=`); input is debounced and query keys include the text, so
- * a stale response never replaces a newer one.
+ * Search (ANDROID §4.5; design m2-app 07, compact). Matching happens on the
+ * server (`get-catalog?q=`); input is debounced and query keys include the
+ * text, so a stale response never replaces a newer one. Results are product
+ * cards that add to the selected pack.
  */
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const cardWidth = (width - 24 - 8) / 2;
   const delivery = useDelivery();
   const categories = useCategories();
   const [text, setText] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
+  const [sort, setSort] = useState<SortKey>('relevance');
   const q = useDebouncedValue(text.trim(), 300);
 
   useEffect(() => {
@@ -73,14 +73,23 @@ export default function SearchScreen() {
       ? { businessDate: delivery.date, zoneId: delivery.context?.zoneId, q, pageSize: 30 }
       : null,
   );
-  const items = q.length >= 2 ? (results.data?.products ?? []) : [];
+  const items = useMemo(() => {
+    const list = q.length >= 2 ? [...(results.data?.products ?? [])] : [];
+    if (sort === 'price-asc') list.sort((a, b) => price(a) - price(b));
+    if (sort === 'price-desc') list.sort((a, b) => price(b) - price(a));
+    return list;
+  }, [q, results.data, sort]);
   const leaves = [
     ...(categories.data?.groups.flatMap((g) => g.children) ?? []),
     ...(categories.data?.ungrouped ?? []),
   ];
+  const nextSort = () => {
+    const i = SORTS.findIndex((s) => s.key === sort);
+    setSort(SORTS[(i + 1) % SORTS.length]?.key ?? 'relevance');
+  };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 4 }]}>
       <View style={styles.head}>
         <Pressable
           accessibilityRole="button"
@@ -88,9 +97,10 @@ export default function SearchScreen() {
           onPress={() => router.back()}
           hitSlop={10}
         >
-          <Icon as={ArrowLeft} size={24} />
+          <Icon as={ArrowLeft} size={21} />
         </Pressable>
         <Field
+          compact
           autoFocus
           value={text}
           onChangeText={setText}
@@ -98,8 +108,9 @@ export default function SearchScreen() {
           returnKeyType="search"
           onSubmitEditing={() => text.trim().length >= 2 && remember(text.trim())}
           containerStyle={{ flex: 1 }}
+          style={{ fontSize: 13 }}
           accessibilityLabel="Search products"
-          leading={<Icon as={SearchIcon} size={20} />}
+          leading={<Icon as={SearchIcon} size={17} />}
           testID="search-input"
           trailing={
             results.isFetching && q ? (
@@ -111,7 +122,7 @@ export default function SearchScreen() {
                 onPress={() => setText('')}
                 hitSlop={10}
               >
-                <Icon as={X} size={20} color={colors.ink2} />
+                <Icon as={X} size={16} color={colors.ink2} />
               </Pressable>
             ) : null
           }
@@ -133,52 +144,57 @@ export default function SearchScreen() {
             body="Try another name, like tomato or banana."
           />
         ) : (
-          <FlatList
-            data={items}
-            keyExtractor={(p) => p.productId}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingHorizontal: 16 }}
-            testID="search-results"
-            renderItem={({ item }) => {
-              const url = resolveImageUrl(item.images[0]?.url);
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    remember(q);
-                    router.push({ pathname: '/product/[id]', params: { id: item.productId } });
-                  }}
-                  style={styles.result}
+          <>
+            <View style={styles.count}>
+              <T size={12} color={colors.ink2} testID="search-count">
+                {`${items.length} ${items.length === 1 ? 'result' : 'results'} for “${q}”`}
+              </T>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Sort: ${SORTS.find((s) => s.key === sort)?.label}`}
+                onPress={nextSort}
+                style={[styles.sort, sort !== 'relevance' ? styles.sortOn : null]}
+                testID="search-sort"
+              >
+                <T
+                  size={11.5}
+                  weight={sort !== 'relevance' ? 'semibold' : 'medium'}
+                  color={sort !== 'relevance' ? colors.deep : colors.ink}
                 >
-                  <View style={styles.thumb}>
-                    {url ? (
-                      <Image
-                        source={{ uri: url }}
-                        style={isPhoto(url) ? styles.fill : styles.cut}
-                        contentFit={isPhoto(url) ? 'cover' : 'contain'}
-                      />
-                    ) : null}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Highlight text={item.name} query={q} />
-                    <T size={13} color={colors.ink2}>
-                      in {item.category.name}
-                    </T>
-                  </View>
-                  <Icon as={ChevronRight} size={18} color={colors.ink2} />
-                </Pressable>
-              );
-            }}
-          />
+                  {SORTS.find((s) => s.key === sort)?.label}
+                </T>
+                <Icon
+                  as={ChevronDown}
+                  size={13}
+                  color={sort !== 'relevance' ? colors.deep : colors.ink}
+                />
+              </Pressable>
+            </View>
+            <FlatList
+              data={items}
+              keyExtractor={(p) => p.productId}
+              numColumns={2}
+              keyboardShouldPersistTaps="handled"
+              columnWrapperStyle={{ gap: 8 }}
+              contentContainerStyle={{
+                paddingHorizontal: 12,
+                paddingTop: 4,
+                rowGap: 12,
+                paddingBottom: 90 + insets.bottom,
+              }}
+              testID="search-results"
+              renderItem={({ item }) => (
+                <ProductCard product={item} width={cardWidth} onOpen={() => remember(q)} />
+              )}
+            />
+          </>
         )
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled">
-          <View style={{ paddingHorizontal: 16 }}>
+          <View style={{ paddingHorizontal: 12 }}>
             {recent.length ? (
-              <>
-                <T size={18} weight="bold" style={{ marginTop: 10, marginBottom: 12 }}>
-                  Recent searches
-                </T>
+              <View style={{ paddingTop: 8 }}>
+                <SectionHeader title="Recent searches" />
                 <View style={styles.chips}>
                   {recent.map((r) => (
                     <Pressable
@@ -187,23 +203,21 @@ export default function SearchScreen() {
                       onPress={() => setText(r)}
                       style={styles.chip}
                     >
-                      <Icon as={History} size={16} color={colors.ink2} />
-                      <T size={14} weight="medium">
+                      <Icon as={History} size={14} color={colors.ink2} />
+                      <T size={12.5} weight="medium">
                         {r}
                       </T>
                     </Pressable>
                   ))}
                 </View>
-              </>
+              </View>
             ) : null}
             {leaves.length ? (
-              <>
-                <T size={18} weight="bold" style={{ marginTop: 24, marginBottom: 12 }}>
-                  Browse categories
-                </T>
+              <View style={{ paddingTop: 16 }}>
+                <SectionHeader title="Browse categories" />
                 <View style={styles.grid}>
                   {leaves.slice(0, 8).map((c) => (
-                    <View key={c.id} style={{ width: '25%', paddingHorizontal: 5 }}>
+                    <View key={c.id} style={{ width: '25%', paddingHorizontal: 4 }}>
                       <CategoryTile
                         name={c.name}
                         imageKey={c.image_storage_key}
@@ -214,11 +228,12 @@ export default function SearchScreen() {
                     </View>
                   ))}
                 </View>
-              </>
+              </View>
             ) : null}
           </View>
         </ScrollView>
       )}
+      <CartBar bottom={insets.bottom + 10} />
     </View>
   );
 }
@@ -228,40 +243,40 @@ const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  result: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  thumb: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.tint,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cut: { width: 36, height: 36 },
-  fill: { width: '100%', height: '100%' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
-    height: 36,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  count: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingBottom: 6,
+  },
+  sort: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 26,
+    paddingHorizontal: 10,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.pure,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, marginHorizontal: -5 },
+  sortOn: { backgroundColor: colors.tint, borderColor: 'rgba(249,128,41,0.35)' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 30,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.pure,
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginHorizontal: -4 },
 });

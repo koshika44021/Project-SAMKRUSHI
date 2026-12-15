@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { CatalogSku } from '@samkrushi/shared';
-import { CART_STORAGE_KEY, selectCartCount, useCartStore } from './cart-store';
+import { type CatalogSku, emptyPackCart, packLines } from '@samkrushi/shared';
+import { CART_STORAGE_KEY, selectCartCount, selectSelectedLines, useCartStore } from './cart-store';
 import { useLocationStore } from './location-store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -22,32 +22,84 @@ const sku: CatalogSku = {
   netGrams: '1000',
   netGramsApprox: false,
 };
+const item = {
+  sku,
+  productId: '00000000-0000-4000-8000-0000000000a1',
+  productName: 'DEV Product',
+  imageUrl: null,
+};
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => useCartStore.setState({ cart: emptyPackCart(), hydrated: true }));
 
 describe('cart store', () => {
   it('persists the cart and restores it after a restart', async () => {
-    useCartStore.getState().add({
-      sku,
-      productId: '00000000-0000-4000-8000-0000000000a1',
-      productName: 'DEV Product',
-      imageUrl: null,
-      quantity: 3,
-    });
+    useCartStore.getState().add({ ...item, quantity: 3 });
     expect(selectCartCount(useCartStore.getState())).toBe(3);
     await flush();
     const stored = await AsyncStorage.getItem(CART_STORAGE_KEY);
-    expect(JSON.parse(stored ?? '{}').lines).toHaveLength(1);
+    expect(JSON.parse(stored ?? '{}').packs[0].lines).toHaveLength(1);
 
-    useCartStore.setState({ cart: { version: 1, lines: [] }, hydrated: false });
+    useCartStore.setState({ cart: emptyPackCart(), hydrated: false });
     await useCartStore.getState().hydrate();
-    expect(useCartStore.getState().cart.lines[0]?.quantity).toBe(3);
+    expect(packLines(useCartStore.getState().cart, 'three_day')[0]?.quantity).toBe(3);
   });
 
   it('restores an empty cart from corrupted storage', async () => {
     await AsyncStorage.setItem(CART_STORAGE_KEY, '{broken');
     useCartStore.setState({ hydrated: false });
     await useCartStore.getState().hydrate();
-    expect(useCartStore.getState().cart.lines).toEqual([]);
+    expect(useCartStore.getState().cart.packs).toEqual([]);
+  });
+
+  it('moves a cart stored before packs into the default pack', async () => {
+    await AsyncStorage.setItem(
+      CART_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        lines: [
+          {
+            skuId: sku.skuId,
+            productId: item.productId,
+            quantity: 2,
+            snapshot: {
+              productName: item.productName,
+              skuLabel: sku.label,
+              packQuantity: sku.packQuantity,
+              baseUnit: sku.baseUnit,
+              pricePaise: sku.pricePaise,
+              imageUrl: null,
+            },
+            addedAt: '2026-12-15T06:00:00.000Z',
+          },
+        ],
+      }),
+    );
+    useCartStore.setState({ hydrated: false });
+    await useCartStore.getState().hydrate();
+    const { cart } = useCartStore.getState();
+    expect(cart.selected).toBe('three_day');
+    expect(cart.packs).toMatchObject([{ packType: 'three_day', ticked: true }]);
+    expect(packLines(cart, 'three_day')[0]?.quantity).toBe(2);
+  });
+
+  it('adds to the selected pack and keeps the packs that were not ordered', () => {
+    const store = useCartStore.getState();
+    store.select('five_day');
+    store.add({ ...item, quantity: 1 });
+    store.select('three_day');
+    store.add({ ...item, quantity: 2 });
+    expect(selectSelectedLines(useCartStore.getState())[0]?.quantity).toBe(2);
+    expect(selectCartCount(useCartStore.getState())).toBe(3);
+    // A size's maximum per order counts the other packs (decision 101): 4 - 1.
+    store.add({ ...item, quantity: 5 });
+    expect(selectSelectedLines(useCartStore.getState())[0]?.quantity).toBe(3);
+
+    useCartStore.getState().tick('five_day', false);
+    useCartStore.getState().clearPacks(['three_day']);
+    expect(useCartStore.getState().cart.packs).toMatchObject([
+      { packType: 'five_day', ticked: false },
+    ]);
   });
 });
 
@@ -90,16 +142,9 @@ describe('location store', () => {
 
 describe('cart price acceptance', () => {
   it('updates only the snapshot price of that line', () => {
-    useCartStore.setState({ cart: { version: 1, lines: [] }, hydrated: true });
-    useCartStore.getState().add({
-      sku,
-      productId: '00000000-0000-4000-8000-0000000000a1',
-      productName: 'DEV Product',
-      imageUrl: null,
-      quantity: 2,
-    });
+    useCartStore.getState().add({ ...item, quantity: 2 });
     useCartStore.getState().acceptPrice({ ...sku, pricePaise: 2600 });
-    const line = useCartStore.getState().cart.lines[0];
+    const line = selectSelectedLines(useCartStore.getState())[0];
     expect(line?.snapshot.pricePaise).toBe(2600);
     expect(line?.quantity).toBe(2);
   });

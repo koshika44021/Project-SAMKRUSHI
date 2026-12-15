@@ -528,8 +528,13 @@ export const orderListItemSchema = z.object({
   delivery: z.object({ date: businessDateSchema, startsAt: hhmm, endsAt: hhmm }),
   placedAt: z.string(),
   cancelledAt: z.string().nullable(),
+  deliveredAt: z.string().nullable(),
   itemCount: z.int().min(0),
   imageKeys: z.array(z.string()),
+  /** The order's packs in label order (design m2-app 13); empty before M2-5. */
+  packs: z.array(
+    z.object({ packType: dayPackCodeSchema, name: z.string(), itemCount: z.int().min(1) }),
+  ),
   refundStatus: refundStatusSchema.nullable(),
 });
 export type OrderListItem = z.infer<typeof orderListItemSchema>;

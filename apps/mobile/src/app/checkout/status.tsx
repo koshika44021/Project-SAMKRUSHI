@@ -58,13 +58,16 @@ export default function CheckoutStatusScreen() {
     return () => clearInterval(timer);
   }, []);
 
-  // Terminal state: the cart becomes the order; the recovery record is done.
+  // Terminal state: the ordered packs become the order and leave the cart;
+  // unticked packs stay (decision 66). The recovery record is done.
   useEffect(() => {
     if (!order) return;
     if (order.status === 'confirmed' || order.status === 'cancelled') {
       if (useCheckoutStore.getState().pending?.orderId === order.id)
         useCheckoutStore.getState().clear();
-      if (order.status === 'confirmed') useCartStore.getState().clear();
+      if (order.status === 'confirmed') {
+        useCartStore.getState().clearPacks(order.packs.map((p) => p.packType));
+      }
       invalidate();
     }
   }, [order, invalidate]);
@@ -250,7 +253,7 @@ function OrderPlaced({ order, today }: { order: OrderStatusData; today: string |
       : `Paid · ${rupees(order.totalPaise)}`;
   const day = dayLabel(order.delivery.date, today);
   const label = `${order.address.label[0]?.toUpperCase() ?? ''}${order.address.label.slice(1)}`;
-  const packs = order.items.reduce((sum, i) => sum + i.quantity, 0);
+  const itemCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <FocusStatusBar style="light" />
@@ -331,7 +334,7 @@ function OrderPlaced({ order, today }: { order: OrderStatusData; today: string |
         >
           <OrderThumbs keys={order.items.map((i) => i.imageKey)} />
           <T size={14} color={colors.ink2}>
-            {packs} {packs === 1 ? 'item' : 'items'}
+            {itemCount} {itemCount === 1 ? 'item' : 'items'}
           </T>
         </Card>
       </ScrollView>

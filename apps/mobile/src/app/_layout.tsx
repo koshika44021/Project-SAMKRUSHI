@@ -17,6 +17,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Icon, T } from '@/components/ui';
 import { useCustomerCacheGuard } from '@/features/data/auth';
 import { createQueryClient } from '@/features/data/query-client';
+import { useSelectedPackGuard } from '@/features/data/use-packs';
 import { usePushNotifications } from '@/features/notifications/push';
 import { useCartStore } from '@/store/cart-store';
 import { useCheckoutStore } from '@/store/checkout-store';
@@ -32,6 +33,11 @@ function CacheGuard() {
 
 function PushNotifications() {
   usePushNotifications();
+  return null;
+}
+
+function PackGuard() {
+  useSelectedPackGuard();
   return null;
 }
 
@@ -105,6 +111,7 @@ export default function RootLayout() {
         </Stack>
         <OfflineStrip />
         <CacheGuard />
+        <PackGuard />
         <PushNotifications />
       </SafeAreaProvider>
     </QueryClientProvider>

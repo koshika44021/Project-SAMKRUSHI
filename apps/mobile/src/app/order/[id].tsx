@@ -1,60 +1,77 @@
 import {
   CANCELLATION_REASON_LABELS,
   ORDER_STATUS_LABELS,
+  type OrderStatusData,
   REFUND_STATUS_LABELS,
   TIMELINE_LABELS,
 } from '@samkrushi/shared';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  ChevronRight,
   CircleHelp,
-  HelpCircle,
+  Headphones,
   Hourglass,
   Info,
+  KeyRound,
+  Package,
   ShieldAlert,
+  X,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StateView } from '@/components/blocks';
 import { CancelOrderSheet } from '@/components/cancel-order-sheet';
 import { DeliveryCodeCard } from '@/components/delivery-code-card';
-import { AppBar, Button, Card, Icon, RoundButton, T } from '@/components/ui';
+import { RowNutrition } from '@/components/nutrition';
+import { Thumb } from '@/components/packs';
+import { AppBar, Button, Card, Icon, IconBox, RoundButton, T } from '@/components/ui';
 import {
   openHostedCheckout,
   resumePayment,
   useInvalidateOrders,
   useOrderStatus,
 } from '@/features/data/checkout';
-import { useAppConfig } from '@/features/data/queries';
+import { useAppConfig, useCatalogProducts } from '@/features/data/queries';
+import { useDelivery } from '@/features/data/use-delivery';
 import { ApiClientError } from '@/lib/api';
-import { dateTimeIst, dayLabel, rupees, slotLong, timeIst } from '@/lib/format';
-import { isPhoto, productImageUrl } from '@/lib/images';
-import { colors, gradients, radius } from '@/theme/tokens';
+import { dateTimeIst, dayLabel, rupees, slotLong, slotShort, timeIst } from '@/lib/format';
+import { productImageUrl } from '@/lib/images';
+import { colors, gradients } from '@/theme/tokens';
+
+type OrderItem = OrderStatusData['items'][number];
+
+const itemsText = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
 
 /**
- * Order status (ANDROID §4.17–§4.18, designs 19 and 29). Everything comes
- * from get-order-status: the server-derived timeline (incl. cancelled and
- * refund states), totals, the delivery code (Phase 7), cancellation
- * eligibility and the latest cancellation request (Phase 8).
+ * Order status (ANDROID §4.17–§4.18; design m2-app 12). Everything comes from
+ * get-order-status: the server-derived timeline (incl. cancelled and refund
+ * states), the packs and their lines, totals, the delivery code (Phase 7),
+ * cancellation eligibility and the latest cancellation request (Phase 8).
+ * Cancelling cancels the whole order (ADR-0021 §5).
  */
 export default function OrderScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useOrderStatus(id ?? null, true);
   const config = useAppConfig();
+  const delivery = useDelivery();
   const invalidate = useInvalidateOrders();
   const [paying, setPaying] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const order = query.data;
   const today = config.data?.serverBusinessDate ?? null;
+  // Nutrient lines: the values per 100 g and the sizes' weights from the catalog.
+  const products = useCatalogProducts(
+    order?.items.map((i) => i.productId) ?? [],
+    delivery.date ?? order?.delivery.date ?? null,
+    delivery.context?.zoneId,
+  ).data;
 
   if (!order) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <AppBar title="Order" onBack={() => router.back()} line />
+        <AppBar compact title="Order" onBack={() => router.back()} line />
         {query.isError ? (
           <StateView
             icon={ShieldAlert}
@@ -70,7 +87,12 @@ export default function OrderScreen() {
   }
 
   const day = dayLabel(order.delivery.date, today);
+  const dayText =
+    day.toLowerCase() === 'today' || day.toLowerCase() === 'tomorrow' ? day.toLowerCase() : day;
   const ended = order.status === 'cancelled' || order.status === 'returned';
+  const packCount = order.packs.length;
+  const packsLine =
+    packCount > 1 ? `${packCount} packs in one delivery` : (order.packs[0]?.name ?? null);
   const hero =
     order.status === 'pending_payment'
       ? {
@@ -90,12 +112,14 @@ export default function OrderScreen() {
           ? { eyebrow: 'Delivered', title: 'Delivered', body: 'Enjoy your fresh harvest!' }
           : {
               eyebrow: ORDER_STATUS_LABELS[order.status],
-              title: `Arriving ${day.toLowerCase() === 'today' || day.toLowerCase() === 'tomorrow' ? day.toLowerCase() : day}`,
+              title: `Arriving ${dayText}, ${slotShort(order.delivery.startsAt, order.delivery.endsAt)}`,
               body:
                 order.status === 'out_for_delivery' && order.fulfilment.riderName
                   ? `${order.fulfilment.riderName} is on the way with your order`
-                  : slotLong(order.delivery.startsAt, order.delivery.endsAt),
+                  : (packsLine ?? slotLong(order.delivery.startsAt, order.delivery.endsAt)),
             };
+  const codeSoon =
+    !order.fulfilment.codeAvailable && ['confirmed', 'processing', 'packed'].includes(order.status);
 
   const pay = async () => {
     setPaying(true);
@@ -121,28 +145,49 @@ export default function OrderScreen() {
         ? 'Paid online'
         : 'Total';
 
+  // One section per pack, in label order; orders from before packs have one list.
+  const sections: { key: string; title: string | null; meta: string | null; items: OrderItem[] }[] =
+    packCount > 0
+      ? order.packs.map((pack) => ({
+          key: pack.packType,
+          title: pack.name,
+          meta: `${itemsText(pack.itemCount)} · ${rupees(pack.subtotalPaise)}`,
+          items: order.items.filter((item) => item.packType === pack.packType),
+        }))
+      : [{ key: 'items', title: null, meta: null, items: order.items }];
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <AppBar
+        compact
         title={`Order #${order.orderNumber}`}
         subtitle={`Placed on ${dateTimeIst(order.placedAt)}`}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/orders'))}
         line
-        right={<RoundButton icon={CircleHelp} label="Help" onPress={() => router.push('/help')} />}
+        right={
+          <RoundButton
+            icon={CircleHelp}
+            label="Help"
+            onPress={() => router.push('/help')}
+            size={34}
+          />
+        }
       />
       <ScrollView
         style={{ backgroundColor: colors.surface }}
-        contentContainerStyle={{ padding: 12, paddingBottom: 32, gap: 12 }}
+        contentContainerStyle={{ padding: 10, paddingBottom: 24, gap: 8 }}
       >
         <LinearGradient
-          colors={ended ? ['#000000', '#222222'] : gradients.header}
+          colors={ended ? ['#000000', '#222222'] : gradients.splash}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <T size={14} color={colors.pure} style={{ opacity: 0.92 }}>
+          <T size={11.5} color={colors.pure} style={{ opacity: 0.9 }}>
             {hero.eyebrow}
           </T>
           <T
-            size={26}
+            size={19}
             weight="bold"
             color={colors.pure}
             accessibilityRole="header"
@@ -151,35 +196,48 @@ export default function OrderScreen() {
             {hero.title}
           </T>
           {hero.body ? (
-            <T size={14} color={colors.pure} style={{ opacity: 0.92 }}>
+            <T size={12} color={colors.pure} style={{ opacity: 0.92 }}>
               {hero.body}
             </T>
           ) : null}
           {order.status === 'pending_payment' && order.payment.canResume ? (
             <Button
+              compact
               label="Pay now"
               variant="dark"
               loading={paying}
               onPress={() => void pay()}
-              style={{ marginTop: 14 }}
+              style={{ marginTop: 10 }}
               testID="order-pay"
             />
           ) : null}
           {order.fulfilment.codeAvailable ? (
             <DeliveryCodeCard orderId={order.id} riderName={order.fulfilment.riderName} />
+          ) : codeSoon ? (
+            <View style={styles.codeSoon} testID="delivery-code-soon">
+              <IconBox icon={KeyRound} size={32} />
+              <View style={{ flex: 1 }}>
+                <T size={11.5} weight="bold">
+                  Delivery code
+                </T>
+                <T size={11.5} color={colors.ink2} style={{ lineHeight: 16 }}>
+                  Shows here when the rider is on the way.
+                </T>
+              </View>
+            </View>
           ) : null}
         </LinearGradient>
 
         {order.payment.underReview ? (
-          <Card style={{ padding: 14, flexDirection: 'row', gap: 10 }}>
-            <Icon as={ShieldAlert} size={20} color={colors.deep} />
-            <T size={13} style={{ flex: 1 }}>
+          <Card style={styles.notice}>
+            <Icon as={ShieldAlert} size={18} color={colors.deep} />
+            <T size={12.5} style={{ flex: 1 }}>
               We&apos;re checking this payment. You won&apos;t be charged twice.
             </T>
           </Card>
         ) : null}
 
-        <Card style={{ padding: 18 }}>
+        <Card style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
           {order.timeline.map((step, index) => {
             const last = index === order.timeline.length - 1;
             const done = step.state === 'done';
@@ -194,7 +252,7 @@ export default function OrderScreen() {
                     ]}
                   >
                     {done ? (
-                      <T size={13} weight="bold" color={colors.pure}>
+                      <T size={11} weight="bold" color={colors.pure}>
                         ✓
                       </T>
                     ) : current ? (
@@ -205,9 +263,9 @@ export default function OrderScreen() {
                     <View style={[styles.stem, done ? { backgroundColor: colors.orange } : null]} />
                   ) : null}
                 </View>
-                <View style={{ flex: 1, paddingBottom: last ? 0 : 16 }}>
+                <View style={{ flex: 1, paddingBottom: last ? 0 : 10 }}>
                   <T
-                    size={16}
+                    size={13.5}
                     weight={current ? 'bold' : 'medium'}
                     color={step.state === 'upcoming' ? colors.ink3 : colors.ink}
                   >
@@ -216,7 +274,7 @@ export default function OrderScreen() {
                       : TIMELINE_LABELS[step.key]}
                   </T>
                   {step.at ? (
-                    <T size={13} color={colors.ink2}>
+                    <T size={11} color={colors.ink2}>
                       {dateTimeIst(step.at)}
                     </T>
                   ) : null}
@@ -226,43 +284,58 @@ export default function OrderScreen() {
           })}
         </Card>
 
-        <Card style={{ paddingVertical: 6 }}>
-          {order.items.map((item) => {
-            const url = productImageUrl(item.imageKey);
-            return (
-              <View key={item.skuId} style={styles.item}>
-                <View style={styles.thumb}>
-                  {url ? (
-                    <Image
-                      source={{ uri: url }}
-                      style={isPhoto(url) ? styles.fill : styles.cut}
-                      contentFit={isPhoto(url) ? 'cover' : 'contain'}
-                    />
-                  ) : null}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T size={15} weight="medium" numberOfLines={2}>
-                    {item.productName}
-                  </T>
-                  <T size={13} color={colors.ink2}>
-                    {item.skuLabel}
+        {sections.map((section) => (
+          <Card key={section.key} style={styles.section} testID={`order-pack-${section.key}`}>
+            {section.title ? (
+              <View style={styles.sectionHead}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Icon as={Package} size={15} color={colors.deep} strokeWidth={2.2} />
+                  <T size={14} weight="bold">
+                    {section.title}
                   </T>
                 </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <T size={13} color={colors.ink2}>
-                    Qty {item.quantity}
-                  </T>
-                  <T size={15} weight="bold">
+                <T size={11.5} color={colors.ink2}>
+                  {section.meta}
+                </T>
+              </View>
+            ) : null}
+            {section.items.map((item, i) => {
+              const product = products?.get(item.productId);
+              const sku = product?.skus.find((s) => s.skuId === item.skuId);
+              return (
+                <View
+                  key={`${section.key}-${item.skuId}`}
+                  style={[styles.item, i > 0 ? styles.itemRule : null]}
+                >
+                  <Thumb url={productImageUrl(item.imageKey)} size={40} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T size={13} weight="medium" numberOfLines={1}>
+                      {item.productName}
+                    </T>
+                    <T size={11} color={colors.ink2}>
+                      {`${item.skuLabel} × ${item.quantity}`}
+                    </T>
+                    {product && sku ? (
+                      <RowNutrition product={product} sku={sku} quantity={item.quantity} />
+                    ) : null}
+                  </View>
+                  <T size={13} weight="bold">
                     {rupees(item.lineTotalPaise)}
                   </T>
                 </View>
-              </View>
-            );
-          })}
-        </Card>
+              );
+            })}
+          </Card>
+        ))}
 
-        <Card style={{ padding: 18, gap: 8 }}>
-          <Row label="Items total" value={rupees(order.subtotalPaise)} />
+        <Card style={{ paddingHorizontal: 14, paddingVertical: 10, gap: 2 }}>
+          {packCount > 0 ? (
+            order.packs.map((pack) => (
+              <Row key={pack.packType} label={pack.name} value={rupees(pack.subtotalPaise)} />
+            ))
+          ) : (
+            <Row label="Items total" value={rupees(order.subtotalPaise)} />
+          )}
           {order.discountPaise > 0 ? (
             <Row label="Discount" value={`− ${rupees(order.discountPaise)}`} />
           ) : null}
@@ -283,15 +356,15 @@ export default function OrderScreen() {
           <View style={styles.dashed} />
           <Row label={totalLabel} value={rupees(order.totalPaise)} strong />
           {order.tax.mode === 'inclusive' ? (
-            <T size={12} color={colors.ink2}>
+            <T size={11} color={colors.ink2}>
               Prices include applicable taxes.
             </T>
           ) : null}
         </Card>
 
         {order.refunds.length ? (
-          <Card style={{ padding: 18, gap: 8 }}>
-            <T size={16} weight="bold">
+          <Card style={{ paddingHorizontal: 14, paddingVertical: 10, gap: 4 }}>
+            <T size={14} weight="bold">
               Refund
             </T>
             {order.refunds.map((refund) => (
@@ -306,12 +379,12 @@ export default function OrderScreen() {
 
         {order.cancellationRequest?.status === 'requested' ? (
           <Card style={styles.notice} testID="cancellation-requested">
-            <Icon as={Hourglass} size={20} color={colors.deep} />
+            <Icon as={Hourglass} size={18} color={colors.deep} />
             <View style={{ flex: 1 }}>
-              <T size={15} weight="semibold">
+              <T size={13.5} weight="semibold">
                 Cancellation requested
               </T>
-              <T size={13} color={colors.ink2}>
+              <T size={12} color={colors.ink2}>
                 {CANCELLATION_REASON_LABELS[order.cancellationRequest.reasonCode]} · Our team will
                 confirm shortly.
               </T>
@@ -319,13 +392,13 @@ export default function OrderScreen() {
           </Card>
         ) : order.cancellationRequest?.status === 'rejected' && !ended ? (
           <Card style={styles.notice} testID="cancellation-rejected">
-            <Icon as={Info} size={20} color={colors.deep} />
+            <Icon as={Info} size={18} color={colors.deep} />
             <View style={{ flex: 1 }}>
-              <T size={15} weight="semibold">
+              <T size={13.5} weight="semibold">
                 We couldn&apos;t cancel this order
               </T>
               {order.cancellationRequest.decisionNote ? (
-                <T size={13} color={colors.ink2}>
+                <T size={12} color={colors.ink2}>
                   {order.cancellationRequest.decisionNote}
                 </T>
               ) : null}
@@ -333,32 +406,33 @@ export default function OrderScreen() {
           </Card>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            router.push({
-              pathname: '/support/new',
-              params: { orderId: order.id, orderNumber: order.orderNumber },
-            })
-          }
-          style={styles.helpRow}
-          testID="order-get-help"
-        >
-          <Icon as={HelpCircle} size={20} color={colors.deep} />
-          <T size={14} weight="medium" style={{ flex: 1 }}>
-            Get help with this order
-          </T>
-          <Icon as={ChevronRight} size={18} color={colors.ink2} />
-        </Pressable>
-
-        {order.cancellationEligibility.allowed ? (
+        <View style={styles.actions}>
           <Button
-            label="Cancel order"
+            compact
             variant="outline"
-            onPress={() => setCancelling(true)}
-            testID="order-cancel"
+            label="Get help"
+            icon={<Icon as={Headphones} size={17} />}
+            onPress={() =>
+              router.push({
+                pathname: '/support/new',
+                params: { orderId: order.id, orderNumber: order.orderNumber },
+              })
+            }
+            style={{ flex: 1 }}
+            testID="order-get-help"
           />
-        ) : null}
+          {order.cancellationEligibility.allowed ? (
+            <Button
+              compact
+              variant="outline"
+              label="Cancel order"
+              icon={<Icon as={X} size={17} />}
+              onPress={() => setCancelling(true)}
+              style={{ flex: 1 }}
+              testID="order-cancel"
+            />
+          ) : null}
+        </View>
       </ScrollView>
       <CancelOrderSheet
         visible={cancelling}
@@ -373,11 +447,11 @@ export default function OrderScreen() {
 
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <T size={strong ? 16 : 15} weight={strong ? 'bold' : 'regular'}>
+    <View style={styles.row}>
+      <T size={strong ? 14 : 13.5} weight={strong ? 'bold' : 'regular'}>
         {label}
       </T>
-      <T size={strong ? 16 : 15} weight={strong ? 'bold' : 'regular'}>
+      <T size={strong ? 14 : 13.5} weight={strong ? 'bold' : 'regular'}>
         {value}
       </T>
     </View>
@@ -386,45 +460,42 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  hero: { borderRadius: radius.card, padding: 22, gap: 4 },
-  step: { flexDirection: 'row', gap: 16 },
-  dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  dotDone: { backgroundColor: colors.orange },
-  dotCurrent: { borderWidth: 2, borderColor: colors.orange, backgroundColor: colors.tint2 },
-  dotTodo: { borderWidth: 2, borderColor: colors.lineStrong },
-  dotInner: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.orange },
-  stem: { width: 2, flex: 1, minHeight: 22, backgroundColor: colors.lineStrong },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.lg,
-    backgroundColor: colors.tint,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fill: { width: '100%', height: '100%' },
-  cut: { width: '84%', height: '84%' },
-  dashed: {
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.lineStrong,
-    marginVertical: 4,
-  },
-  helpRow: {
+  hero: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 1 },
+  codeSoon: {
+    marginTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 14,
     backgroundColor: colors.pure,
-    borderRadius: radius.card,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  notice: { padding: 14, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  step: { flexDirection: 'row', gap: 12 },
+  dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  dotDone: { backgroundColor: colors.orange },
+  dotCurrent: { borderWidth: 2, borderColor: colors.orange, backgroundColor: colors.tint2 },
+  dotTodo: { borderWidth: 2, borderColor: colors.lineStrong },
+  dotInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange },
+  stem: { width: 2, flex: 1, minHeight: 14, backgroundColor: colors.lineStrong },
+  section: { paddingHorizontal: 14, paddingTop: 2, paddingBottom: 4, borderRadius: 16 },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
+  itemRule: { borderTopWidth: 1, borderTopColor: colors.line },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
+  dashed: {
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(0,0,0,0.2)',
+    marginTop: 4,
+    marginBottom: 2,
+  },
+  notice: { padding: 12, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
 });

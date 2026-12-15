@@ -4,14 +4,17 @@ import {
   addressFromRow,
   appConfigDataSchema,
   archiveAddressRequestSchema,
+  type CatalogProduct,
   type CatalogSku,
   catalogResponseDataSchema,
   deliverySlotsDataSchema,
+  type PackCart,
   profileSchema,
   type ProfileUpdate,
   profileUpdateSchema,
   readAppConfig,
-  revalidateCart,
+  readPackConfig,
+  revalidatePackCart,
   type SaveAddressRequest,
   saveAddressDataSchema,
   serviceabilityDataSchema,
@@ -45,7 +48,7 @@ export function useAppConfig() {
     queryKey: queryKeys.appConfig,
     queryFn: async ({ signal }) => {
       const data = await apiGet('get-app-config', appConfigDataSchema, {}, { signal });
-      return { ...data, config: readAppConfig(data.settings) };
+      return { ...data, config: readAppConfig(data.settings), packs: readPackConfig(data) };
     },
     staleTime: 5 * 60_000,
   });
@@ -142,23 +145,26 @@ export interface CatalogInput {
   pageSize?: number;
 }
 
+export function fetchCatalog(input: CatalogInput, signal?: AbortSignal) {
+  return apiGet(
+    'get-catalog',
+    catalogResponseDataSchema,
+    {
+      businessDate: input.businessDate,
+      zoneId: input.zoneId,
+      categoryCode: input.categoryCode,
+      q: input.q?.trim() || undefined,
+      page: String(input.page ?? 1),
+      pageSize: String(input.pageSize ?? 50),
+    },
+    { signal },
+  );
+}
+
 export function useCatalog(input: CatalogInput | null) {
   return useQuery({
     queryKey: queryKeys.catalog(input ?? { businessDate: '' }),
-    queryFn: ({ signal }) =>
-      apiGet(
-        'get-catalog',
-        catalogResponseDataSchema,
-        {
-          businessDate: input?.businessDate,
-          zoneId: input?.zoneId,
-          categoryCode: input?.categoryCode,
-          q: input?.q?.trim() || undefined,
-          page: String(input?.page ?? 1),
-          pageSize: String(input?.pageSize ?? 50),
-        },
-        { signal },
-      ),
+    queryFn: ({ signal }) => fetchCatalog(input ?? { businessDate: '' }, signal),
     enabled: Boolean(input?.businessDate),
     placeholderData: keepPreviousData,
   });
@@ -188,37 +194,96 @@ export function useProductDetail(
 }
 
 /**
- * Cart revalidation (master §13.4): reads the CURRENT SKUs for the cart's
- * products for the delivery date (including unavailable ones) and flags each
- * line. Lines are never changed or dropped here.
+ * Cart revalidation (master §13.4, ADR-0021 §3): reads the CURRENT SKUs for
+ * the cart's products for the delivery date (including unavailable ones) and
+ * flags each line of each pack; a size's total across the ticked packs counts
+ * against its maximum. Lines are never changed or dropped here. The products
+ * come back too, for the nutrient lines and the coverage meter.
  */
 export function useCartRevalidation(businessDate: string | null, zoneId?: string) {
-  const lines = useCartStore((state) => state.cart.lines);
-  const productIds = [...new Set(lines.map((line) => line.productId))].sort();
+  const cart = useCartStore((state) => state.cart);
+  const shown = useAppConfig().data?.packs.types.map((t) => t.code);
+  const productIds = cartProductIds(cart);
   return useQuery({
     queryKey: queryKeys.cartRevalidation(businessDate ?? '', productIds),
-    queryFn: async ({ signal }) => {
-      const data = await apiGet(
-        'get-catalog',
-        catalogResponseDataSchema,
-        {
-          businessDate: businessDate ?? '',
-          zoneId,
-          includeUnavailable: 'true',
-          productIds: productIds.join(','),
-          pageSize: '100',
-        },
-        { signal },
-      );
-      const skus = new Map<string, CatalogSku>();
-      for (const product of data.products) for (const sku of product.skus) skus.set(sku.skuId, sku);
-      return skus;
-    },
+    queryFn: ({ signal }) => fetchCartProducts(businessDate ?? '', zoneId, productIds, signal),
     enabled: Boolean(businessDate) && productIds.length > 0,
-    // Recomputed on every quantity change without refetching.
-    select: (skus) => revalidateCart(lines, skus),
+    // Recomputed on every quantity or tick change without refetching.
+    select: ({ skus, products }) => ({
+      packs: revalidatePackCart(cart, skus, shown),
+      products,
+    }),
     staleTime: 0,
   });
+}
+
+/**
+ * Catalog entries of some products, unavailable ones included: the nutrient
+ * lines of an order's rows (values per 100 g and the sizes' net grams).
+ */
+export function useCatalogProducts(
+  productIds: readonly string[],
+  businessDate: string | null,
+  zoneId?: string,
+) {
+  const ids = [...new Set(productIds)].sort();
+  return useQuery({
+    queryKey: ['catalog-products', businessDate ?? '', ids] as const,
+    queryFn: ({ signal }) => fetchCartProducts(businessDate ?? '', zoneId, ids, signal),
+    enabled: Boolean(businessDate) && ids.length > 0,
+    select: ({ products }) => products,
+    staleTime: 10 * 60_000,
+  });
+}
+
+/**
+ * The catalog entries of the cart's products, for the coverage meter. Shares
+ * the revalidation query, but keeps the previous result while a newly added
+ * product loads, so the meter doesn't blink.
+ */
+export function useCartProducts(businessDate: string | null, zoneId?: string) {
+  const cart = useCartStore((state) => state.cart);
+  const productIds = cartProductIds(cart);
+  return useQuery({
+    queryKey: queryKeys.cartRevalidation(businessDate ?? '', productIds),
+    queryFn: ({ signal }) => fetchCartProducts(businessDate ?? '', zoneId, productIds, signal),
+    enabled: Boolean(businessDate) && productIds.length > 0,
+    select: ({ products }) => products,
+    placeholderData: keepPreviousData,
+  });
+}
+
+function cartProductIds(cart: PackCart): string[] {
+  return [
+    ...new Set(cart.packs.flatMap((pack) => pack.lines.map((line) => line.productId))),
+  ].sort();
+}
+
+async function fetchCartProducts(
+  businessDate: string,
+  zoneId: string | undefined,
+  productIds: string[],
+  signal?: AbortSignal,
+) {
+  const data = await apiGet(
+    'get-catalog',
+    catalogResponseDataSchema,
+    {
+      businessDate,
+      zoneId,
+      includeUnavailable: 'true',
+      productIds: productIds.join(','),
+      pageSize: '100',
+    },
+    { signal },
+  );
+  const skus = new Map<string, CatalogSku>();
+  const products = new Map<string, CatalogProduct>();
+  for (const product of data.products) {
+    products.set(product.productId, product);
+    for (const sku of product.skus) skus.set(sku.skuId, sku);
+  }
+  return { skus, products };
 }
 
 // ----------------------------------------------------------- customer data

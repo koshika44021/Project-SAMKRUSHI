@@ -110,7 +110,7 @@ export function Button({
   );
 }
 
-/** Round surface button (40 px) used in app bars. */
+/** Round surface button (40 px; 34 px on compact m2 screens) used in app bars. */
 export function RoundButton({
   icon,
   label,
@@ -132,36 +132,48 @@ export function RoundButton({
       hitSlop={6}
       style={[styles.round, { width: size, height: size, backgroundColor: background }]}
     >
-      <Icon as={icon} size={22} />
+      <Icon as={icon} size={size < 40 ? 19 : 22} />
     </Pressable>
   );
 }
 
-/** Generic app bar: back, title (+ subtitle), right slot. */
+/**
+ * Generic app bar: back, title (+ subtitle), right slot. `compact` is the m2
+ * density (decision 86): 50 px high, 15.5 px title, 34 px buttons.
+ */
 export function AppBar({
   title,
   subtitle,
   onBack,
   right,
   line = false,
+  compact = false,
 }: {
   title?: string;
   subtitle?: ReactNode;
   onBack?: () => void;
   right?: ReactNode;
   line?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <View style={[styles.abar, line ? styles.abarLine : null]}>
-      {onBack ? <RoundButton icon={ArrowLeft} label="Back" onPress={onBack} /> : null}
+    <View style={[styles.abar, compact ? styles.abarCompact : null, line ? styles.abarLine : null]}>
+      {onBack ? (
+        <RoundButton icon={ArrowLeft} label="Back" onPress={onBack} size={compact ? 34 : 40} />
+      ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         {title ? (
-          <T size={17} weight="semibold" numberOfLines={1} accessibilityRole="header">
+          <T
+            size={compact ? 15.5 : 17}
+            weight={compact ? 'bold' : 'semibold'}
+            numberOfLines={1}
+            accessibilityRole="header"
+          >
             {title}
           </T>
         ) : null}
         {typeof subtitle === 'string' ? (
-          <T size={12} color={colors.ink2} numberOfLines={1}>
+          <T size={compact ? 11 : 12} color={colors.ink2} numberOfLines={1}>
             {subtitle}
           </T>
         ) : (
@@ -257,6 +269,7 @@ export const styles = StyleSheet.create({
     paddingRight: 12,
     backgroundColor: colors.white,
   },
+  abarCompact: { height: 50, gap: 10, paddingLeft: 8, paddingRight: 10 },
   abarLine: { borderBottomWidth: 1, borderBottomColor: colors.line },
   card: {
     backgroundColor: colors.pure,

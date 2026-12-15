@@ -39,7 +39,7 @@ export function DeliveryCodeCard({
 
   return (
     <View style={styles.card} testID="delivery-code-card">
-      <T size={13} color={colors.ink2}>
+      <T size={12} color={colors.ink2}>
         {riderName
           ? `Share this code with ${riderName} at handover`
           : 'Share this code with the rider at handover'}
@@ -47,7 +47,7 @@ export function DeliveryCodeCard({
       {code ? (
         <View style={styles.row}>
           <T
-            size={36}
+            size={30}
             weight="bold"
             style={{ letterSpacing: 10 }}
             accessibilityLabel={`Delivery code ${code.code.split('').join(' ')}`}
@@ -66,17 +66,17 @@ export function DeliveryCodeCard({
           testID="show-delivery-code"
         >
           {loading ? <ActivityIndicator color={colors.deep} /> : null}
-          <T size={15} weight="semibold" color={colors.deep}>
+          <T size={13.5} weight="semibold" color={colors.deep}>
             Show delivery code
           </T>
         </Pressable>
       )}
       {error ? (
-        <T size={13} color={colors.deep} accessibilityLiveRegion="polite">
+        <T size={12} color={colors.deep} accessibilityLiveRegion="polite">
           {error}
         </T>
       ) : null}
-      <T size={12} color={colors.ink2}>
+      <T size={11} color={colors.ink2}>
         Only share it with the rider when you receive your order.
       </T>
     </View>
@@ -86,10 +86,10 @@ export function DeliveryCodeCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.pure,
-    borderRadius: radius.card,
-    padding: 18,
-    gap: 8,
-    marginTop: 14,
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+    marginTop: 10,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   button: {
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: colors.orange,
-    borderRadius: radius.lg,
-    paddingVertical: 12,
+    borderRadius: radius.md,
+    paddingVertical: 9,
   },
 });
