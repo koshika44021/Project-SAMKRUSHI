@@ -1,0 +1,121 @@
+# ADR-0022: Milk bookings and the SAMKRUSHI wallet (release m2, phase M2-6)
+
+- **Status:** Proposed. Sections 2–11 follow the M2 spec and the approved designs. The five questions of section 12 are open.
+- **Date:** 2026-12-18
+- **Deciders:** Founders (decisions 72–77, 79–82, 89, 93; the milk and wallet designs approved on 2026-12-12); engineering (design)
+
+## Context
+
+M2 spec §6 adds milk, booked by the day up to a month ahead and paid upfront, and a wallet that collects cancelled days and pays for packs and milk. The approved designs are flow D in `docs/ui/m2-app/` (Home · Milk 19, Book milk 20, change one day 21, milk payment 22, My milk 23, cancel a day 24, wallet 25, milk delivery with code 26) with the account screens (27, 28), and in `docs/ui/m2-admin/` the Milk page (11, 12), dispatch and rider stops with milk (09, 10), the milk KPI of picking (08), Customers (03, 04), Payments & refunds › Wallets (22, 23), Settings › Fees & limits (27) and System health (26).
+
+What m1 and M2-5 give us:
+
+- **Catalog** (ADR-0006): products with a base unit and sizes (`product_skus`: pack quantity, price, minimum, step, maximum). The units are kg, g, piece, bunch and pack. Produce availability comes from farmers' confirmed supply per date (ADR-0007).
+- **Checkout** (ADR-0014, ADR-0021): a quote, then `customer_create_order` with packs; stock and slot held for 15 minutes (decision 33); the hosted Razorpay page `/pay/[token]`; capture only through the verified webhook or a provider lookup; the expiry job, reconciliation, payment exceptions and refunds. `payments`, `checkout_sessions` and `refunds` require an order; `payment_events` and `payment_exceptions` may name one. The delivery fee is a flat ₹50 per order (decision 31); COD is off (decision 32).
+- **Fulfilment** (ADR-0015): one active rider assignment per order. The 4-digit code belongs to the order and its assignment, is created when the customer first opens it and is checked when the rider confirms; reassignment revokes it.
+- **Delivery slots:** rows per zone and date with a window, cutoff and capacity, created by staff (the DEV seed creates the next 14 days).
+- **Account deletion** (decision 46): blocked while an order is active or a refund is pending.
+- **Family and targets** (ADR-0019, ADR-0021 §7): members by age group; `nutrition_targets.milk_ml` (child and teen 500 ml, adult 300 ml; decision 89).
+- **Nutrition** (ADR-0020): values per 100 g, shown for a size from its net grams; piece and bunch sizes use a weight that staff enter (decision 97). The FSSAI Schedule I conditions for liquids were left for milk (§5).
+- **Settings** (decision 36): checkout rules are `app_settings` rows that super_admin edits with a reason.
+
+## Decision
+
+### 1. Scope
+
+Milk products and daily limits; bookings by the day, paid upfront; changes and cancellations until each day's cutoff, with credits to the wallet; the wallet ledger, used for packs and milk, with staff credits and payouts; milk on the dispatch board and the rider route with the shared delivery code; the app screens of flow D, the wallet on the pack payment, and the account screens. Reports for milk and the wallet are M2-7 (open decision).
+
+### 2. Milk catalog
+
+- Milk products are catalog products with `kind = 'milk'` (new enum `product_kind`, `produce` by default), in their own category. Their sizes are SKUs with the new units `ml` (the base unit; `l` for totals) and `bottle` (the sale unit): for example 500 ml, 1 L and 2 L. Produce screens, search and the pack quote never include them, and a booking takes only milk sizes.
+- Each bottle size has a **daily limit**: bottles per date for all zones together (design 11: "500 ml 150 · 1 L 300 · 2 L 150"), in the new audited table `milk_size_limits`. A count of booked bottles per size and date (`milk_daily_counts`) is locked and updated in the same transaction as every booking, change and cancellation, so no date goes over its limit. Lowering a limit below what is booked keeps the booked days and refuses new ones.
+- **Milk › Products & limits** (design 12), for super_admin and operations: price, photo, daily limit and "Listed in the app" per size, and "Add milk product", each change with a reason. Hiding a size stops new bookings; booked days still go out. A size's volume can't change once it exists (add a size instead). Paid days keep the price they were booked at.
+- Milk types, sizes, prices and the dairy are open (M2 spec §6.1). The dev seed adds "Fresh cow milk (DEV)" in 500 ml, 1 L and 2 L with placeholder prices and limits.
+- Milk has no batches and no stock movements: the dairy delivers each morning against the list frozen at midnight (section 5).
+- **Nutrition:** a bottle's values come from its net weight, which staff enter like piece and bunch weights (decision 97). IFCT has whole cow and buffalo milk; other milk uses the dairy's label (M2 spec §6.9). Highlights use the Schedule I conditions for liquids (per 100 ml) and stay labelled DEV until the founders approve the rule (decision 96).
+
+### 3. Bookings
+
+- `milk_bookings`: number `SAM-MLK-` + 6 digits (like decision 37), customer, product, address with its snapshot, zone, totals (the days, the wallet part, the online part), status `pending_payment`, `confirmed` or `cancelled`, hold expiry, request fingerprint and idempotency key. `milk_booking_days`: one row per booking and date with the size, bottles, price per bottle, amount and status (`booked`, `cancelled`, `out_for_delivery`, `delivered`, `failed`, `credited`). Customers read their own rows; dashboard staff read them; every change goes through an RPC.
+- **Window** (decisions 73, 83): from the first date whose cutoff hasn't passed (tomorrow) up to the same date next month, or the last day of a shorter month.
+- **Cutoff** (decision 74): a date can be booked, changed or cancelled until 00:00 IST at its start, decided by server time.
+- Each date has one size and one or more bottles, following the size's minimum, step and maximum. The maximum counts every row the customer has for that size and date.
+- Quote, then create, as for packs: Edge Functions `get-milk-quote` and `create-milk-booking` over `customer_milk_quote` and `customer_create_milk_booking`, with rate limits and shared Zod contracts. A booking needs sign-in and an address in a served zone; a paused zone takes no new bookings.
+- "Book more days" (design 23) is a new booking for days the window now allows. My milk shows the customer's days from all bookings, by date.
+
+### 4. Payment
+
+- All days are paid upfront (decision 75) through the hosted Razorpay page used for orders. The wallet pays first (section 6, question 3). No COD for milk.
+- The payment tables learn bookings: `payments`, `checkout_sessions` and `refunds` take either an order or a booking (new `milk_booking_id`, with a check that exactly one is set); `payment_events` and `payment_exceptions` may name a booking. The webhook, provider lookups, reconciliation, the expiry job, late captures, amount mismatches and payment exceptions handle a booking like an order: a capture confirms it; a lapsed hold cancels it, frees its bottles and gives back its wallet part. The hold is the order hold (decision 33) and ends no later than the first day's cutoff.
+- A booking is refunded only for payment problems (a late or wrong capture). Customer cancellations go to the wallet (decision 75).
+
+### 5. Changes and cancellations
+
+- **Cancel a day** (design 24) before its cutoff: the day becomes `cancelled` and its amount is credited to the wallet at once (decision 75). Other days stay booked.
+- **Change a day** (design 21 after payment): question 4.
+- After the cutoff a day can't change. At midnight the job `close-milk-bookings` (design 26) records the next day's bottles per size and zone, which become the Milk page's packing list and the order to the dairy.
+
+### 6. Wallet
+
+- `wallet_entries` is an append-only ledger per customer: the amount in paise (credits positive, debits negative), the kind, the order, booking or day it belongs to, a reason, the actor and the request id. Kinds: cancelled milk day, milk change, staff credit, payout, payment for an order or booking, payment returned (a hold lapsed or an unpaid order was cancelled), refund. `wallets` keeps each customer's balance, locked and updated in the same transaction and never below ₹0. The job `wallet-check` compares the balances with the ledger and reports a difference on System health (design 26).
+- The customer sees their balance and entries (design 25). Staff with Customers access see them on the customer detail (design 04). Finance and super_admin see Payments & refunds › Wallets (design 22) and only they can **add a credit** (for example a failed milk day, decision 80) or **record a payout** made outside the app (decision 81), each with an amount, a reason and an audit entry (design 23). A payout can't exceed the balance.
+- The balance never expires and the customer can't withdraw it (decision 81).
+- Account deletion is also blocked while the wallet holds money or milk is booked ahead (decision 82, design 28). The deletion screens and the staff list give both reasons. The ledger stays after a deletion, without the customer's name.
+- How the wallet pays and how refunds use it: question 3.
+
+### 7. Delivery
+
+- **Window:** question 1.
+- **One delivery per customer, address and window** (decision 79): a rider assignment can carry a pack order and the same customer's milk days for the same date, address and window (a link table from assignments to milk days). Assigning either one brings the other to the same rider; reassigning moves both and revokes the code. The code belongs to the assignment, so the order screen and the milk screen show the same code; different customers always get their own. The rider enters it once, which delivers everything on that stop. A milk-only stop is an assignment without an order. A customer's two pack orders in one window stay two stops, as in m1.
+- **Failed milk delivery** (decision 80): the rider marks it failed with a reason. Dispatch calls the customer, then **Redeliver** (assign again) or **Credit wallet** (the day's amount with a reason; the day becomes `credited`).
+- The dispatch board (design 09) shows milk next to pack orders ("Show: Packs and milk"), with "Same customer as … · one code". The rider route (design 10) counts packs and milk deliveries, and each stop shows both. Picking & packing shows the slot's milk bottles (design 08). In the app's milk timeline, "Packed" means a rider has the milk.
+
+### 8. App
+
+- Home gets the **Packs | Milk** switch (decision 77). Home · Milk (design 19): the next delivery with its cutoff, the family suggestion with a meter, the milk products with sizes and nutrient values, My milk and the wallet.
+- **Book milk** (design 20): the suggestion (decisions 89, 93: the members' daily milk, the meter against the booking, the closest bookings with one size below and one above), size and bottles per day, quick fill (every day, alternate days, weekdays, clear), two months of calendar, and a sheet per day for its size, bottles or a skip (design 21). Signed-out customers can plan and sign in at Continue, as with packs.
+- **Payment** (design 22): the booking, "Use wallet balance", the bill and Pay online. The pack payment (design 11) gets the same wallet row.
+- **My milk** (design 23) with change and cancel (design 24), the **wallet** (design 25), a **milk delivery** with its code (design 26), Account with My milk and the wallet (design 27), and the blocked deletion (design 28).
+
+### 9. Staff
+
+- **Milk** page (`/milk`, in the sidebar under Orders): Bookings by date (design 11: KPIs, the bottles booked for the next 14 days or a month, a date by size and zone against the daily limit, the printed packing list), Products & limits (design 12) and the date's deliveries. super_admin and operations change milk; the viewer reads counts without customer data.
+- **Customers** (designs 03, 04): the milk and wallet columns, tabs and KPIs, and the wallet card on the customer detail.
+- **Payments & refunds › Wallets** (designs 22, 23). The Payments list also shows bookings' payments.
+- **Settings › Fees & limits** (design 27): a Milk card and a "Wallet and delivery code" card. The milk window and the cutoff are a setting that super_admin edits with a reason, like the other checkout settings (decision 36); the other rows are fixed by the decisions.
+- **Settings › Policies:** a "Milk and wallet terms" policy, published once its text is approved (open decision).
+- **System health:** the jobs `close-milk-bookings` and `wallet-check`.
+
+### 10. Notifications
+
+Question 5.
+
+### 11. Tests
+
+- pgTAP: the new tables (RLS, grants, audit, role-matrix rows); limits and daily counts; the window and the cutoff by server time; quote and booking; capture, expiry and late capture for bookings; wallet debits, credits and payouts, never below ₹0; cancelling and changing a day; a stop with a pack order and milk sharing one code; a failed day credited; the deletion blockers.
+- Shared unit tests: the window and cutoff, the milk suggestion and closest bookings, quick fill, the booking request, the wallet on the bill.
+- Integration: quote and book with and without the wallet, payment through the mock, cancel a day, the wallet at pack checkout.
+- Admin E2E: Milk products and limits, bookings by date, a wallet credit and payout, dispatch and the rider with a shared stop, a failed day credited.
+- Mobile unit tests and Maestro: Home · Milk, Book milk, payment with the wallet, My milk with a cancelled day, the wallet, the pack payment with the wallet, deletion blocked by the wallet.
+
+### 12. Questions for the user
+
+The spec and designs leave five points open. Each has a proposal:
+
+1. **Milk delivery window.** The designs show milk at 6–8 AM and no slot choice. Proposal: all milk comes in one window, 6–8 AM (a setting with the designs' value), on every booked day. Milk uses no delivery-slot capacity, so slots don't have to exist a month ahead. A pack order in that window to the same address is the same delivery (one rider and one code, decision 79).
+2. **Milk delivery fee.** The milk payment (design 22) has no delivery fee. Proposal: milk has none; the pack fee stays (decision 31).
+3. **Wallet at payment and in refunds.** Proposal: when the wallet has money, "Use wallet balance" is ticked (design 22) for milk and for packs. The wallet pays first and Razorpay the rest; when the wallet covers everything, the order or booking is confirmed without an online payment. If the online payment isn't made in time, the wallet amount goes back. A refund on an order paid partly from the wallet (short pack, cancellation, return) goes to the card or UPI first, up to the online amount, and the rest back to the wallet.
+4. **Changing a paid day.** Proposal: until its cutoff, a paid day can change its size or bottles, or be skipped. Less milk credits the difference to the wallet at once. More milk is paid at once, from the wallet first and the rest online, as a small booking for the extra. "Book more days" books days not booked yet the same way.
+5. **Milk notifications.** Proposal: push only, no SMS: booking confirmed, the day's milk out for delivery (no second push when a pack goes with it), a failed delivery and a day credited to the wallet. Nothing at the midnight cutoff.
+
+## Consequences
+
+- New tables `milk_size_limits`, `milk_daily_counts`, `milk_bookings`, `milk_booking_days`, the assignment link for milk days, `wallets` and `wallet_entries`; a product kind and new units; the payment tables reference bookings; assignments and codes can carry milk; new settings, jobs, notification types and a policy type; the pack checkout learns the wallet.
+- Payments keep one pipeline: the hosted page, the webhook, reconciliation, payment exceptions and refunds work for bookings too.
+- An order without milk keeps the m1 behaviour: a stop of its own with its own code.
+
+## References
+
+- M2 spec §6–§7; decisions 31–37, 46, 50, 72–77, 79–83, 89, 93, 96, 97.
+- Designs: `docs/ui/m2-app/` flow D and the account flow; `docs/ui/m2-admin/` flows B, C and F and Settings.
+- ADR-0006, ADR-0007, ADR-0010, ADR-0014, ADR-0015, ADR-0019, ADR-0020, ADR-0021.
