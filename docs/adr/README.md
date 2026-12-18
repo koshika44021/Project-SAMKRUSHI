@@ -25,7 +25,7 @@ Accepted decisions that amend or clarify the specifications in `docs/specs/`. Pr
 | [0019](0019-family-members.md)                             | Family members: owner-only table with redacted audit, Member 1 from sign-up, the member limit setting, customer RPCs and Edge Functions, deletion with the account                           | Accepted | 2026-12-14 | M2 spec §3                                        |
 | [0020](0020-nutrient-values.md)                            | Nutrient values: IFCT 2017 reference table (dev and test only), product nutrition with draft and approval, piece and bunch weights, catalog contract, the FSSAI-based highlight rule         | Accepted | 2026-12-14 | M2 spec §4                                        |
 | [0021](0021-day-packs.md)                                  | Packs: pack types, one list per pack in the cart, quote and order with packs, staff screens by pack, nutrition targets and suggestions, the pack reminder                                    | Accepted | 2026-12-15 | M2 spec §5                                        |
-| [0022](0022-milk-and-wallet.md)                            | Milk and the wallet: milk products and daily limits, bookings by the day with the midnight cutoff, upfront payment, the wallet ledger, credits and payouts, milk on the shared delivery stop | Proposed | 2026-12-18 | M2 spec §6                                        |
+| [0022](0022-milk-and-wallet.md)                            | Milk and the wallet: milk products and daily limits, bookings by the day with the midnight cutoff, upfront payment, the wallet ledger, credits and payouts, milk on the shared delivery stop | Accepted | 2026-12-18 | M2 spec §6                                        |
 
 ## Conventions
 
