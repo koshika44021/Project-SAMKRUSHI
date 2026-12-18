@@ -222,8 +222,9 @@ export type Database = {
           created_at: string;
           expires_at: string;
           id: string;
+          milk_booking_id: string | null;
           opened_at: string | null;
-          order_id: string;
+          order_id: string | null;
           return_url: string;
           revoked_at: string | null;
           token_hash: string;
@@ -233,8 +234,9 @@ export type Database = {
           created_at?: string;
           expires_at: string;
           id?: string;
+          milk_booking_id?: string | null;
           opened_at?: string | null;
-          order_id: string;
+          order_id?: string | null;
           return_url: string;
           revoked_at?: string | null;
           token_hash: string;
@@ -243,13 +245,21 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           id?: string;
+          milk_booking_id?: string | null;
           opened_at?: string | null;
-          order_id?: string;
+          order_id?: string | null;
           return_url?: string;
           revoked_at?: string | null;
           token_hash?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'checkout_sessions_milk_booking_id_fkey';
+            columns: ['milk_booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'checkout_sessions_order_id_fkey';
             columns: ['order_id'];
@@ -1071,6 +1081,187 @@ export type Database = {
           },
         ];
       };
+      milk_booking_days: {
+        Row: {
+          amount_paise: number;
+          booking_id: string;
+          bottles: number;
+          created_at: string;
+          delivery_date: string;
+          id: string;
+          size_label_snapshot: string;
+          sku_id: string;
+          status: Database['public']['Enums']['milk_day_status'];
+          unit_price_paise: number;
+          updated_at: string;
+          user_id: string;
+          version: number;
+          volume_ml: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          booking_id: string;
+          bottles: number;
+          created_at?: string;
+          delivery_date: string;
+          id?: string;
+          size_label_snapshot: string;
+          sku_id: string;
+          status?: Database['public']['Enums']['milk_day_status'];
+          unit_price_paise: number;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+          volume_ml: number;
+        };
+        Update: {
+          amount_paise?: number;
+          booking_id?: string;
+          bottles?: number;
+          created_at?: string;
+          delivery_date?: string;
+          id?: string;
+          size_label_snapshot?: string;
+          sku_id?: string;
+          status?: Database['public']['Enums']['milk_day_status'];
+          unit_price_paise?: number;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+          volume_ml?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'milk_booking_days_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_booking_days_sku_id_fkey';
+            columns: ['sku_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      milk_bookings: {
+        Row: {
+          address_id: string | null;
+          address_snapshot: NonNullable<Json>;
+          booking_number: string;
+          bottles_count: number;
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          confirmed_at: string | null;
+          created_at: string;
+          days_count: number;
+          first_date: string;
+          hold_expires_at: string | null;
+          id: string;
+          idempotency_key: string;
+          last_date: string;
+          online_paise: number;
+          product_id: string;
+          quote_id: string | null;
+          request_fingerprint: string;
+          status: Database['public']['Enums']['milk_booking_status'];
+          subtotal_paise: number;
+          updated_at: string;
+          user_id: string;
+          version: number;
+          wallet_paise: number;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_id?: string | null;
+          address_snapshot: NonNullable<Json>;
+          booking_number: string;
+          bottles_count: number;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          confirmed_at?: string | null;
+          created_at?: string;
+          days_count: number;
+          first_date: string;
+          hold_expires_at?: string | null;
+          id?: string;
+          idempotency_key: string;
+          last_date: string;
+          online_paise: number;
+          product_id: string;
+          quote_id?: string | null;
+          request_fingerprint: string;
+          status: Database['public']['Enums']['milk_booking_status'];
+          subtotal_paise: number;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+          wallet_paise?: number;
+          zone_id: string;
+        };
+        Update: {
+          address_id?: string | null;
+          address_snapshot?: NonNullable<Json>;
+          booking_number?: string;
+          bottles_count?: number;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          confirmed_at?: string | null;
+          created_at?: string;
+          days_count?: number;
+          first_date?: string;
+          hold_expires_at?: string | null;
+          id?: string;
+          idempotency_key?: string;
+          last_date?: string;
+          online_paise?: number;
+          product_id?: string;
+          quote_id?: string | null;
+          request_fingerprint?: string;
+          status?: Database['public']['Enums']['milk_booking_status'];
+          subtotal_paise?: number;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+          wallet_paise?: number;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'milk_bookings_address_id_fkey';
+            columns: ['address_id'];
+            isOneToOne: false;
+            referencedRelation: 'customer_addresses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_bookings_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_bookings_quote_id_fkey';
+            columns: ['quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'checkout_quotes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_bookings_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       milk_daily_counts: {
         Row: {
           booked_bottles: number;
@@ -1848,6 +2039,7 @@ export type Database = {
           currency_code: string | null;
           event_type: string;
           id: string;
+          milk_booking_id: string | null;
           order_id: string | null;
           payload_redacted: NonNullable<Json>;
           processing_note: string | null;
@@ -1867,6 +2059,7 @@ export type Database = {
           currency_code?: string | null;
           event_type: string;
           id?: string;
+          milk_booking_id?: string | null;
           order_id?: string | null;
           payload_redacted?: NonNullable<Json>;
           processing_note?: string | null;
@@ -1885,6 +2078,7 @@ export type Database = {
           currency_code?: string | null;
           event_type?: string;
           id?: string;
+          milk_booking_id?: string | null;
           order_id?: string | null;
           payload_redacted?: NonNullable<Json>;
           processing_note?: string | null;
@@ -1899,6 +2093,13 @@ export type Database = {
           status?: Database['public']['Enums']['payment_event_status'];
         };
         Relationships: [
+          {
+            foreignKeyName: 'payment_events_milk_booking_id_fkey';
+            columns: ['milk_booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'payment_events_order_id_fkey';
             columns: ['order_id'];
@@ -1916,6 +2117,7 @@ export type Database = {
           exception_type: Database['public']['Enums']['payment_exception_type'];
           expected_amount_paise: number | null;
           id: string;
+          milk_booking_id: string | null;
           order_id: string | null;
           payment_event_id: string | null;
           payment_id: string | null;
@@ -1937,6 +2139,7 @@ export type Database = {
           exception_type: Database['public']['Enums']['payment_exception_type'];
           expected_amount_paise?: number | null;
           id?: string;
+          milk_booking_id?: string | null;
           order_id?: string | null;
           payment_event_id?: string | null;
           payment_id?: string | null;
@@ -1957,6 +2160,7 @@ export type Database = {
           exception_type?: Database['public']['Enums']['payment_exception_type'];
           expected_amount_paise?: number | null;
           id?: string;
+          milk_booking_id?: string | null;
           order_id?: string | null;
           payment_event_id?: string | null;
           payment_id?: string | null;
@@ -1971,6 +2175,13 @@ export type Database = {
           status?: Database['public']['Enums']['payment_exception_status'];
         };
         Relationships: [
+          {
+            foreignKeyName: 'payment_exceptions_milk_booking_id_fkey';
+            columns: ['milk_booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'payment_exceptions_order_id_fkey';
             columns: ['order_id'];
@@ -2013,7 +2224,8 @@ export type Database = {
           last_failure_code: string | null;
           last_failure_reason: string | null;
           last_provider_check_at: string | null;
-          order_id: string;
+          milk_booking_id: string | null;
+          order_id: string | null;
           provider: string;
           provider_order_id: string | null;
           provider_payment_id: string | null;
@@ -2034,7 +2246,8 @@ export type Database = {
           last_failure_code?: string | null;
           last_failure_reason?: string | null;
           last_provider_check_at?: string | null;
-          order_id: string;
+          milk_booking_id?: string | null;
+          order_id?: string | null;
           provider?: string;
           provider_order_id?: string | null;
           provider_payment_id?: string | null;
@@ -2054,7 +2267,8 @@ export type Database = {
           last_failure_code?: string | null;
           last_failure_reason?: string | null;
           last_provider_check_at?: string | null;
-          order_id?: string;
+          milk_booking_id?: string | null;
+          order_id?: string | null;
           provider?: string;
           provider_order_id?: string | null;
           provider_payment_id?: string | null;
@@ -2064,6 +2278,13 @@ export type Database = {
           version?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'payments_milk_booking_id_fkey';
+            columns: ['milk_booking_id'];
+            isOneToOne: true;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'payments_order_id_fkey';
             columns: ['order_id'];
@@ -2759,7 +2980,8 @@ export type Database = {
           failure_reason: string | null;
           id: string;
           idempotency_key: string;
-          order_id: string;
+          milk_booking_id: string | null;
+          order_id: string | null;
           payment_id: string;
           processed_at: string | null;
           provider_refund_id: string | null;
@@ -2778,7 +3000,8 @@ export type Database = {
           failure_reason?: string | null;
           id?: string;
           idempotency_key: string;
-          order_id: string;
+          milk_booking_id?: string | null;
+          order_id?: string | null;
           payment_id: string;
           processed_at?: string | null;
           provider_refund_id?: string | null;
@@ -2796,7 +3019,8 @@ export type Database = {
           failure_reason?: string | null;
           id?: string;
           idempotency_key?: string;
-          order_id?: string;
+          milk_booking_id?: string | null;
+          order_id?: string | null;
           payment_id?: string;
           processed_at?: string | null;
           provider_refund_id?: string | null;
@@ -2809,6 +3033,13 @@ export type Database = {
           version?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'refunds_milk_booking_id_fkey';
+            columns: ['milk_booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'refunds_order_id_fkey';
             columns: ['order_id'];
@@ -3489,6 +3720,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           kind: Database['public']['Enums']['wallet_entry_kind'];
+          milk_booking_id: string | null;
           order_id: string | null;
           reason: string | null;
           request_id: string | null;
@@ -3502,6 +3734,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           kind: Database['public']['Enums']['wallet_entry_kind'];
+          milk_booking_id?: string | null;
           order_id?: string | null;
           reason?: string | null;
           request_id?: string | null;
@@ -3514,12 +3747,20 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['wallet_entry_kind'];
+          milk_booking_id?: string | null;
           order_id?: string | null;
           reason?: string | null;
           request_id?: string | null;
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'wallet_entries_milk_booking_id_fkey';
+            columns: ['milk_booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'wallet_entries_order_id_fkey';
             columns: ['order_id'];
@@ -4269,6 +4510,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      customer_create_milk_booking: {
+        Args: {
+          p_idempotency_key: string;
+          p_quote_id: string;
+          p_request: Json;
+          p_request_id?: string;
+        };
+        Returns: Json;
+      };
       customer_create_order: {
         Args: {
           p_idempotency_key: string;
@@ -4293,15 +4543,23 @@ export type Database = {
         Returns: Json;
       };
       customer_get_delivery_otp: { Args: { p_order_id: string }; Returns: Json };
+      customer_get_milk_booking: { Args: { p_booking_id: string }; Returns: Json };
       customer_get_order_status: { Args: { p_order_id: string }; Returns: Json };
       customer_issue_checkout_session: {
         Args: { p_order_id: string; p_return_url: string };
         Returns: Json;
       };
+      customer_issue_milk_checkout_session: {
+        Args: { p_booking_id: string; p_return_url: string };
+        Returns: Json;
+      };
+      customer_milk_days: { Args: { p_from?: string }; Returns: Json };
+      customer_milk_quote: { Args: { p_request: Json; p_request_id?: string }; Returns: Json };
       customer_order_list: {
         Args: { p_group?: string; p_limit?: number; p_offset?: number };
         Returns: Json;
       };
+      customer_payable_milk_booking: { Args: { p_booking_id: string }; Returns: Json };
       customer_payable_order: { Args: { p_order_id: string }; Returns: Json };
       customer_register_push_token: {
         Args: { p_platform: string; p_token: string };
@@ -4412,6 +4670,15 @@ export type Database = {
         Args: { p_assignment_id: string; p_request_id?: string };
         Returns: Json;
       };
+      service_attach_milk_provider_order: {
+        Args: {
+          p_amount_paise: number;
+          p_booking_id: string;
+          p_currency: string;
+          p_provider_order_id: string;
+        };
+        Returns: undefined;
+      };
       service_attach_provider_order: {
         Args: {
           p_amount_paise: number;
@@ -4421,10 +4688,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      service_cancel_unpaid_milk_booking: {
+        Args: { p_booking_id: string; p_reason: string };
+        Returns: undefined;
+      };
       service_cancel_unpaid_order: {
         Args: { p_order_id: string; p_reason: string };
         Returns: undefined;
       };
+      service_claim_milk_provider_check: { Args: { p_booking_id: string }; Returns: Json };
       service_claim_notifications: {
         Args: { p_limit?: number };
         Returns: {
@@ -4454,7 +4726,15 @@ export type Database = {
       };
       service_claim_provider_check: { Args: { p_order_id: string }; Returns: Json };
       service_deactivate_push_token: { Args: { p_token: string }; Returns: undefined };
+      service_expire_milk_booking: { Args: { p_booking_id: string }; Returns: Json };
       service_expire_order: { Args: { p_order_id: string }; Returns: Json };
+      service_expired_pending_milk_bookings: {
+        Args: { p_limit?: number };
+        Returns: {
+          booking_id: string;
+          provider_order_id: string;
+        }[];
+      };
       service_expired_pending_orders: {
         Args: { p_limit?: number };
         Returns: {
@@ -4575,6 +4855,9 @@ export type Database = {
         | 'sale';
       job_run_status: 'running' | 'succeeded' | 'failed';
       land_area_unit: 'acre' | 'hectare';
+      milk_booking_status: 'pending_payment' | 'confirmed' | 'cancelled';
+      milk_day_status:
+        'booked' | 'cancelled' | 'out_for_delivery' | 'delivered' | 'failed' | 'credited';
       notification_channel: 'push' | 'sms';
       notification_event:
         | 'order_confirmed'
@@ -4799,6 +5082,15 @@ export const Constants = {
       ],
       job_run_status: ['running', 'succeeded', 'failed'],
       land_area_unit: ['acre', 'hectare'],
+      milk_booking_status: ['pending_payment', 'confirmed', 'cancelled'],
+      milk_day_status: [
+        'booked',
+        'cancelled',
+        'out_for_delivery',
+        'delivered',
+        'failed',
+        'credited',
+      ],
       notification_channel: ['push', 'sms'],
       notification_event: [
         'order_confirmed',

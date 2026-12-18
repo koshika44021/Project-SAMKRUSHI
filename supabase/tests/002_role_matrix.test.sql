@@ -118,6 +118,19 @@ insert into public.product_skus (id, product_id, sku_code, label, pack_quantity,
   values ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a3', 'DEV-RM-MILK-500', '500 ml', 500, 'bottle', 3400);
 insert into public.milk_size_limits (sku_id, daily_limit) values ('00000000-0000-0000-0000-0000000000a4', 10);
 select private.milk_count_change('00000000-0000-0000-0000-0000000000a4', public.current_business_date() + 1, 1);
+-- M2-6 (ADR-0022 §3): the customer's milk booking with one day, inserted as the owner.
+insert into public.milk_bookings (id, booking_number, user_id, product_id, status, address_snapshot, zone_id, first_date,
+  last_date, days_count, bottles_count, subtotal_paise, wallet_paise, online_paise, idempotency_key, request_fingerprint,
+  confirmed_at)
+select '00000000-0000-0000-0000-0000000000e2', 'SAM-MLK-900001', a.user_id, '00000000-0000-0000-0000-0000000000a3',
+       'confirmed', '{}'::jsonb, '00000000-0000-0000-0000-0000000000d1', public.current_business_date() + 1,
+       public.current_business_date() + 1, 1, 1, 3400, 0, 3400, 'rm-milk-idempotency-01', repeat('b', 64), now()
+from actors a where a.label = 'customer';
+insert into public.milk_booking_days (booking_id, user_id, delivery_date, sku_id, size_label_snapshot, volume_ml, bottles,
+  unit_price_paise, amount_paise)
+select '00000000-0000-0000-0000-0000000000e2', a.user_id, public.current_business_date() + 1,
+       '00000000-0000-0000-0000-0000000000a4', '500 ml', 500, 1, 3400, 3400
+from actors a where a.label = 'customer';
 
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
@@ -179,6 +192,9 @@ from (values
   -- Milk (ADR-0022 §2, §9): the Milk page roles; the app gets availability from get-milk-catalog.
   ('milk_size_limits',            '{super_admin,operations_admin,viewer}'),
   ('milk_daily_counts',           '{super_admin,operations_admin,viewer}'),
+  -- Bookings hold the address: the owner and the order roles, no viewer.
+  ('milk_bookings',               '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
+  ('milk_booking_days',           '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -284,7 +300,11 @@ cross join (values
   -- Milk (ADR-0022 §2): limits through the staff RPCs, counts through the bookings.
   ($$update public.milk_size_limits set daily_limit = 100000$$),
   ($$insert into public.milk_daily_counts (sku_id, delivery_date, booked_bottles) values ('00000000-0000-0000-0000-0000000000a4', current_date + 9, 1)$$),
-  ($$update public.milk_daily_counts set booked_bottles = 0$$)
+  ($$update public.milk_daily_counts set booked_bottles = 0$$),
+  -- Milk bookings (ADR-0022 §3): only through the booking functions.
+  ($$update public.milk_bookings set status = 'cancelled', cancelled_at = now()$$),
+  ($$update public.milk_booking_days set bottles = 9$$),
+  ($$delete from public.milk_bookings$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text
