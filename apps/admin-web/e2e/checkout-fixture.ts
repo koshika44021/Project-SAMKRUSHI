@@ -321,6 +321,21 @@ export async function receiveStock(
   );
 }
 
+/** The fixture customer's user id; signing in first creates the profile. */
+export async function fixtureCustomerId(): Promise<string> {
+  const c = await signedInCustomer();
+  const { data } = await c.client.auth.getUser();
+  return data.user?.id ?? '';
+}
+
+/** A customer's wallet balance in paise (0 before the first entry). */
+export async function walletBalance(userId: string): Promise<number> {
+  const { data } = ok(
+    await admin.from('wallets').select('balance_paise').eq('user_id', userId).maybeSingle(),
+  );
+  return data?.balance_paise ?? 0;
+}
+
 /** A customer Edge Function call as the fixture customer (Phase 8: cancel-order, tickets). */
 export async function customerCall(name: string, body: unknown): Promise<Record<string, unknown>> {
   const c = await signedInCustomer();

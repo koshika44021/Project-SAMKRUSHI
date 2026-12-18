@@ -3403,6 +3403,86 @@ export type Database = {
         };
         Relationships: [];
       };
+      wallet_entries: {
+        Row: {
+          amount_paise: number;
+          balance_after_paise: number;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: Database['public']['Enums']['wallet_entry_kind'];
+          order_id: string | null;
+          reason: string | null;
+          request_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          balance_after_paise: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['wallet_entry_kind'];
+          order_id?: string | null;
+          reason?: string | null;
+          request_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          amount_paise?: number;
+          balance_after_paise?: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['wallet_entry_kind'];
+          order_id?: string | null;
+          reason?: string | null;
+          request_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wallet_entries_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wallet_entries_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'wallets';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      wallets: {
+        Row: {
+          balance_paise: number;
+          created_at: string;
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          balance_paise?: number;
+          created_at?: string;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          balance_paise?: number;
+          created_at?: string;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       zone_pin_codes: {
         Row: {
           created_at: string;
@@ -3452,6 +3532,17 @@ export type Database = {
           p_quantity: string;
           p_reason: string;
           p_request_id?: string;
+        };
+        Returns: Json;
+      };
+      admin_adjust_wallet: {
+        Args: {
+          p_amount_paise: number;
+          p_expected_version: number;
+          p_kind: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_user_id: string;
         };
         Returns: Json;
       };
@@ -3599,6 +3690,7 @@ export type Database = {
       admin_get_pack_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_get_purchase_order: { Args: { p_po_id: string }; Returns: Json };
       admin_get_support_ticket: { Args: { p_ticket_id: string }; Returns: Json };
+      admin_get_wallet: { Args: { p_user_id: string }; Returns: Json };
       admin_inventory_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_batches: {
         Args: {
@@ -3611,7 +3703,7 @@ export type Database = {
       };
       admin_list_cancellation_requests: { Args: { p_status?: string }; Returns: Json };
       admin_list_customers: {
-        Args: { p_page?: number; p_page_size?: number; p_search?: string };
+        Args: { p_filter?: string; p_page?: number; p_page_size?: number; p_search?: string };
         Returns: Json;
       };
       admin_list_deletion_requests: { Args: { p_status?: string }; Returns: Json };
@@ -3686,6 +3778,10 @@ export type Database = {
           p_search?: string;
           p_status?: string;
         };
+        Returns: Json;
+      };
+      admin_list_wallets: {
+        Args: { p_page?: number; p_page_size?: number; p_search?: string };
         Returns: Json;
       };
       admin_list_zones: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4427,6 +4523,16 @@ export type Database = {
       support_ticket_topic:
         'missing_damaged' | 'delivery_slots' | 'payments_refunds' | 'account_addresses' | 'other';
       unit_dimension: 'mass' | 'count';
+      wallet_entry_kind:
+        | 'milk_day_cancelled'
+        | 'milk_day_changed'
+        | 'milk_day_failed'
+        | 'staff_credit'
+        | 'payout'
+        | 'order_payment'
+        | 'milk_payment'
+        | 'payment_returned'
+        | 'order_refund';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -4651,6 +4757,17 @@ export const Constants = {
         'other',
       ],
       unit_dimension: ['mass', 'count'],
+      wallet_entry_kind: [
+        'milk_day_cancelled',
+        'milk_day_changed',
+        'milk_day_failed',
+        'staff_credit',
+        'payout',
+        'order_payment',
+        'milk_payment',
+        'payment_returned',
+        'order_refund',
+      ],
     },
   },
 } as const;

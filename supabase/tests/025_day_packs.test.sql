@@ -22,6 +22,12 @@ language sql stable as $$
 $$;
 create function tests.pack(p_type text, p_lines jsonb) returns jsonb language sql immutable as
   $$ select jsonb_build_object('packType', p_type, 'lines', p_lines) $$;
+-- Current versions: the admin E2E changes these rows and puts them back, which bumps them,
+-- so the tests read the version instead of assuming a fresh database.
+create function tests.pv(p_code text) returns integer language sql stable security definer set search_path = '' as
+  $$ select version from public.day_pack_types where code::text = p_code $$;
+create function tests.tv(p_group text) returns integer language sql stable security definer set search_path = '' as
+  $$ select version from public.nutrition_targets where age_group::text = p_group $$;
 grant execute on all functions in schema tests to authenticated, service_role, anon;
 
 insert into actors values
@@ -101,8 +107,9 @@ select throws_ok($$select public.admin_get_pack_settings()$$, 'PT403', null, 'vi
 select tests.clear_authentication();
 
 select tests.authenticate_as(tests.uid('ops'));
-select is(public.admin_update_day_pack_type('five_day', 1, true, true, true, 'DEV 5 days as the default') ->> 'version', '2',
-  'operations makes the 5-day pack the default');
+select tests.put('v', to_jsonb(tests.pv('five_day')));
+select is(public.admin_update_day_pack_type('five_day', tests.pv('five_day'), true, true, true, 'DEV 5 days as the default') ->> 'version',
+  ((tests.ctx('v') #>> '{}')::int + 1)::text, 'operations makes the 5-day pack the default');
 select tests.clear_authentication();
 select results_eq($$select code::text from public.day_pack_types where is_default$$, $$values ('five_day')$$,
   'one default only: the 3-day pack lost it');
@@ -110,26 +117,29 @@ select is((select reason from public.audit_logs where entity_type = 'day_pack_ty
            order by occurred_at desc limit 1), 'DEV 5 days as the default', 'pack type changes are audited with the reason');
 
 select tests.authenticate_as(tests.uid('ops'));
-select throws_ok($$select public.admin_update_day_pack_type('five_day', 2, true, false, true, 'DEV no default')$$,
+select throws_ok($$select public.admin_update_day_pack_type('five_day', tests.pv('five_day'), true, false, true, 'DEV no default')$$,
   'PT422', null, 'the default can be moved, not switched off');
-select throws_ok($$select public.admin_update_day_pack_type('three_day', 2, false, true, true, 'DEV hidden default')$$,
+select throws_ok($$select public.admin_update_day_pack_type('three_day', tests.pv('three_day'), false, true, true, 'DEV hidden default')$$,
   'PT422', null, 'the default pack must be shown');
-select throws_ok($$select public.admin_update_day_pack_type('three_day', 1, true, true, true, 'DEV stale')$$,
+select throws_ok($$select public.admin_update_day_pack_type('three_day', tests.pv('three_day') - 1, true, true, true, 'DEV stale')$$,
   'PT409', 'version_conflict', 'a stale pack type version is refused');
 select throws_ok($$select public.admin_update_day_pack_type('two_week', 1, true, false, true, 'DEV unknown')$$,
   'PT422', null, 'unknown pack types are refused');
-select is(public.admin_update_day_pack_type('three_day', 2, true, true, true, 'DEV default back') ->> 'version', '3',
-  'the default moves back to the 3-day pack');
-select is(public.admin_update_day_pack_type('one_week', 1, false, false, true, 'DEV hide 1 week') ->> 'version', '2',
-  'operations hides the 1-week pack');
+select tests.put('v', to_jsonb(tests.pv('three_day')));
+select is(public.admin_update_day_pack_type('three_day', tests.pv('three_day'), true, true, true, 'DEV default back') ->> 'version',
+  ((tests.ctx('v') #>> '{}')::int + 1)::text, 'the default moves back to the 3-day pack');
+select tests.put('v', to_jsonb(tests.pv('one_week')));
+select is(public.admin_update_day_pack_type('one_week', tests.pv('one_week'), false, false, true, 'DEV hide 1 week') ->> 'version',
+  ((tests.ctx('v') #>> '{}')::int + 1)::text, 'operations hides the 1-week pack');
 
-select is(public.admin_update_nutrition_target('child', 1, 260, 100, 500, 'DEV child amount') ->> 'version', '2',
-  'operations changes a daily amount');
-select throws_ok($$select public.admin_update_nutrition_target('child', 2, 6000, 100, 500, 'DEV too much')$$,
+select tests.put('v', to_jsonb(tests.tv('child')));
+select is(public.admin_update_nutrition_target('child', tests.tv('child'), 260, 100, 500, 'DEV child amount') ->> 'version',
+  ((tests.ctx('v') #>> '{}')::int + 1)::text, 'operations changes a daily amount');
+select throws_ok($$select public.admin_update_nutrition_target('child', tests.tv('child'), 6000, 100, 500, 'DEV too much')$$,
   'PT422', null, 'daily amounts stay within 0 to 5,000');
 select throws_ok($$select public.admin_update_nutrition_target('baby', 1, 100, 100, 100, 'DEV unknown')$$,
   'PT422', null, 'unknown age groups are refused');
-select throws_ok($$select public.admin_update_nutrition_target('teen', 9, 400, 100, 500, 'DEV stale')$$,
+select throws_ok($$select public.admin_update_nutrition_target('teen', tests.tv('teen') - 1, 400, 100, 500, 'DEV stale')$$,
   'PT409', 'version_conflict', 'a stale daily amount version is refused');
 
 select tests.put('settings', public.admin_get_pack_settings());

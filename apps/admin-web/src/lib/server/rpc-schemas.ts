@@ -4,6 +4,7 @@ import {
   decimalQuantitySchema,
   paginationMetaSchema,
   toDecimalString,
+  walletEntryKindSchema,
 } from '@samkrushi/shared';
 import { z } from 'zod';
 
@@ -377,6 +378,7 @@ export const customerListSchema = z.object({
           status: z.string(),
         })
         .nullable(),
+      walletPaise: z.number().int(),
       status: customerStatusSchema,
     }),
   ),
@@ -385,9 +387,62 @@ export const customerListSchema = z.object({
     total: z.number().int(),
     newThisWeek: z.number().int(),
     orderedLast30Days: z.number().int(),
+    walletPaise: z.number().int(),
+    walletCustomers: z.number().int(),
   }),
 });
 export type CustomerList = z.infer<typeof customerListSchema>;
+
+/** admin_list_wallets (ADR-0022 §6): highest balance first; the summary covers all wallets. */
+export const walletListSchema = z.object({
+  items: z.array(
+    z.object({
+      userId: z.uuid(),
+      name: z.string().nullable(),
+      phone: z.string().nullable(),
+      status: customerStatusSchema,
+      balancePaise: z.number().int(),
+      credited30Paise: z.number().int(),
+      used30Paise: z.number().int(),
+      lastEntryAt: z.string().nullable(),
+    }),
+  ),
+  pagination: paginationMetaSchema,
+  summary: z.object({
+    totalBalancePaise: z.number().int(),
+    customersWithBalance: z.number().int(),
+    creditedWeekPaise: z.number().int(),
+    cancelledDaysWeek: z.number().int(),
+    usedWeekPaise: z.number().int(),
+    paymentsWeek: z.number().int(),
+    adjustmentsMonth: z.number().int(),
+  }),
+});
+export type WalletList = z.infer<typeof walletListSchema>;
+
+/** admin_get_wallet (ADR-0022 §6): one ledger, newest first, with staff reasons and actors. */
+export const walletDetailSchema = z.object({
+  userId: z.uuid(),
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
+  status: customerStatusSchema,
+  balancePaise: z.number().int(),
+  version: z.number().int(),
+  entries: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: walletEntryKindSchema,
+      amountPaise: z.number().int(),
+      balanceAfterPaise: z.number().int(),
+      createdAt: z.string(),
+      orderId: z.uuid().nullable(),
+      orderNumber: z.string().nullable(),
+      reason: z.string().nullable(),
+      actorName: z.string().nullable(),
+    }),
+  ),
+});
+export type WalletDetail = z.infer<typeof walletDetailSchema>;
 
 /** admin_get_customer (ADR-0018 §5). No family data; support chats null without support roles. */
 export const customerDetailSchema = z.object({
@@ -445,6 +500,20 @@ export const customerDetailSchema = z.object({
       }),
     )
     .nullable(),
+  /** The wallet card (design m2-admin 04): balance, the version for adjusting, newest entries. */
+  wallet: z.object({
+    balancePaise: z.number().int(),
+    version: z.number().int(),
+    entries: z.array(
+      z.object({
+        id: z.uuid(),
+        kind: walletEntryKindSchema,
+        amountPaise: z.number().int(),
+        createdAt: z.string(),
+        orderNumber: z.string().nullable(),
+      }),
+    ),
+  }),
 });
 export type CustomerDetail = z.infer<typeof customerDetailSchema>;
 

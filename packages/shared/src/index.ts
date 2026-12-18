@@ -25,3 +25,4 @@ export * from './staff.ts';
 export * from './supply.ts';
 export * from './support.ts';
 export * from './time.ts';
+export * from './wallet.ts';

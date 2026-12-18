@@ -7,6 +7,8 @@ import {
   SUPPORT_TOPIC_LABELS,
   type SupportTicketStatus,
   type SupportTopic,
+  WALLET_ENTRY_STAFF_LABELS,
+  type WalletEntryKind,
 } from '@samkrushi/shared';
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
@@ -27,12 +29,21 @@ import {
   Td,
   Th,
 } from '@/components/ui/primitives';
-import { requireCapability } from '@/lib/auth/session';
+import { can, requireCapability } from '@/lib/auth/session';
 import { formatDateIst, formatDayIst, formatPhone } from '@/lib/format';
 import { customerDetailSchema } from '@/lib/server/rpc-schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { OrderStatusBadge } from '../../_payments/status';
+import { AdjustWalletButton } from '../../payments/wallets/wallet-forms';
 import { CUSTOMER_STATUS_LABELS, CUSTOMER_STATUS_TONES, customerName } from '../status';
+
+/** The icon of a wallet entry on the customer card (design m2-admin 04). */
+function walletIcon(kind: WalletEntryKind, amountPaise: number): IconName {
+  if (kind === 'payout') return 'wallet';
+  if (kind === 'milk_payment') return 'milk';
+  if (kind === 'order_payment') return 'cart';
+  return amountPaise > 0 ? 'refresh' : 'wallet';
+}
 
 export const metadata: Metadata = { title: 'Customer' };
 
@@ -73,12 +84,13 @@ function ListRow({
 }
 
 /**
- * One customer (m2 design "Customer detail"; ADR-0018 §5): orders, support chats for the
- * support roles, profile and addresses. Family details stay private to the customer
- * (decision 64). The wallet card joins in M2-6.
+ * One customer (m2 design "Customer detail"; ADR-0018 §5, ADR-0022 §9): orders, support
+ * chats for the support roles, profile, addresses and the wallet card. finance_admin and
+ * super_admin adjust the wallet from here too. Family details stay private to the customer
+ * (decision 64).
  */
 export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireCapability('viewCustomers');
+  const session = await requireCapability('viewCustomers');
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
@@ -90,6 +102,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   const name = customerName(c);
   const now = new Date();
   const stats = c.orderStats;
+  const wallets = can(session, 'managePayments');
 
   const subtitle = [
     c.phone ? formatPhone(c.phone) : null,
@@ -108,12 +121,24 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         breadcrumb={[{ label: 'Customers', href: '/customers' }, { label: name }]}
         description={subtitle}
         actions={
-          c.supportTickets ? (
-            <a href="#support-chats" className={buttonClass('secondary')}>
-              <Icon name="message" size={16} />
-              Support chats · {c.supportTickets.length}
-            </a>
-          ) : null
+          <>
+            {c.supportTickets ? (
+              <a href="#support-chats" className={buttonClass('secondary')}>
+                <Icon name="message" size={16} />
+                Support chats · {c.supportTickets.length}
+              </a>
+            ) : null}
+            {wallets && c.status !== 'deleted' ? (
+              <AdjustWalletButton
+                userId={c.id}
+                name={name}
+                balancePaise={c.wallet.balancePaise}
+                version={c.wallet.version}
+                label="Adjust wallet"
+                size="md"
+              />
+            ) : null}
+          </>
         }
       />
 
@@ -277,6 +302,48 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
                       </>
                     }
                     sub={`${a.line}, ${a.locality}, ${a.city} ${a.pinCode}`}
+                  />
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card
+            flush
+            title="Wallet"
+            description={`Balance ${formatInr(c.wallet.balancePaise)}`}
+            actions={
+              wallets ? (
+                <Link
+                  href={`/payments/wallets?customer=${c.id}` as Route}
+                  className="text-[12.5px] font-semibold text-brand-deep hover:underline"
+                >
+                  Full ledger
+                </Link>
+              ) : null
+            }
+            testId="customer-wallet"
+          >
+            {c.wallet.entries.length === 0 ? (
+              <p className="px-[18px] pb-4 text-[12.5px] text-ink-3">No wallet entries yet.</p>
+            ) : (
+              <div className="pb-1.5">
+                {c.wallet.entries.map((e) => (
+                  <ListRow
+                    key={e.id}
+                    icon={walletIcon(e.kind, e.amountPaise)}
+                    title={WALLET_ENTRY_STAFF_LABELS[e.kind]}
+                    sub={[formatDayIst(e.createdAt, now), e.orderNumber]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    right={
+                      <b
+                        className={`text-[13.5px] font-semibold whitespace-nowrap tabular-nums ${e.amountPaise > 0 ? 'text-brand-deep' : ''}`}
+                      >
+                        {e.amountPaise > 0 ? '+' : '−'}
+                        {formatInr(Math.abs(e.amountPaise))}
+                      </b>
+                    }
                   />
                 ))}
               </div>

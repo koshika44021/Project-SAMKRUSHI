@@ -57,18 +57,19 @@ export async function OrdersCardTabs({
 
 /**
  * Payments & refunds tabs in their own card (m2 design `PAY_TABS`): Payments, Refunds (open
- * refunds), Payment exceptions (open) and COD cash. Wallets joins in M2-6.
+ * refunds), Payment exceptions (open), COD cash and Wallets (customers with a balance).
  */
 export async function PaymentsTabs({
   active,
 }: {
-  active: 'payments' | 'refunds' | 'exceptions' | 'cod';
+  active: 'payments' | 'refunds' | 'exceptions' | 'cod' | 'wallets';
 }) {
   const { roles } = await requireStaff();
   const items: TabItem[] = [];
+  let wallets: number | undefined;
   if (capabilities.managePayments(roles)) {
     const supabase = await createSupabaseServerClient();
-    const [open, refunds] = await Promise.all([
+    const [open, refunds, withBalance] = await Promise.all([
       supabase
         .from('payment_exceptions')
         .select('id', { count: 'exact', head: true })
@@ -77,7 +78,12 @@ export async function PaymentsTabs({
         .from('refunds')
         .select('id', { count: 'exact', head: true })
         .in('status', ['requested', 'pending', 'manual_review']),
+      supabase
+        .from('wallets')
+        .select('user_id', { count: 'exact', head: true })
+        .gt('balance_paise', 0),
     ]);
+    wallets = withBalance.count ?? undefined;
     items.push(
       {
         href: '/payments',
@@ -103,6 +109,15 @@ export async function PaymentsTabs({
   if (capabilities.viewCod(roles)) {
     items.push({ href: '/cod', label: 'COD cash', active: active === 'cod' });
   }
+  if (capabilities.managePayments(roles)) {
+    items.push({
+      href: '/payments/wallets',
+      label: 'Wallets',
+      count: wallets,
+      active: active === 'wallets',
+      testId: 'tab-wallets',
+    });
+  }
   return (
     <div className="mb-[18px] overflow-hidden rounded-2xl border border-line bg-white">
       <Tabs inCard label="Payments and refunds sections" items={items} className="border-b-0" />
@@ -111,16 +126,19 @@ export async function PaymentsTabs({
 }
 
 /**
- * Customers card tabs (m2 design): All customers and Account deletions with the open requests.
- * Milk bookings and Wallet balance join in M2-6. Pass counts the page already has.
+ * Customers card tabs (m2 design): All customers, Wallet balance (customers with money in the
+ * wallet) and Account deletions with the open requests. Milk bookings join with milk (M2-6).
+ * Pass counts the page already has.
  */
 export async function CustomersTabs({
   active,
   customers,
+  wallets,
   deletions,
 }: {
-  active: 'customers' | 'deletions';
+  active: 'customers' | 'wallet' | 'deletions';
   customers?: number | undefined;
+  wallets?: number | undefined;
   deletions?: number | undefined;
 }) {
   const { roles } = await requireStaff();
@@ -128,18 +146,31 @@ export async function CustomersTabs({
   const items: TabItem[] = [];
   if (capabilities.viewCustomers(roles)) {
     let count = customers;
-    if (count === undefined) {
+    let withBalance = wallets;
+    if (count === undefined || withBalance === undefined) {
       const { data } = await supabase.rpc('admin_list_customers', { p_page: 1, p_page_size: 1 });
-      const total = (data as { summary?: { total?: unknown } } | null)?.summary?.total;
-      count = typeof total === 'number' ? total : undefined;
+      const summary = (data as { summary?: { total?: unknown; walletCustomers?: unknown } } | null)
+        ?.summary;
+      count ??= typeof summary?.total === 'number' ? summary.total : undefined;
+      withBalance ??=
+        typeof summary?.walletCustomers === 'number' ? summary.walletCustomers : undefined;
     }
-    items.push({
-      href: '/customers',
-      label: 'All customers',
-      count,
-      active: active === 'customers',
-      testId: 'tab-customers',
-    });
+    items.push(
+      {
+        href: '/customers',
+        label: 'All customers',
+        count,
+        active: active === 'customers',
+        testId: 'tab-customers',
+      },
+      {
+        href: '/customers?tab=wallet',
+        label: 'Wallet balance',
+        count: withBalance,
+        active: active === 'wallet',
+        testId: 'tab-customers-wallet',
+      },
+    );
   }
   if (capabilities.workSupport(roles)) {
     let count = deletions;

@@ -205,7 +205,7 @@ select is(jsonb_typeof(public.admin_get_customer(tests.uid('cust')) -> 'supportT
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(public.admin_get_customer(tests.uid('cust'))) k),
   array['addresses', 'anonymisedAt', 'deletion', 'id', 'lastSignInAt', 'name', 'orderStats', 'phone',
-        'pushPlatforms', 'recentOrders', 'since', 'status', 'supportTickets'],
+        'pushPlatforms', 'recentOrders', 'since', 'status', 'supportTickets', 'wallet'],
   'the detail has no family data'
 );
 select throws_ok(format($$ select public.admin_get_customer(%L) $$, tests.uid('ops')), 'PT404', null,

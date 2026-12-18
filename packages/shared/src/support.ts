@@ -187,7 +187,7 @@ export const ACCOUNT_DELETION_STATUS_LABELS: Record<AccountDeletionStatus, strin
   withdrawn: 'Request withdrawn',
 };
 
-export const DELETION_BLOCKERS = ['active_order', 'pending_refund'] as const;
+export const DELETION_BLOCKERS = ['active_order', 'pending_refund', 'wallet_balance'] as const;
 export const deletionBlockerSchema = z.enum(DELETION_BLOCKERS);
 export type DeletionBlocker = z.infer<typeof deletionBlockerSchema>;
 export const DELETION_BLOCKER_MESSAGES: Record<DeletionBlocker, string> = {
@@ -195,6 +195,9 @@ export const DELETION_BLOCKER_MESSAGES: Record<DeletionBlocker, string> = {
     'You have an order in progress. You can delete your account after it is delivered or cancelled.',
   pending_refund:
     'A refund is still being processed. You can delete your account once it completes.',
+  // Decision 82, design m2-app 28.
+  wallet_balance:
+    "We can't delete your account while your SAMKRUSHI wallet has money in it. Contact us and we'll pay the balance to you. Once your wallet is ₹0, you can delete your account.",
 };
 
 /** What happens to the data (decision 46), shown before the customer confirms. */

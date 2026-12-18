@@ -108,6 +108,8 @@ from actors a cross join public.delivery_slots s
 where a.label = 'customer' and s.zone_id = '00000000-0000-0000-0000-0000000000d1';
 insert into public.order_day_packs (order_id, position, day_pack_code, name_snapshot, days_snapshot, item_count, subtotal_paise)
   values ('00000000-0000-0000-0000-0000000000e1', 1, 'three_day', '3-day pack', 3, 1, 100);
+-- M2-6 (ADR-0022 §6): the customer's wallet with one entry, through the only writer.
+select private.wallet_post(user_id, 'milk_day_cancelled', 3400) from actors where label = 'customer';
 
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
@@ -162,6 +164,10 @@ from (values
   ('day_pack_types',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer}'),
   ('nutrition_targets',           '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer}'),
   ('order_day_packs',             '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
+  -- Wallet (ADR-0022 §6): the owner, finance and super_admin; the other Customers roles see a
+  -- balance through admin_get_customer.
+  ('wallets',                     '{super_admin,finance_admin,customer}'),
+  ('wallet_entries',              '{super_admin,finance_admin,customer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -259,7 +265,11 @@ cross join (values
   ($$update public.day_pack_types set is_visible = false$$),
   ($$update public.nutrition_targets set vegetables_g = 1$$),
   ($$update public.order_day_packs set last_day = current_date$$),
-  ($$insert into public.order_day_packs (order_id, position, day_pack_code, name_snapshot, days_snapshot, item_count, subtotal_paise) values ('00000000-0000-0000-0000-0000000000e1', 2, 'five_day', 'X', 5, 1, 0)$$)
+  ($$insert into public.order_day_packs (order_id, position, day_pack_code, name_snapshot, days_snapshot, item_count, subtotal_paise) values ('00000000-0000-0000-0000-0000000000e1', 2, 'five_day', 'X', 5, 1, 0)$$),
+  -- Wallet (ADR-0022 §6): only through private.wallet_post.
+  ($$update public.wallets set balance_paise = 100000$$),
+  ($$insert into public.wallet_entries (user_id, kind, amount_paise, balance_after_paise) values (auth.uid(), 'staff_credit', 100, 100)$$),
+  ($$delete from public.wallet_entries$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text

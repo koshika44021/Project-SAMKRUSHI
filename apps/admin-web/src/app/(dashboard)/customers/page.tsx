@@ -1,4 +1,4 @@
-import { ORDER_STATUS_LABELS, type OrderStatus } from '@samkrushi/shared';
+import { formatInr, ORDER_STATUS_LABELS, type OrderStatus } from '@samkrushi/shared';
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
 import { z } from 'zod';
@@ -31,21 +31,24 @@ export const metadata: Metadata = { title: 'Customers' };
 const PAGE_SIZE = 25;
 const querySchema = z.object({
   q: z.string().trim().max(80).optional().catch(undefined),
+  tab: z.enum(['wallet']).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
 });
 
 /**
- * Customers (m2 design "Customers"; ADR-0018 §5): super_admin, operations, finance and
- * support. Last order first. Family members are private to the customer and never shown.
+ * Customers (m2 designs "Customers"; ADR-0018 §5, ADR-0022 §9): super_admin, operations,
+ * finance and support. Last order first; the Wallet balance tab lists customers with money in
+ * the wallet, highest first. Family members are private to the customer and never shown.
  */
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; tab?: string; page?: string }>;
 }) {
   const session = await requireCapability('viewCustomers');
   const query = querySchema.parse(await searchParams);
   const search = query.q || undefined;
+  const walletTab = query.tab === 'wallet';
 
   const supabase = await createSupabaseServerClient();
   const [{ data, error }, deletions] = await Promise.all([
@@ -53,6 +56,7 @@ export default async function CustomersPage({
       p_search: search,
       p_page: query.page,
       p_page_size: PAGE_SIZE,
+      p_filter: walletTab ? 'wallet' : 'all',
     }),
     can(session, 'workSupport')
       ? supabase.rpc('admin_list_deletion_requests', { p_status: 'open' })
@@ -65,6 +69,7 @@ export default async function CustomersPage({
   const hrefFor = (page: number) => {
     const params = new URLSearchParams();
     if (search) params.set('q', search);
+    if (walletTab) params.set('tab', 'wallet');
     if (page > 1) params.set('page', String(page));
     const qs = params.toString();
     return qs ? `/customers?${qs}` : '/customers';
@@ -78,11 +83,14 @@ export default async function CustomersPage({
     <>
       <PageHeader
         title="Customers"
-        breadcrumb={[{ label: 'Customers' }, { label: 'All customers' }]}
+        breadcrumb={[
+          { label: 'Customers' },
+          { label: walletTab ? 'Wallet balance' : 'All customers' },
+        ]}
         description="Customers sign in with their phone number. Family members are private to the customer and never shown here."
       />
       {list ? (
-        <div className="mb-[18px] grid gap-4 sm:grid-cols-2">
+        <div className="mb-[18px] grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Kpi
             label="Customers"
             icon="user"
@@ -101,16 +109,27 @@ export default async function CustomersPage({
             value={list.summary.orderedLast30Days.toLocaleString('en-IN')}
             note={share === null ? 'No customers yet' : `${share}% of all customers`}
           />
+          <Kpi
+            label="Wallet balances"
+            icon="wallet"
+            value={formatInr(list.summary.walletPaise)}
+            testId="kpi-wallets"
+            note={`Held for ${list.summary.walletCustomers.toLocaleString('en-IN')} ${
+              list.summary.walletCustomers === 1 ? 'customer' : 'customers'
+            }`}
+          />
         </div>
       ) : null}
 
       <Card flush>
         <CustomersTabs
-          active="customers"
+          active={walletTab ? 'wallet' : 'customers'}
           customers={list?.summary.total}
+          wallets={list?.summary.walletCustomers}
           deletions={Array.isArray(deletions?.data) ? deletions.data.length : undefined}
         />
         <form method="get">
+          {walletTab ? <input type="hidden" name="tab" value="wallet" /> : null}
           <Toolbar>
             <label className="relative">
               <span className="sr-only">Search customers</span>
@@ -132,7 +151,10 @@ export default async function CustomersPage({
               Search
             </button>
             {search ? (
-              <Link href="/customers" className={buttonClass('ghost')}>
+              <Link
+                href={(walletTab ? '/customers?tab=wallet' : '/customers') as Route}
+                className={buttonClass('ghost')}
+              >
                 Clear
               </Link>
             ) : null}
@@ -147,7 +169,15 @@ export default async function CustomersPage({
           </div>
         ) : list.items.length === 0 ? (
           <div className="p-4">
-            <EmptyState title={search ? 'No customers found' : 'No customers yet'}>
+            <EmptyState
+              title={
+                search
+                  ? 'No customers found'
+                  : walletTab
+                    ? 'No customer has money in the wallet'
+                    : 'No customers yet'
+              }
+            >
               {search ? 'Try a different name or the last digits of the phone number.' : null}
             </EmptyState>
           </div>
@@ -161,6 +191,7 @@ export default async function CustomersPage({
                   <Th>Area</Th>
                   <Th className="text-right">Orders</Th>
                   <Th>Last order</Th>
+                  <Th className="text-right">Wallet</Th>
                   <Th>Status</Th>
                 </tr>
               </thead>
@@ -209,6 +240,11 @@ export default async function CustomersPage({
                         ) : (
                           <span className="text-ink-3">No orders yet</span>
                         )}
+                      </Td>
+                      <Td
+                        className={`text-right font-medium whitespace-nowrap tabular-nums ${c.walletPaise ? '' : 'text-ink-3'}`}
+                      >
+                        {formatInr(c.walletPaise)}
                       </Td>
                       <Td>
                         <Badge tone={CUSTOMER_STATUS_TONES[c.status]}>
