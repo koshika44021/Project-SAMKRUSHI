@@ -189,6 +189,27 @@ export async function CustomersTabs({
   return <Tabs inCard label="Customers sections" items={items} />;
 }
 
+/**
+ * Milk card tabs (designs m2-admin 11, 12): Products & limits with the number of bottle
+ * sizes. Bookings by date and the date's deliveries join with M2-6 steps 6.5 and 6.6.
+ */
+export function MilkTabs({ active, sizes }: { active: 'products'; sizes?: number | undefined }) {
+  const items: TabItem[] = [
+    {
+      href: '/milk/products',
+      label: 'Products & limits',
+      count: sizes,
+      active: active === 'products',
+      testId: 'tab-milk-products',
+    },
+  ];
+  return <Tabs inCard label="Milk sections" items={items} />;
+}
+
+/** Page header of the Milk tabs (design m2-admin 11). */
+export const MILK_DESCRIPTION =
+  'Customers book days up to the same date next month and can change or cancel until 11:59 PM the night before. Cancelled days go to the wallet.';
+
 /** Page header shared by the Payments & refunds tabs. */
 export const PAYMENTS_TITLE = 'Payments & refunds';
 export const PAYMENTS_DESCRIPTION =

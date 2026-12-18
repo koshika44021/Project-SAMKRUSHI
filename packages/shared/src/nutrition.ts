@@ -132,7 +132,7 @@ export const HIGHLIGHT_RULE_STATUS: 'dev' | 'approved' = 'dev';
 
 interface HighRule {
   key: NutrientKey;
-  /** At least this much per 100 g. */
+  /** At least this much per 100 g (solids) or per 100 ml (liquids). */
   min: number;
   short: string;
   name: string;
@@ -160,21 +160,75 @@ export interface NutritionHighlight {
 }
 
 /**
- * "High in" highlights for a product's values per 100 g, the strongest
- * (value ÷ threshold) first. Cards show the first three.
+ * The same rule for liquids (milk, ADR-0022 §2): Schedule I's conditions per
+ * 100 ml, where "high" is twice the "source" condition: protein 10 % of the
+ * RDA, vitamins and minerals 15 %, with the reference values above. Fibre has
+ * no per-100-ml condition. DEV until the founders approve the rule (decision 96).
  */
-export function nutritionHighlights(per100g: NutrientsPer100g): NutritionHighlight[] {
-  return HIGH_RULES.flatMap((rule) => {
-    const raw = per100g[rule.key];
-    const value = raw === null ? Number.NaN : Number(raw);
-    return value >= rule.min ? [{ rule, strength: value / rule.min }] : [];
-  })
+export const LIQUID_HIGH_RULES: readonly HighRule[] = [
+  { key: 'proteinG', min: 5.4, short: 'Protein', name: 'protein' }, // 10 % of 54.0 g
+  { key: 'calciumMg', min: 150, short: 'Calcium', name: 'calcium' }, // 15 % of 1,000 mg
+  { key: 'ironMg', min: 2.85, short: 'Iron', name: 'iron' }, // 15 % of 19 mg
+  { key: 'magnesiumMg', min: 66, short: 'Magnesium', name: 'magnesium' }, // 15 % of 440 mg
+  { key: 'potassiumMg', min: 525, short: 'Potassium', name: 'potassium' }, // 15 % of 3,500 mg
+  { key: 'vitaminCMg', min: 12, short: 'Vit C', name: 'vitamin C' }, // 15 % of 80 mg
+  { key: 'folateUg', min: 45, short: 'Folate', name: 'folate' }, // 15 % of 300 µg
+  // 15 % of 1,000 µg retinol = 150 µg, at 6 µg β-carotene per µg retinol.
+  { key: 'betaCaroteneUg', min: 900, short: 'Vit A', name: 'vitamin A' },
+];
+
+function highlightsBy(
+  rules: readonly HighRule[],
+  valueOf: (key: NutrientKey) => number,
+): NutritionHighlight[] {
+  return rules
+    .flatMap((rule) => {
+      const value = valueOf(rule.key);
+      return value >= rule.min ? [{ rule, strength: value / rule.min }] : [];
+    })
     .sort((a, b) => b.strength - a.strength)
     .map(({ rule }): NutritionHighlight => ({
       key: rule.key,
       short: rule.short,
       text: `High in ${rule.name}`,
     }));
+}
+
+const numberOrNaN = (raw: string | null): number => (raw === null ? Number.NaN : Number(raw));
+
+/**
+ * "High in" highlights for a product's values per 100 g, the strongest
+ * (value ÷ threshold) first. Cards show the first three.
+ */
+export function nutritionHighlights(per100g: NutrientsPer100g): NutritionHighlight[] {
+  return highlightsBy(HIGH_RULES, (key) => numberOrNaN(per100g[key]));
+}
+
+/**
+ * Grams per millilitre of a liquid, from its first size with a weight (staff
+ * weigh the milk in a bottle); null when no size has one.
+ */
+export function gramsPerMl(
+  sizes: readonly { volumeMl: number | string; netGrams: string | number | null }[],
+): number | null {
+  for (const size of sizes) {
+    const ml = Number(size.volumeMl);
+    const grams = size.netGrams === null ? Number.NaN : Number(size.netGrams);
+    if (Number.isFinite(ml) && ml > 0 && Number.isFinite(grams) && grams > 0) return grams / ml;
+  }
+  return null;
+}
+
+/**
+ * Highlights of a liquid from its values per 100 g: per 100 ml they are the
+ * values × grams per ml. Without a weight there is no density, so none.
+ */
+export function liquidHighlights(
+  per100g: NutrientsPer100g,
+  density: number | null,
+): NutritionHighlight[] {
+  if (density === null || !Number.isFinite(density) || density <= 0) return [];
+  return highlightsBy(LIQUID_HIGH_RULES, (key) => numberOrNaN(per100g[key]) * density);
 }
 
 /** The citation line: "IFCT 2017 (ICMR–NIN), per 100 g of the raw edible part, shown for 500 g." */

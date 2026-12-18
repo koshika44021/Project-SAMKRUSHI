@@ -81,6 +81,10 @@ export const capabilities = {
   viewPicking: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin', 'viewer']),
   managePicking: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'operations_admin']),
+  /** Milk (ADR-0022 §9): ops/super change milk; the viewer reads counts (no customer data). */
+  viewMilk: (roles: readonly AppRole[]) =>
+    hasAny(roles, ['super_admin', 'operations_admin', 'viewer']),
+  manageMilk: (roles: readonly AppRole[]) => hasAny(roles, ['super_admin', 'operations_admin']),
   /** Dispatch board (customer addresses, so no viewer). */
   viewDispatch: (roles: readonly AppRole[]) =>
     hasAny(roles, ['super_admin', 'operations_admin', 'dispatch_admin']),

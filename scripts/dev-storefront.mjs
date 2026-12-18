@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // DEV-ONLY: makes the local customer app look like the designs.
-//   1. Uploads the mockup photos (docs/ui/mockups/img) to the public
-//      `product-images` bucket under dev/ (keys used by seed 003).
+//   1. Uploads the mockup photos (docs/ui/mockups/img, and the m2 milk photo
+//      in docs/ui/m2-app/img) to the public `product-images` bucket under
+//      dev/ (keys used by seeds 003 and 008).
 //   2. Ensures a DEV staff identity (Auth user BANNED: it can never sign in)
 //      and a DEV farmer, then records synthetic farmer-confirmed supply for
-//      the "(DEV)" storefront products for the next 14 business dates.
+//      the "(DEV)" produce products for the next 14 business dates.
 // Refuses to run against anything but a local stack. Idempotent.
 //
 // Usage: pnpm dev:storefront   (reads apps/admin-web/.env.local)
@@ -39,6 +40,15 @@ for (const [dir, type] of [
     if (error) throw new Error(`upload ${dir}/${file}: ${error.message}`);
     uploaded += 1;
   }
+}
+// The DEV milk product's photo (seed 008; credits in docs/ui/m2-app/img/CREDITS.md).
+{
+  const body = await readFile('docs/ui/m2-app/img/raw/milk-bottle.jpg');
+  const { error } = await db.storage
+    .from('product-images')
+    .upload('dev/raw/milk-bottle.jpg', body, { contentType: 'image/jpeg', upsert: true });
+  if (error) throw new Error(`upload milk-bottle.jpg: ${error.message}`);
+  uploaded += 1;
 }
 
 // 2. DEV staff identity (needed because supply must be confirmed by staff) ---
@@ -95,9 +105,11 @@ const dates = Array.from({ length: 15 }, (_, i) => {
   d.setUTCDate(d.getUTCDate() + i);
   return d.toISOString().slice(0, 10);
 });
+// Produce only: milk has no farmer supply (ADR-0022 §2).
 const { data: products, error: productError } = await db
   .from('products')
   .select('id, product_code, base_unit')
+  .eq('kind', 'produce')
   .like('product_code', 'DEV-%');
 if (productError) throw new Error(`products: ${productError.message}`);
 const { data: existing } = await db

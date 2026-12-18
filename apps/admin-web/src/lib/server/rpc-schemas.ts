@@ -647,3 +647,41 @@ export const packLabelsSchema = z.array(
   }),
 );
 export type PackLabel = z.infer<typeof packLabelsSchema>[number];
+/** admin_list_milk_sizes (ADR-0022 §2, design m2-admin 12): milk products and their bottle sizes. */
+export const milkSizesSchema = z.object({
+  date: z.string(),
+  firstDate: z.string(),
+  lastDate: z.string(),
+  products: z.array(
+    z.object({
+      productId: z.uuid(),
+      productCode: z.string(),
+      name: z.string(),
+      description: z.string().nullable(),
+      listed: z.boolean(),
+      imageKey: z.string().nullable(),
+      nutrition: z
+        .object({
+          status: z.string(),
+          source: z.string(),
+          ifctName: z.string().nullable(),
+        })
+        .nullable(),
+      sizes: z.array(
+        z.object({
+          skuId: z.uuid(),
+          skuCode: z.string(),
+          label: z.string(),
+          volumeMl: z.number().int(),
+          pricePaise: z.number().int(),
+          listed: z.boolean(),
+          version: z.number().int(),
+          dailyLimit: z.number().int().nullable(),
+          booked: z.number().int(),
+          approxNetGrams: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export type MilkSizes = z.infer<typeof milkSizesSchema>;

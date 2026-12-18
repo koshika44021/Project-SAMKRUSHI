@@ -471,6 +471,13 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+# M2-6 milk catalog (ADR-0022 §2): public like get-catalog; the service role
+# reads the listed sizes and the bottles left per date.
+[functions.get-milk-catalog]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 [functions.health]
 enabled = true
 verify_jwt = false

@@ -140,6 +140,7 @@ export type Database = {
           id: string;
           image_storage_key: string | null;
           is_active: boolean;
+          kind: Database['public']['Enums']['product_kind'];
           name: string;
           parent_id: string | null;
           updated_at: string;
@@ -152,6 +153,7 @@ export type Database = {
           id?: string;
           image_storage_key?: string | null;
           is_active?: boolean;
+          kind?: Database['public']['Enums']['product_kind'];
           name: string;
           parent_id?: string | null;
           updated_at?: string;
@@ -163,6 +165,7 @@ export type Database = {
           id?: string;
           image_storage_key?: string | null;
           is_active?: boolean;
+          kind?: Database['public']['Enums']['product_kind'];
           name?: string;
           parent_id?: string | null;
           updated_at?: string;
@@ -1064,6 +1067,78 @@ export type Database = {
             columns: ['product_id'];
             isOneToOne: false;
             referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      milk_daily_counts: {
+        Row: {
+          booked_bottles: number;
+          delivery_date: string;
+          id: string;
+          sku_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booked_bottles?: number;
+          delivery_date: string;
+          id?: string;
+          sku_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          booked_bottles?: number;
+          delivery_date?: string;
+          id?: string;
+          sku_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'milk_daily_counts_sku_id_fkey';
+            columns: ['sku_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      milk_size_limits: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          daily_limit: number;
+          sku_id: string;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          daily_limit: number;
+          sku_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          daily_limit?: number;
+          sku_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'milk_size_limits_sku_id_fkey';
+            columns: ['sku_id'];
+            isOneToOne: true;
+            referencedRelation: 'product_skus';
             referencedColumns: ['id'];
           },
         ];
@@ -2418,6 +2493,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           is_listable: boolean;
+          kind: Database['public']['Enums']['product_kind'];
           local_name: string | null;
           low_supply_threshold: number | null;
           name: string;
@@ -2439,6 +2515,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_listable?: boolean;
+          kind?: Database['public']['Enums']['product_kind'];
           local_name?: string | null;
           low_supply_threshold?: number | null;
           name: string;
@@ -2459,6 +2536,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_listable?: boolean;
+          kind?: Database['public']['Enums']['product_kind'];
           local_name?: string | null;
           low_supply_threshold?: number | null;
           name?: string;
@@ -3521,6 +3599,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_add_milk_size: {
+        Args: {
+          p_daily_limit: number;
+          p_listed: boolean;
+          p_price_paise: number;
+          p_product_id: string;
+          p_product_name: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_volume_ml: number;
+        };
+        Returns: Json;
+      };
       admin_add_zone_pin: {
         Args: { p_pin_code: string; p_reason: string; p_request_id?: string; p_zone_id: string };
         Returns: Json;
@@ -3740,6 +3831,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_list_milk_sizes: { Args: { p_date?: string }; Returns: Json };
       admin_list_payments: {
         Args: { p_page?: number; p_page_size?: number; p_status?: string };
         Returns: Json;
@@ -3963,6 +4055,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_set_milk_photo: {
+        Args: {
+          p_product_id: string;
+          p_reason: string;
+          p_request_id?: string;
+          p_storage_key: string;
+        };
+        Returns: Json;
+      };
       admin_set_purchase_order_status: {
         Args: {
           p_action: string;
@@ -4054,6 +4155,18 @@ export type Database = {
           p_state: string;
           p_supplier_id: string;
           p_village_locality: string;
+        };
+        Returns: Json;
+      };
+      admin_update_milk_size: {
+        Args: {
+          p_daily_limit: number;
+          p_expected_version: number;
+          p_listed: boolean;
+          p_price_paise: number;
+          p_reason: string;
+          p_request_id?: string;
+          p_sku_id: string;
         };
         Returns: Json;
       };
@@ -4362,6 +4475,7 @@ export type Database = {
         Args: { p_error?: string; p_id: string; p_outcome: string; p_reference?: string };
         Returns: string;
       };
+      service_milk_availability: { Args: Record<PropertyKey, never>; Returns: Json };
       service_notification_recipient: { Args: { p_user: string }; Returns: Json };
       service_open_checkout_session: { Args: { p_token: string }; Returns: Json };
       service_published_policies: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4508,6 +4622,7 @@ export type Database = {
         | 'cash_collected';
       policy_status: 'draft' | 'published' | 'retired';
       policy_type: 'substitution' | 'cancellation' | 'refund' | 'delivery' | 'privacy' | 'terms';
+      product_kind: 'produce' | 'milk';
       purchase_order_status: 'draft' | 'sent' | 'partially_received' | 'received' | 'cancelled';
       refund_status:
         'requested' | 'pending' | 'processed' | 'failed' | 'cancelled' | 'manual_review';
@@ -4522,7 +4637,7 @@ export type Database = {
       support_ticket_status: 'open' | 'waiting_on_customer' | 'resolved' | 'closed';
       support_ticket_topic:
         'missing_damaged' | 'delivery_slots' | 'payments_refunds' | 'account_addresses' | 'other';
-      unit_dimension: 'mass' | 'count';
+      unit_dimension: 'mass' | 'count' | 'volume';
       wallet_entry_kind:
         | 'milk_day_cancelled'
         | 'milk_day_changed'
@@ -4738,6 +4853,7 @@ export const Constants = {
       ],
       policy_status: ['draft', 'published', 'retired'],
       policy_type: ['substitution', 'cancellation', 'refund', 'delivery', 'privacy', 'terms'],
+      product_kind: ['produce', 'milk'],
       purchase_order_status: ['draft', 'sent', 'partially_received', 'received', 'cancelled'],
       refund_status: ['requested', 'pending', 'processed', 'failed', 'cancelled', 'manual_review'],
       reservation_status: ['active', 'consumed', 'released', 'expired'],
@@ -4756,7 +4872,7 @@ export const Constants = {
         'account_addresses',
         'other',
       ],
-      unit_dimension: ['mass', 'count'],
+      unit_dimension: ['mass', 'count', 'volume'],
       wallet_entry_kind: [
         'milk_day_cancelled',
         'milk_day_changed',

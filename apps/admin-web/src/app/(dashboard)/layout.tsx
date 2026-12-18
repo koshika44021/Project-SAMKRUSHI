@@ -102,6 +102,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           visible: capabilities.viewOrders(roles),
         },
         {
+          href: '/milk',
+          label: 'Milk',
+          icon: 'milk',
+          visible: capabilities.viewMilk(roles),
+        },
+        {
           href: '/picking',
           label: 'Picking & packing',
           icon: 'package',

@@ -32,3 +32,4 @@ Source: `packages/shared/src/api.ts`, `money.ts`, `quantity.ts`, `time.ts`.
 | Picking, packing, dispatch, rider actions, delivery code                               | 7     | [fulfilment.md](fulfilment.md)                        |
 | Customer cancellation, support tickets and photos, account deletion, COD cash          | 8     | [support.md](support.md)                              |
 | Push tokens, notification outbox, reports + CSV, expenses, policies, System health     | 9     | [notifications.md](notifications.md)                  |
+| Milk catalog (`get-milk-catalog`), Milk › Products & limits RPCs, wallet RPCs          | M2-6  | [milk-and-wallet.md](milk-and-wallet.md)              |

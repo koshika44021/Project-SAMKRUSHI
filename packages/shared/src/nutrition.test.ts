@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { skuNetGrams } from './catalog.ts';
 import {
   formatNutrient,
+  gramsPerMl,
   HIGH_RULES,
+  LIQUID_HIGH_RULES,
+  liquidHighlights,
   NUTRIENT_KEYS,
   type NutrientsPer100g,
   nutrientsForSize,
@@ -167,5 +170,63 @@ describe('skuNetGrams (ADR-0020 §3)', () => {
   it('uses the staff weight for piece and bunch sizes, if any', () => {
     expect(skuNetGrams('piece', '6', '720.0')).toEqual({ netGrams: '720', netGramsApprox: true });
     expect(skuNetGrams('bunch', '1', null)).toEqual({ netGrams: null, netGramsApprox: true });
+  });
+
+  it('uses the weight of the milk for a bottle (ADR-0022 §2)', () => {
+    expect(skuNetGrams('ml', '1000', '1030.0')).toEqual({ netGrams: '1030', netGramsApprox: true });
+    expect(skuNetGrams('ml', '500', null)).toEqual({ netGrams: null, netGramsApprox: true });
+  });
+});
+
+describe('liquid highlights (ADR-0022 §2, DEV until approved)', () => {
+  // IFCT 2017 L002 (milk, whole, cow) as stored.
+  const MILK = values({
+    energyKcal: '72.9',
+    proteinG: '3.26',
+    fatG: '4.48',
+    carbohydrateG: '4.94',
+    calciumMg: '118',
+    potassiumMg: '115',
+    vitaminCMg: '2.01',
+  });
+
+  it('takes grams per ml from the first size with a weight', () => {
+    expect(
+      gramsPerMl([
+        { volumeMl: 500, netGrams: null },
+        { volumeMl: '1000', netGrams: '1030' },
+      ]),
+    ).toBeCloseTo(1.03);
+    expect(gramsPerMl([{ volumeMl: 500, netGrams: null }])).toBeNull();
+    expect(gramsPerMl([])).toBeNull();
+  });
+
+  it('applies the per-100-ml conditions: high is twice the source condition', () => {
+    for (const rule of LIQUID_HIGH_RULES) {
+      // With a density of 1, the value per 100 g is the value per 100 ml.
+      expect(
+        liquidHighlights(values({ [rule.key]: String(rule.min) }), 1).map((h) => h.key),
+      ).toEqual([rule.key]);
+      expect(liquidHighlights(values({ [rule.key]: String(rule.min - 0.01) }), 1)).toEqual([]);
+    }
+    expect(LIQUID_HIGH_RULES.find((rule) => rule.key === 'proteinG')?.min).toBe(5.4);
+    expect(LIQUID_HIGH_RULES.find((rule) => rule.key === 'calciumMg')?.min).toBe(150);
+    expect(LIQUID_HIGH_RULES.some((rule) => rule.key === 'fibreG')).toBe(false);
+  });
+
+  it('scales the values per 100 g to 100 ml with the density', () => {
+    // 146 mg per 100 g is 150.4 mg per 100 ml at 1.03 g per ml.
+    expect(liquidHighlights(values({ calciumMg: '146' }), 1.03).map((h) => h.short)).toEqual([
+      'Calcium',
+    ]);
+    expect(liquidHighlights(values({ calciumMg: '146' }), 1)).toEqual([]);
+  });
+
+  it('gives whole cow milk no "high in" highlights', () => {
+    expect(liquidHighlights(MILK, 1.03)).toEqual([]);
+  });
+
+  it('shows none without a bottle weight', () => {
+    expect(liquidHighlights(values({ calciumMg: '500' }), null)).toEqual([]);
   });
 });

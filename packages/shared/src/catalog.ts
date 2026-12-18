@@ -87,7 +87,7 @@ export const catalogSkuSchema = z.object({
   availabilityStatus: availabilityStatusSchema,
   /** Net weight in grams for scaling nutrient values (ADR-0020 §3); null when unknown. */
   netGrams: decimalQuantitySchema.nullable(),
-  /** True for piece and bunch sizes, whose weight staff enter (decision 97). */
+  /** True for piece, bunch and bottle sizes, whose weight staff enter (decision 97). */
   netGramsApprox: z.boolean(),
 });
 export type CatalogSku = z.infer<typeof catalogSkuSchema>;
@@ -212,7 +212,7 @@ export interface CatalogSourceProduct {
 
 /**
  * Net grams of one size: exact for mass products (pack quantity in kg or g),
- * the staff-entered weight for piece and bunch products, else unknown.
+ * the staff-entered weight for piece, bunch and bottle (ml) sizes, else unknown.
  */
 export function skuNetGrams(
   baseUnit: string,
@@ -223,7 +223,8 @@ export function skuNetGrams(
     return { netGrams: quantityToThousandths(packQuantity).toString(), netGramsApprox: false };
   }
   if (baseUnit === 'g') return { netGrams: packQuantity, netGramsApprox: false };
-  if (baseUnit === 'piece' || baseUnit === 'bunch') {
+  // A bottle's milk is weighed like a piece or bunch (decision 97, ADR-0022 §2).
+  if (baseUnit === 'piece' || baseUnit === 'bunch' || baseUnit === 'ml') {
     return {
       netGrams:
         approxNetGrams === null || approxNetGrams === undefined

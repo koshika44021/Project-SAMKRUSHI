@@ -32,7 +32,7 @@ values ('00000000-0000-0000-0000-0000000023f1', 'primary', '+919915001234');
 insert into public.products (id, product_code, category_id, name, slug, base_unit, is_listable)
 values (
   '00000000-0000-0000-0000-0000000023a1', 'DEV-SRCH-1',
-  (select id from public.categories order by created_at limit 1),
+  (select id from public.categories where kind = 'produce' order by created_at limit 1),
   'DEV Searchable Fruit', 'dev-searchable-fruit', 'kg', true
 );
 

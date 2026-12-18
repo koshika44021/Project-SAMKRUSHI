@@ -1,6 +1,9 @@
 import {
+  gramsPerMl,
   HIGH_RULES,
   HIGHLIGHT_RULE_STATUS,
+  isMilkBaseUnit,
+  liquidHighlights,
   NUTRIENT_KEYS,
   NUTRIENTS,
   type NutrientsPer100g,
@@ -77,7 +80,8 @@ interface SourceProduct {
   nutrition: SourceNutrition | SourceNutrition[] | null;
 }
 
-const COUNT_UNITS = new Set(['piece', 'bunch']);
+/** Sizes whose weight staff enter: pieces, bunches and milk bottles (decision 97, ADR-0022 §2). */
+const WEIGHED_UNITS = new Set(['piece', 'bunch', 'ml']);
 const one = <T,>(value: T | T[] | null): T | null =>
   Array.isArray(value) ? (value[0] ?? null) : value;
 const grams = (value: number | string | null) =>
@@ -164,7 +168,11 @@ export default async function NutritionPage({
     const skus = [...p.skus]
       .filter((s) => s.is_active)
       .sort((a, b) => a.display_order - b.display_order);
-    const isCount = COUNT_UNITS.has(p.base_unit);
+    const isCount = WEIGHED_UNITS.has(p.base_unit);
+    const liquid = isMilkBaseUnit(p.base_unit);
+    const density = liquid
+      ? gramsPerMl(skus.map((s) => ({ volumeMl: s.pack_quantity, netGrams: s.approx_net_grams })))
+      : null;
     const missingWeights = isCount ? skus.filter((s) => s.approx_net_grams === null).length : 0;
     const status: Status = !nutrition
       ? 'not_matched'
@@ -196,6 +204,7 @@ export default async function NutritionPage({
           label: s.label,
           version: s.version,
           approxNetGrams: grams(s.approx_net_grams),
+          volumeMl: liquid ? Number(s.pack_quantity) : null,
         }))
       : [];
     const weightText = skus
@@ -222,6 +231,8 @@ export default async function NutritionPage({
       weightText,
       missingWeights,
       image,
+      liquid,
+      density,
     };
   });
 
@@ -244,7 +255,11 @@ export default async function NutritionPage({
     if (raw.group && r.group?.code !== raw.group) return false;
     if (raw.status && raw.status !== r.status) return false;
     if (raw.hl) {
-      const has = r.values ? nutritionHighlights(r.values).some((h) => h.key === raw.hl) : false;
+      const has = r.values
+        ? (r.liquid ? liquidHighlights(r.values, r.density) : nutritionHighlights(r.values)).some(
+            (h) => h.key === raw.hl,
+          )
+        : false;
       if (!has) return false;
     }
     if (needle) {
@@ -327,7 +342,7 @@ export default async function NutritionPage({
         <Kpi
           label="Weight missing"
           value={weightMissing}
-          note="Piece or bunch sizes"
+          note="Piece, bunch or bottle sizes"
           icon="clock"
           testId="nutrition-weight-missing"
         />
@@ -455,7 +470,18 @@ export default async function NutritionPage({
                   <Td className="text-right font-semibold">
                     {r.values?.energyKcal ? Math.round(Number(r.values.energyKcal)) : '—'}
                   </Td>
-                  <Td>{r.values ? <HighlightChips per100g={r.values} max={3} /> : '—'}</Td>
+                  <Td>
+                    {r.values ? (
+                      <HighlightChips
+                        per100g={r.values}
+                        max={3}
+                        liquid={r.liquid}
+                        density={r.density}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </Td>
                   <Td className="text-ink-2">{r.weightText || '—'}</Td>
                   <Td>
                     <Badge tone={STATUS_BADGE[r.status].tone}>{STATUS_BADGE[r.status].label}</Badge>
@@ -467,6 +493,7 @@ export default async function NutritionPage({
                         productName={r.p.name}
                         countSizes={r.sizes}
                         nutrition={r.drawer}
+                        liquid={r.liquid}
                       />
                     </Td>
                   ) : null}

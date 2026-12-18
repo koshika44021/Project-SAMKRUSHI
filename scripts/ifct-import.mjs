@@ -4,7 +4,7 @@
 //   1. matches the "(DEV)" storefront products to the closest IFCT foods and
 //      approves their values with a DEV reason (a few stay as drafts or
 //      unmatched, so the dashboard shows every state), and
-//   2. gives their piece and bunch sizes DEV weights (decision 97).
+//   2. gives their piece, bunch and bottle sizes DEV weights (decision 97).
 // Storing IFCT data for a product needs NIN's written permission, so this
 // refuses anything but a local stack. Idempotent: foods are upserted on their
 // code; products that already have values and sizes that already have a
@@ -170,6 +170,7 @@ const DEV_MATCHES = {
   'DEV-CARROT': 'F002', // Carrot, orange
   'DEV-BEETROOT': 'F001', // Beet root
   'DEV-MANGO': 'E036', // Mango, ripe, banganapalli
+  'DEV-MILK-COW': 'L002', // Milk, whole, Cow (M2-6, seed 008)
 };
 const DEV_DRAFTS = new Set(['DEV-CAULIFLOWER', 'DEV-GRAPES']);
 // DEV weights for piece and bunch sizes (synthetic, decision 97). Coriander is left
@@ -185,6 +186,10 @@ const DEV_WEIGHTS = {
   'DEV-METHI-1': 200,
   'DEV-WATERMELON-1': 2500,
   'DEV-POMEGRANATE-1': 500,
+  // Milk bottles (ADR-0022 §2): the weight of the milk in the bottle, DEV at 1.03 g per ml.
+  'DEV-MILK-COW-500': 515,
+  'DEV-MILK-COW-1000': 1030,
+  'DEV-MILK-COW-2000': 2060,
 };
 
 const { data: products, error: productError } = await db

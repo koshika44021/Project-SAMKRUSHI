@@ -1,8 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import {
   buildCatalogProducts,
+  buildMilkCatalog,
   type CatalogProduct,
   type CatalogSourceProduct,
+  MILK_SKU_SELECT,
+  type MilkCatalogData,
+  type MilkSourceProduct,
+  milkAvailabilitySchema,
   NUTRITION_SELECT,
   type SkuAvailabilityRow,
 } from '@samkrushi/shared';
@@ -45,9 +50,11 @@ export async function loadCatalog(options: {
 }): Promise<CatalogProduct[]> {
   const db = serviceClient();
 
+  // Produce only: milk is booked by the day through get-milk-catalog (ADR-0022 §2).
   let productQuery = db
     .from('products')
     .select(PRODUCT_SELECT)
+    .eq('kind', 'produce')
     .eq('is_active', true)
     .eq('is_listable', true);
   if (options.productIds) productQuery = productQuery.in('id', options.productIds);
@@ -70,4 +77,35 @@ export async function loadCatalog(options: {
     categoryCode: options.categoryCode,
     query: options.query,
   });
+}
+
+const MILK_PRODUCT_SELECT =
+  'id, product_code, slug, name, local_name, description, is_active, is_listable, display_order, ' +
+  'images:product_images(storage_key, alt_text, is_primary, display_order), ' +
+  `skus:product_skus(${MILK_SKU_SELECT}), ` +
+  `nutrition:product_nutrition(${NUTRITION_SELECT})`;
+
+/**
+ * The milk catalog (ADR-0022 §2–§3): listed milk products with their sizes,
+ * and from the database the booking window and the bottles each listed size
+ * still takes per date.
+ */
+export async function loadMilkCatalog(): Promise<MilkCatalogData> {
+  const db = serviceClient();
+  const [products, availability] = await Promise.all([
+    db
+      .from('products')
+      .select(MILK_PRODUCT_SELECT)
+      .eq('kind', 'milk')
+      .eq('is_active', true)
+      .eq('is_listable', true),
+    db.rpc('service_milk_availability'),
+  ]);
+  if (products.error) throw products.error;
+  if (availability.error) throw availability.error;
+  return buildMilkCatalog(
+    (products.data ?? []) as unknown as MilkSourceProduct[],
+    milkAvailabilitySchema.parse(availability.data),
+    { imageUrl },
+  );
 }

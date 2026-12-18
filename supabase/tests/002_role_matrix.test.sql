@@ -110,6 +110,14 @@ insert into public.order_day_packs (order_id, position, day_pack_code, name_snap
   values ('00000000-0000-0000-0000-0000000000e1', 1, 'three_day', '3-day pack', 3, 1, 100);
 -- M2-6 (ADR-0022 §6): the customer's wallet with one entry, through the only writer.
 select private.wallet_post(user_id, 'milk_day_cancelled', 3400) from actors where label = 'customer';
+-- M2-6 (ADR-0022 §2): a milk size with its daily limit and a booked bottle.
+insert into public.products (id, product_code, category_id, name, slug, base_unit, quantity_precision, kind, is_listable)
+  select '00000000-0000-0000-0000-0000000000a3', 'DEV-RM-MILK', c.id, 'DEV RM Milk', 'dev-rm-milk', 'ml', 0, 'milk', true
+  from public.categories c where c.code = 'milk';
+insert into public.product_skus (id, product_id, sku_code, label, pack_quantity, sale_unit, price_paise)
+  values ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a3', 'DEV-RM-MILK-500', '500 ml', 500, 'bottle', 3400);
+insert into public.milk_size_limits (sku_id, daily_limit) values ('00000000-0000-0000-0000-0000000000a4', 10);
+select private.milk_count_change('00000000-0000-0000-0000-0000000000a4', public.current_business_date() + 1, 1);
 
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
@@ -168,6 +176,9 @@ from (values
   -- balance through admin_get_customer.
   ('wallets',                     '{super_admin,finance_admin,customer}'),
   ('wallet_entries',              '{super_admin,finance_admin,customer}'),
+  -- Milk (ADR-0022 §2, §9): the Milk page roles; the app gets availability from get-milk-catalog.
+  ('milk_size_limits',            '{super_admin,operations_admin,viewer}'),
+  ('milk_daily_counts',           '{super_admin,operations_admin,viewer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -269,7 +280,11 @@ cross join (values
   -- Wallet (ADR-0022 §6): only through private.wallet_post.
   ($$update public.wallets set balance_paise = 100000$$),
   ($$insert into public.wallet_entries (user_id, kind, amount_paise, balance_after_paise) values (auth.uid(), 'staff_credit', 100, 100)$$),
-  ($$delete from public.wallet_entries$$)
+  ($$delete from public.wallet_entries$$),
+  -- Milk (ADR-0022 §2): limits through the staff RPCs, counts through the bookings.
+  ($$update public.milk_size_limits set daily_limit = 100000$$),
+  ($$insert into public.milk_daily_counts (sku_id, delivery_date, booked_bottles) values ('00000000-0000-0000-0000-0000000000a4', current_date + 9, 1)$$),
+  ($$update public.milk_daily_counts set booked_bottles = 0$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text

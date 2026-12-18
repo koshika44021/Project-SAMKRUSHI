@@ -2,6 +2,7 @@
 
 import {
   formatNutrient,
+  gramsPerMl,
   HIGHLIGHT_RULE_STATUS,
   LABEL_REQUIRED,
   NUTRIENT_KEYS,
@@ -51,8 +52,10 @@ export interface DrawerSize {
   id: string;
   label: string;
   version: number;
-  /** Staff weight in grams for piece and bunch sizes ("" when none). */
+  /** Staff weight in grams for piece, bunch and bottle sizes ("" when none). */
   approxNetGrams: string;
+  /** A milk bottle's volume, for its grams per ml; null for pieces and bunches. */
+  volumeMl?: number | null;
 }
 
 export interface DrawerNutrition {
@@ -84,12 +87,15 @@ export function NutritionDrawer({
   productName,
   countSizes,
   nutrition,
+  liquid = false,
 }: {
   productId: string;
   productName: string;
-  /** Piece and bunch sizes, which need a weight. */
+  /** Piece, bunch and bottle sizes, which need a weight. */
   countSizes: DrawerSize[];
   nutrition: DrawerNutrition | null;
+  /** Milk: highlights use the conditions per 100 ml (ADR-0022 §2). */
+  liquid?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -414,7 +420,11 @@ export function NutritionDrawer({
             label={`Weight of “${size.label}” (grams)`}
             htmlFor={`weight-${size.id}`}
             error={errors[`weight-${size.id}`]}
-            hint="Used to scale values for sizes sold by piece or bunch. Weigh a few and enter the average."
+            hint={
+              liquid
+                ? 'The weight of the milk in one bottle, which scales the values. Weigh a few and enter the average.'
+                : 'Used to scale values for sizes sold by piece or bunch. Weigh a few and enter the average.'
+            }
           >
             <input
               id={`weight-${size.id}`}
@@ -435,7 +445,30 @@ export function NutritionDrawer({
               <Badge dot={false}>DEV rule (ADR-0020)</Badge>
             ) : null}
           </p>
-          {current ? <HighlightChips per100g={current} sentence /> : <span>—</span>}
+          {current ? (
+            <HighlightChips
+              per100g={current}
+              sentence
+              liquid={liquid}
+              density={
+                liquid
+                  ? gramsPerMl(
+                      countSizes.map((size) => ({
+                        volumeMl: size.volumeMl ?? 0,
+                        netGrams: (weights[size.id] ?? '').trim() || null,
+                      })),
+                    )
+                  : null
+              }
+            />
+          ) : (
+            <span>—</span>
+          )}
+          {liquid ? (
+            <p className="mt-1.5 text-[11.5px] text-ink-3">
+              Milk uses the conditions per 100 ml, from the bottle weights.
+            </p>
+          ) : null}
         </div>
 
         <Field label="Reason" htmlFor={`reason-${productId}`} error={errors.reason} required>

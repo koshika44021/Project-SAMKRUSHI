@@ -70,6 +70,7 @@ export default async function AvailabilityPage({
       .select(
         'id, product_code, name, base_unit, is_active, is_listable, product_skus(id, sku_code, label, pack_quantity, sale_unit, price_paise, is_active)',
       )
+      .eq('kind', 'produce')
       .order('display_order');
     return (
       <>
@@ -121,7 +122,12 @@ export default async function AvailabilityPage({
         p_page: page,
         p_page_size: 25,
       }),
-      supabase.from('products').select('id, name').eq('is_active', true).order('display_order'),
+      supabase
+        .from('products')
+        .select('id, name')
+        .eq('kind', 'produce')
+        .eq('is_active', true)
+        .order('display_order'),
     ]);
   const avail = productAvailabilitySchema.safeParse(availability);
   const supplyList = supplyListSchema.safeParse(supply);

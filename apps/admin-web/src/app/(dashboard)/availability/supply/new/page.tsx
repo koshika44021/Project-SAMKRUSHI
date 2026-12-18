@@ -24,6 +24,7 @@ export default async function NewSupplyPage({
       supabase
         .from('products')
         .select('id, name, product_code, base_unit, quantity_precision')
+        .eq('kind', 'produce')
         .eq('is_active', true)
         .order('display_order'),
       supabase

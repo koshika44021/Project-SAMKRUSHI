@@ -21,6 +21,7 @@ export default async function NewPurchaseOrderPage() {
     supabase
       .from('products')
       .select('id, name, product_code, base_unit')
+      .eq('kind', 'produce')
       .eq('is_active', true)
       .order('display_order')
       .order('name')

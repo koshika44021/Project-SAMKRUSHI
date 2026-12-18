@@ -123,9 +123,11 @@ export function useCategories() {
   return useQuery({
     queryKey: queryKeys.categories,
     queryFn: async () => {
+      // Produce only: milk has its own place on Home (ADR-0022 §8).
       const { data, error } = await supabase()
         .from('categories')
         .select('id, code, name, display_order, parent_id, image_storage_key')
+        .eq('kind', 'produce')
         .order('display_order')
         .order('name');
       if (error) throw error;

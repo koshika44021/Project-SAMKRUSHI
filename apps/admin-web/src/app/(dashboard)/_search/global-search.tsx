@@ -1,6 +1,6 @@
 'use client';
 
-import { formatBusinessDate, formatInr } from '@samkrushi/shared';
+import { formatBusinessDate, formatInr, isMilkBaseUnit } from '@samkrushi/shared';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -67,8 +67,9 @@ function toRows(result: AdminSearchResult): Row[] {
     rows.push({
       key: `p-${p.id}`,
       group: 'products',
-      href: `/availability?product=${p.id}`,
-      icon: 'leaf',
+      // Milk (the only product measured in ml) lives on Milk › Products & limits.
+      href: isMilkBaseUnit(p.baseUnit) ? '/milk/products' : `/availability?product=${p.id}`,
+      icon: isMilkBaseUnit(p.baseUnit) ? 'milk' : 'leaf',
       title: p.name,
       sub: [p.code, p.localName, p.baseUnit].filter(Boolean).join(' · '),
       meta: p.isActive ? undefined : 'Inactive',
