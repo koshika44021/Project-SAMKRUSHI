@@ -2,17 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { checkoutSettingUpdateSchema, parseCheckoutSetting } from './checkout.ts';
 import {
   classifyExpoTicket,
+  isMilkNotificationEvent,
+  MILK_NOTIFICATION_EVENTS,
+  milkNotificationPayloadSchema,
+  milkPushMessage,
   NOTIFICATION_EVENTS,
+  type OrderNotificationEvent,
   pushMessage,
   registerPushTokenSchema,
   renderSmsTemplate,
+  WALLET_CREDIT_NOTIFIED_KINDS,
 } from './notifications.ts';
 
 const payload = { orderId: '3f0b8f5e-4c1d-4a7b-9a51-0d5d1b7c9e21', orderNumber: 'SAM-ORD-000123' };
 
 describe('push copy (decision 50)', () => {
   it('names the order and carries only what the app needs to open it', () => {
-    for (const event of NOTIFICATION_EVENTS.filter((e) => e !== 'pack_ending')) {
+    const orderEvents = NOTIFICATION_EVENTS.filter(
+      (e): e is OrderNotificationEvent => e !== 'pack_ending' && !isMilkNotificationEvent(e),
+    );
+    for (const event of orderEvents) {
       const message = pushMessage(event, payload);
       expect(message.body).toContain('SAM-ORD-000123');
       // Nothing numeric beyond the order number: no amounts, codes or phones.
@@ -39,6 +48,58 @@ describe('push copy (decision 50)', () => {
     expect(pushMessage('pack_ending', payload).title).toBe('Your pack ends today');
     // Other events ignore a stray text.
     expect(pushMessage('delivered', { ...payload, title: 'x', body: 'y' }).title).toBe('Delivered');
+  });
+});
+
+describe('milk and wallet pushes (decision 108)', () => {
+  const booking = {
+    bookingId: '4f0b8f5e-4c1d-4a7b-9a51-0d5d1b7c9e22',
+    bookingNumber: 'SAM-MLK-000123',
+    date: '2026-12-16',
+  };
+
+  it('names the booking or the day, never an amount, and opens the booking', () => {
+    for (const event of MILK_NOTIFICATION_EVENTS) {
+      const message = milkPushMessage(event, booking);
+      expect(`${message.title} ${message.body}`).not.toMatch(/₹/);
+      expect(message.data).toEqual({ type: event, bookingId: booking.bookingId });
+    }
+    expect(milkPushMessage('milk_booking_confirmed', booking).body).toContain('SAM-MLK-000123');
+    expect(milkPushMessage('milk_booking_confirmed', { ...booking, change: true }).body).toBe(
+      'Your change for Wed, 16 Dec 2026 is confirmed.',
+    );
+    expect(milkPushMessage('milk_out_for_delivery', booking).body).toContain('Wed, 16 Dec 2026');
+  });
+
+  it('says why money reached the wallet', () => {
+    const credit = (kind: (typeof WALLET_CREDIT_NOTIFIED_KINDS)[number]) =>
+      milkPushMessage('wallet_credited', { ...booking, kind }).body;
+    expect(credit('milk_day_cancelled')).toBe(
+      'Your milk for Wed, 16 Dec 2026 is cancelled. Its amount is in your SAMKRUSHI wallet.',
+    );
+    expect(credit('milk_day_changed')).toContain('changed');
+    expect(credit('milk_day_failed')).toContain("wasn't delivered");
+    for (const kind of WALLET_CREDIT_NOTIFIED_KINDS) expect(credit(kind)).not.toMatch(/₹/);
+    expect(milkPushMessage('wallet_credited', { kind: 'staff_credit' }).data).toEqual({
+      type: 'wallet_credited',
+    });
+  });
+
+  it('the milk events are push only in the channel policy', () => {
+    const policy = Object.fromEntries(
+      NOTIFICATION_EVENTS.map((e) => [e, { push: true, sms: false }]),
+    );
+    for (const event of MILK_NOTIFICATION_EVENTS) {
+      expect(
+        parseCheckoutSetting(
+          'notification.policy',
+          JSON.stringify({ ...policy, [event]: { push: true, sms: true } }),
+        ).ok,
+      ).toBe(false);
+    }
+    expect(
+      milkNotificationPayloadSchema.safeParse({ ...booking, amountPaise: 6400 }).data,
+    ).not.toHaveProperty('amountPaise');
   });
 });
 

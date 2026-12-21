@@ -2,7 +2,7 @@
 
 - **Status:** Accepted. Sections 2–11 follow the M2 spec and the approved designs. The user accepted the five proposals of section 12 on 2026-12-18 (decisions 104–108).
 - **Date:** 2026-12-18
-- **Deciders:** Founders (decisions 72–77, 79–82, 89, 93, 104–108; the milk and wallet designs approved on 2026-12-12); engineering (design)
+- **Deciders:** Founders (decisions 72–77, 79–82, 89, 93, 104–109; the milk and wallet designs approved on 2026-12-12); engineering (design)
 
 ## Context
 
@@ -72,8 +72,16 @@ Milk products and daily limits; bookings by the day, paid upfront; changes and c
 
 - **Cancel a day** (design 24) before its cutoff: the day becomes `cancelled` and its amount is credited to the wallet at once (decision 75). Other days stay booked.
 - **Change a day** (design 21 after payment; decision 107) before its cutoff: a new size or number of bottles, or a skip. Less milk credits the difference to the wallet at once. More milk is paid at once, from the wallet first and the rest online: the extra is a small booking of its own (number, payment, hold) whose capture applies the change; until then the day keeps its old milk. A skip is a cancellation.
+- **Price of a change** (decision 109, 2026-12-21): the bottles that stay keep the price they were booked at; added bottles, or a new size, cost the size's price on the day of the change; only the difference is paid or credited. For example, 1 × 1 L booked at ₹64 and changed to 2 × 1 L after the price rose to ₹70 costs ₹70 more; 2 × 1 L booked at ₹64 and changed to 1 bottle credits ₹64.
 - "Book more days" books days not booked yet in the same way.
 - After the cutoff a day can't change. At midnight the job `close-milk-bookings` (design 26) records the next day's bottles per size and zone, which become the Milk page's packing list and the order to the dairy.
+- **Built in step 6.4 part 1** (2026-12-21; migrations `20261221150000_milk_notification_events.sql` and `20261221150100_milk_day_changes.sql`; pgTAP `032_milk_day_changes` and `002` rows):
+  - **Day lines:** a customer's milk of one product, date and size is the active rows of confirmed bookings; a row keeps the price it was paid at, so a line can hold rows at two prices after a price change. The rows of a booking waiting for payment can't change. `milk_booking_days.created_at` now defaults to `clock_timestamp()`, so the newest row is known even within one transaction.
+  - **Cancel** (`customer_cancel_milk_day(product, date, size)`): before the cutoff the line's rows are cancelled, the bottles go back and one `milk_day_cancelled` entry credits the amount; a second call answers `already_cancelled`.
+  - **Change** (`customer_milk_change_quote` and `customer_change_milk_day`, decision 109): fewer bottles of the same size take bottles from the newest rows first and credit each at its own price (`milk_day_changed`); more bottles of the same size are a change booking (`milk_bookings.kind = 'change'`, its own `SAM-MLK-` number, payment and hold until the cutoff at the latest) with one row of the added bottles at today's price; another size replaces the line with a row at today's price, applied at once when the old milk covers it (the rest credited) and otherwise paid by a change booking whose `credit_paise` is the old milk. The request carries `expectedDifferencePaise` (payable minus credit, as the quote showed) and a different result answers `quote_changed`; the idempotency key returns the same change. Table `milk_day_changes` records each change (before and after, payable or credit, the change booking, `applied`, `pending_payment` or `cancelled`). A trigger on `milk_bookings` applies a waiting change when its booking is confirmed (a size change then cancels the old rows) and cancels it when the booking is released; until then the day keeps its old milk, and the line can't change or be cancelled.
+  - **Locks:** the wallet row, then the sizes and date (`private.lock_milk_days`), then the rows. `private.release_milk_booking` now takes the wallet row first too.
+  - **Wallet entries** name the milk day (`wallet_entries.milk_booking_day_id`; `private.wallet_post` gains the parameter again, callers unchanged).
+  - **The midnight list:** `private.close_milk_bookings(date)` runs at 00:05 IST (cron `35 18 * * *`), after the expiry job has settled the holds that ended at midnight, and writes `milk_day_totals` (bottles and days per date, size and zone of confirmed rows); a run again rewrites the date. The Milk page roles read it.
 
 ### 6. Wallet
 
@@ -119,6 +127,8 @@ Milk products and daily limits; bookings by the day, paid upfront; changes and c
 ### 10. Notifications
 
 Push only, no SMS (decision 108), as new types in the notification policy: `milk_booking_confirmed`, `milk_out_for_delivery` (not sent when a pack order on the same stop already sends "out for delivery"), `milk_delivery_failed` and `wallet_credited` (a cancelled, changed or failed day, or a staff credit). Nothing at the midnight cutoff. Tapping one opens My milk or the wallet.
+
+- **Built in step 6.4 part 1** (2026-12-21): the four events (their own migration, since a new enum value can't be used in the transaction that adds it) with policy rows `push: true, sms: false`; `private.valid_checkout_setting` and the shared `notificationPolicySchema` refuse an SMS for them, and `private.enqueue_milk_notification` queues a push only whatever the switch says. Triggers queue `milk_booking_confirmed` when a booking is confirmed (created paid, or captured; `change: true` for a change booking) and `wallet_credited` for `milk_day_cancelled`, `milk_day_changed`, `milk_day_failed` and `staff_credit` entries. Payloads name the booking, the day or the entry, never an amount. The shared `milkPushMessage` writes the copy ("Your milk for Wed, 16 Dec 2026 is cancelled. Its amount is in your SAMKRUSHI wallet.") and `dispatch-outbox` sends these rows as pushes only; the push data carries the booking id, and the app routes these types from step 6.7 (until then a tap only opens the app). `milk_out_for_delivery` and `milk_delivery_failed` are queued by step 6.5.
 
 ### 11. Tests
 

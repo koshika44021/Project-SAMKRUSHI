@@ -1,4 +1,7 @@
 import {
+  isMilkNotificationEvent,
+  milkNotificationPayloadSchema,
+  milkPushMessage,
   notificationEventSchema,
   notificationPayloadSchema,
   pushMessage,
@@ -61,28 +64,48 @@ Deno.serve(async (req) => {
       let result: Outcome;
       try {
         const event = notificationEventSchema.safeParse(row.event_type);
-        const payload = notificationPayloadSchema.safeParse(row.payload);
-        if (!event.success || !payload.success) {
-          result = { outcome: 'failed', error: 'invalid notification row' };
-        } else {
+        const deactivate = async (token: string) => {
+          await db.rpc('service_deactivate_push_token', { p_token: token });
+          counts.tokensDeactivated += 1;
+        };
+        const recipientOf = async () => {
           const { data: recipient, error: recipientError } = await db.rpc(
             'service_notification_recipient',
             { p_user: row.user_id },
           );
           if (recipientError) throw new Error(`recipient failed: ${recipientError.code}`);
-          const target = recipient as { tokens: string[]; phone: string | null };
+          return recipient as { tokens: string[]; phone: string | null };
+        };
+        if (!event.success) {
+          result = { outcome: 'failed', error: 'invalid notification row' };
+        } else if (isMilkNotificationEvent(event.data)) {
+          // Milk and wallet notifications are push only (decision 108).
+          const payload = milkNotificationPayloadSchema.safeParse(row.payload);
           result =
-            row.channel === 'push'
-              ? await sendPush(
+            !payload.success || row.channel !== 'push'
+              ? { outcome: 'failed', error: 'invalid notification row' }
+              : await sendPush(
                   config,
-                  target.tokens,
-                  pushMessage(event.data, payload.data),
-                  async (token) => {
-                    await db.rpc('service_deactivate_push_token', { p_token: token });
-                    counts.tokensDeactivated += 1;
-                  },
-                )
-              : await sendSms(config, target.phone, templates[event.data], payload.data);
+                  (await recipientOf()).tokens,
+                  milkPushMessage(event.data, payload.data),
+                  deactivate,
+                );
+        } else {
+          const payload = notificationPayloadSchema.safeParse(row.payload);
+          if (!payload.success) {
+            result = { outcome: 'failed', error: 'invalid notification row' };
+          } else {
+            const target = await recipientOf();
+            result =
+              row.channel === 'push'
+                ? await sendPush(
+                    config,
+                    target.tokens,
+                    pushMessage(event.data, payload.data),
+                    deactivate,
+                  )
+                : await sendSms(config, target.phone, templates[event.data], payload.data);
+          }
         }
       } catch {
         result = { outcome: 'retry', error: 'dispatcher error' };

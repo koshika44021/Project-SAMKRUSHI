@@ -131,6 +131,16 @@ insert into public.milk_booking_days (booking_id, user_id, delivery_date, sku_id
 select '00000000-0000-0000-0000-0000000000e2', a.user_id, public.current_business_date() + 1,
        '00000000-0000-0000-0000-0000000000a4', '500 ml', 500, 1, 3400, 3400
 from actors a where a.label = 'customer';
+-- M2-6 (ADR-0022 §5): a change of that day, and the day's dairy list.
+insert into public.milk_day_changes (user_id, product_id, delivery_date, from_sku_id, from_bottles, from_paise, to_sku_id,
+  to_bottles, to_paise, credit_paise, from_day_ids, status, idempotency_key, request_fingerprint, applied_at)
+select a.user_id, '00000000-0000-0000-0000-0000000000a3', public.current_business_date() + 1,
+       '00000000-0000-0000-0000-0000000000a4', 2, 6800, '00000000-0000-0000-0000-0000000000a4', 1, 3400, 3400,
+       array[(select d.id from public.milk_booking_days d where d.booking_id = '00000000-0000-0000-0000-0000000000e2')],
+       'applied', 'rm-milk-change-0001', repeat('c', 64), now()
+from actors a where a.label = 'customer';
+insert into public.milk_day_totals (delivery_date, sku_id, zone_id, bottles, days)
+  values (public.current_business_date() + 1, '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000d1', 1, 1);
 
 -- --------------------------------------------------------- read visibility
 -- expected: true = sees rows, false = sees nothing (0 rows or no privilege)
@@ -195,6 +205,9 @@ from (values
   -- Bookings hold the address: the owner and the order roles, no viewer.
   ('milk_bookings',               '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
   ('milk_booking_days',           '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
+  -- Changes of paid days (ADR-0022 §5) as the days; the dairy list holds counts only (the Milk page roles).
+  ('milk_day_changes',            '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,customer}'),
+  ('milk_day_totals',             '{super_admin,operations_admin,viewer}'),
   -- own row only for these; listed readers can see rows
   ('profiles',                    '{customer}'),
   ('staff_profiles',              '{super_admin,operations_admin,finance_admin,dispatch_admin,support_agent,viewer,rider,inactive_ops,staff_no_role}'),
@@ -304,7 +317,11 @@ cross join (values
   -- Milk bookings (ADR-0022 §3): only through the booking functions.
   ($$update public.milk_bookings set status = 'cancelled', cancelled_at = now()$$),
   ($$update public.milk_booking_days set bottles = 9$$),
-  ($$delete from public.milk_bookings$$)
+  ($$delete from public.milk_bookings$$),
+  -- Changes and the dairy list (ADR-0022 §5): only through the change functions and the job.
+  ($$update public.milk_day_changes set status = 'cancelled', cancelled_at = now()$$),
+  ($$insert into public.milk_day_totals (delivery_date, sku_id, zone_id, bottles, days) values (current_date + 9, '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000d1', 1, 1)$$),
+  ($$update public.milk_day_totals set bottles = 0$$)
 ) as w(sql);
 
 create function tests.attempt_write(p_user_id uuid, p_sql text) returns text

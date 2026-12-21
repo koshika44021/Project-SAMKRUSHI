@@ -13,8 +13,10 @@ export function notificationTarget(
 ): { pathname: '/order/[id]'; params: { id: string } } | null {
   if (!signedIn) return null;
   const parsed = pushDataSchema.safeParse(data);
-  if (!parsed.success || parsed.data.type === 'pack_ending') return null;
-  return { pathname: '/order/[id]', params: { id: parsed.data.orderId } };
+  // Milk and wallet pushes carry no order; their screens arrive with M2-6 step 6.7.
+  const orderId = parsed.success ? parsed.data.orderId : undefined;
+  if (!parsed.success || parsed.data.type === 'pack_ending' || !orderId) return null;
+  return { pathname: '/order/[id]', params: { id: orderId } };
 }
 
 /** Public web page that shows a policy (decision 55), or null without a web address. */

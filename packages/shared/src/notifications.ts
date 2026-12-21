@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { businessDateSchema, formatBusinessDate } from './time.ts';
 
 /**
  * Customer notifications (ADR-0017, decisions 50–52). The server queues
@@ -15,9 +16,27 @@ export const NOTIFICATION_EVENTS = [
   'payment_failed',
   // M2-5 (ADR-0021 §8): the last day of a delivered pack, push only (decision 68).
   'pack_ending',
+  // M2-6 (ADR-0022 §10): milk and the wallet, push only (decision 108).
+  'milk_booking_confirmed',
+  'milk_out_for_delivery',
+  'milk_delivery_failed',
+  'wallet_credited',
 ] as const;
 export const notificationEventSchema = z.enum(NOTIFICATION_EVENTS);
 export type NotificationEvent = z.infer<typeof notificationEventSchema>;
+
+/** Milk and wallet events: push only, about a booking, a day or a wallet entry (decision 108). */
+export const MILK_NOTIFICATION_EVENTS = [
+  'milk_booking_confirmed',
+  'milk_out_for_delivery',
+  'milk_delivery_failed',
+  'wallet_credited',
+] as const satisfies readonly NotificationEvent[];
+export type MilkNotificationEvent = (typeof MILK_NOTIFICATION_EVENTS)[number];
+export type OrderNotificationEvent = Exclude<NotificationEvent, MilkNotificationEvent>;
+export function isMilkNotificationEvent(event: NotificationEvent): event is MilkNotificationEvent {
+  return (MILK_NOTIFICATION_EVENTS as readonly string[]).includes(event);
+}
 
 export const NOTIFICATION_CHANNELS = ['push', 'sms'] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
@@ -32,6 +51,10 @@ export const NOTIFICATION_EVENT_LABELS: Record<NotificationEvent, string> = {
   refund_processed: 'Refund processed',
   payment_failed: 'Payment failed',
   pack_ending: 'Pack ends today',
+  milk_booking_confirmed: 'Milk booking confirmed',
+  milk_out_for_delivery: 'Milk out for delivery',
+  milk_delivery_failed: 'Milk delivery failed',
+  wallet_credited: 'Added to the wallet',
 };
 
 /** Android notification channel for order updates. */
@@ -46,7 +69,29 @@ export const notificationPayloadSchema = z.object({
 });
 export type NotificationPayload = z.infer<typeof notificationPayloadSchema>;
 
-const PUSH_COPY: Record<NotificationEvent, { title: string; body: (n: string) => string }> = {
+/** Wallet credits that send `wallet_credited` (a milk day, or a credit from SAMKRUSHI). */
+export const WALLET_CREDIT_NOTIFIED_KINDS = [
+  'milk_day_cancelled',
+  'milk_day_changed',
+  'milk_day_failed',
+  'staff_credit',
+] as const;
+
+/** Milk and wallet payloads: the booking, the day or the wallet entry, never an amount. */
+export const milkNotificationPayloadSchema = z.object({
+  bookingId: z.uuid().optional(),
+  bookingNumber: z.string().min(1).max(40).optional(),
+  /** The day the notification is about (a booking's first day). */
+  date: businessDateSchema.optional(),
+  lastDate: businessDateSchema.optional(),
+  /** A booking that pays for a changed day (ADR-0022 §5). */
+  change: z.boolean().optional(),
+  entryId: z.uuid().optional(),
+  kind: z.enum(WALLET_CREDIT_NOTIFIED_KINDS).optional(),
+});
+export type MilkNotificationPayload = z.infer<typeof milkNotificationPayloadSchema>;
+
+const PUSH_COPY: Record<OrderNotificationEvent, { title: string; body: (n: string) => string }> = {
   order_confirmed: { title: 'Order confirmed', body: (n) => `Order ${n} is confirmed.` },
   out_for_delivery: {
     title: 'Out for delivery',
@@ -76,10 +121,14 @@ const PUSH_COPY: Record<NotificationEvent, { title: string; body: (n: string) =>
   },
 };
 
-/** Data the app receives with a push: enough to open the order, nothing more. */
+/**
+ * Data the app receives with a push: enough to open the order, or for milk and the wallet the
+ * booking (My milk or the wallet opens from the type), nothing more.
+ */
 export const pushDataSchema = z.object({
   type: notificationEventSchema,
-  orderId: z.uuid(),
+  orderId: z.uuid().optional(),
+  bookingId: z.uuid().optional(),
 });
 export type PushData = z.infer<typeof pushDataSchema>;
 
@@ -92,7 +141,67 @@ export interface PushMessage {
   priority: 'high';
 }
 
-export function pushMessage(event: NotificationEvent, payload: NotificationPayload): PushMessage {
+const dayOf = (payload: MilkNotificationPayload) =>
+  payload.date ? formatBusinessDate(payload.date) : 'your day';
+
+const WALLET_COPY: Record<
+  (typeof WALLET_CREDIT_NOTIFIED_KINDS)[number],
+  (p: MilkNotificationPayload) => string
+> = {
+  milk_day_cancelled: (p) =>
+    `Your milk for ${dayOf(p)} is cancelled. Its amount is in your SAMKRUSHI wallet.`,
+  milk_day_changed: (p) =>
+    `Your milk for ${dayOf(p)} changed. The difference is in your SAMKRUSHI wallet.`,
+  milk_day_failed: (p) =>
+    `Your milk for ${dayOf(p)} wasn't delivered. Its amount is in your SAMKRUSHI wallet.`,
+  staff_credit: () => 'SAMKRUSHI added money to your wallet. It pays for packs and milk.',
+};
+
+const MILK_PUSH_COPY: Record<
+  MilkNotificationEvent,
+  { title: string; body: (p: MilkNotificationPayload) => string }
+> = {
+  milk_booking_confirmed: {
+    title: 'Milk booked',
+    body: (p) =>
+      p.change
+        ? `Your change for ${dayOf(p)} is confirmed.`
+        : `Booking ${p.bookingNumber ?? ''} is confirmed. Your days are in My milk.`,
+  },
+  milk_out_for_delivery: {
+    title: 'Milk on its way',
+    body: (p) => `Your milk for ${dayOf(p)} is on its way. Open the app for your delivery code.`,
+  },
+  milk_delivery_failed: {
+    title: "We couldn't deliver your milk",
+    body: (p) => `Your milk for ${dayOf(p)} wasn't delivered. Open the app for details.`,
+  },
+  wallet_credited: {
+    title: 'Added to your wallet',
+    body: (p) => (p.kind ? WALLET_COPY[p.kind](p) : 'Money was added to your SAMKRUSHI wallet.'),
+  },
+};
+
+/** A milk or wallet push (decision 108); tapping it opens My milk or the wallet. */
+export function milkPushMessage(
+  event: MilkNotificationEvent,
+  payload: MilkNotificationPayload,
+): PushMessage {
+  const copy = MILK_PUSH_COPY[event];
+  return {
+    title: copy.title,
+    body: copy.body(payload),
+    data: { type: event, ...(payload.bookingId ? { bookingId: payload.bookingId } : {}) },
+    channelId: ORDER_NOTIFICATION_CHANNEL,
+    sound: 'default',
+    priority: 'high',
+  };
+}
+
+export function pushMessage(
+  event: OrderNotificationEvent,
+  payload: NotificationPayload,
+): PushMessage {
   const copy = PUSH_COPY[event];
   // The pack reminder's text is set in Settings › Packs and filled when it is queued.
   const own: Pick<NotificationPayload, 'title' | 'body'> = event === 'pack_ending' ? payload : {};
@@ -141,6 +250,17 @@ export const notificationPolicySchema = z
   .refine((policy) => !policy.pack_ending.sms, {
     message: 'The pack reminder is a push notification only (decision 68)',
     path: ['pack_ending', 'sms'],
+  })
+  .superRefine((policy, ctx) => {
+    for (const event of MILK_NOTIFICATION_EVENTS) {
+      if (policy[event].sms) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Milk and wallet notifications are push only (decision 108)',
+          path: [event, 'sms'],
+        });
+      }
+    }
   });
 
 // ------------------------------------------------------------ push tokens

@@ -1158,11 +1158,13 @@ export type Database = {
           cancelled_at: string | null;
           confirmed_at: string | null;
           created_at: string;
+          credit_paise: number;
           days_count: number;
           first_date: string;
           hold_expires_at: string | null;
           id: string;
           idempotency_key: string;
+          kind: string;
           last_date: string;
           online_paise: number;
           product_id: string;
@@ -1186,11 +1188,13 @@ export type Database = {
           cancelled_at?: string | null;
           confirmed_at?: string | null;
           created_at?: string;
+          credit_paise?: number;
           days_count: number;
           first_date: string;
           hold_expires_at?: string | null;
           id?: string;
           idempotency_key: string;
+          kind?: string;
           last_date: string;
           online_paise: number;
           product_id: string;
@@ -1213,11 +1217,13 @@ export type Database = {
           cancelled_at?: string | null;
           confirmed_at?: string | null;
           created_at?: string;
+          credit_paise?: number;
           days_count?: number;
           first_date?: string;
           hold_expires_at?: string | null;
           id?: string;
           idempotency_key?: string;
+          kind?: string;
           last_date?: string;
           online_paise?: number;
           product_id?: string;
@@ -1291,6 +1297,157 @@ export type Database = {
             columns: ['sku_id'];
             isOneToOne: false;
             referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      milk_day_changes: {
+        Row: {
+          applied_at: string | null;
+          cancelled_at: string | null;
+          change_booking_id: string | null;
+          created_at: string;
+          credit_paise: number;
+          delivery_date: string;
+          from_bottles: number;
+          from_day_ids: string[];
+          from_paise: number;
+          from_sku_id: string;
+          id: string;
+          idempotency_key: string;
+          payable_paise: number;
+          product_id: string;
+          request_fingerprint: string;
+          status: string;
+          to_bottles: number;
+          to_paise: number;
+          to_sku_id: string;
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_at?: string | null;
+          cancelled_at?: string | null;
+          change_booking_id?: string | null;
+          created_at?: string;
+          credit_paise?: number;
+          delivery_date: string;
+          from_bottles: number;
+          from_day_ids: string[];
+          from_paise: number;
+          from_sku_id: string;
+          id?: string;
+          idempotency_key: string;
+          payable_paise?: number;
+          product_id: string;
+          request_fingerprint: string;
+          status: string;
+          to_bottles: number;
+          to_paise: number;
+          to_sku_id: string;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          applied_at?: string | null;
+          cancelled_at?: string | null;
+          change_booking_id?: string | null;
+          created_at?: string;
+          credit_paise?: number;
+          delivery_date?: string;
+          from_bottles?: number;
+          from_day_ids?: string[];
+          from_paise?: number;
+          from_sku_id?: string;
+          id?: string;
+          idempotency_key?: string;
+          payable_paise?: number;
+          product_id?: string;
+          request_fingerprint?: string;
+          status?: string;
+          to_bottles?: number;
+          to_paise?: number;
+          to_sku_id?: string;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'milk_day_changes_change_booking_id_fkey';
+            columns: ['change_booking_id'];
+            isOneToOne: true;
+            referencedRelation: 'milk_bookings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_day_changes_from_sku_id_fkey';
+            columns: ['from_sku_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_day_changes_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_day_changes_to_sku_id_fkey';
+            columns: ['to_sku_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      milk_day_totals: {
+        Row: {
+          bottles: number;
+          closed_at: string;
+          days: number;
+          delivery_date: string;
+          id: string;
+          sku_id: string;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bottles: number;
+          closed_at?: string;
+          days: number;
+          delivery_date: string;
+          id?: string;
+          sku_id: string;
+          zone_id: string;
+        };
+        Update: {
+          bottles?: number;
+          closed_at?: string;
+          days?: number;
+          delivery_date?: string;
+          id?: string;
+          sku_id?: string;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'milk_day_totals_sku_id_fkey';
+            columns: ['sku_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_skus';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'milk_day_totals_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_zones';
             referencedColumns: ['id'];
           },
         ];
@@ -3724,6 +3881,7 @@ export type Database = {
           id: string;
           idempotency_key: string | null;
           kind: Database['public']['Enums']['wallet_entry_kind'];
+          milk_booking_day_id: string | null;
           milk_booking_id: string | null;
           order_id: string | null;
           reason: string | null;
@@ -3739,6 +3897,7 @@ export type Database = {
           id?: string;
           idempotency_key?: string | null;
           kind: Database['public']['Enums']['wallet_entry_kind'];
+          milk_booking_day_id?: string | null;
           milk_booking_id?: string | null;
           order_id?: string | null;
           reason?: string | null;
@@ -3753,6 +3912,7 @@ export type Database = {
           id?: string;
           idempotency_key?: string | null;
           kind?: Database['public']['Enums']['wallet_entry_kind'];
+          milk_booking_day_id?: string | null;
           milk_booking_id?: string | null;
           order_id?: string | null;
           reason?: string | null;
@@ -3760,6 +3920,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'wallet_entries_milk_booking_day_id_fkey';
+            columns: ['milk_booking_day_id'];
+            isOneToOne: false;
+            referencedRelation: 'milk_booking_days';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'wallet_entries_milk_booking_id_fkey';
             columns: ['milk_booking_id'];
@@ -4507,6 +4674,10 @@ export type Database = {
         Args: { p_address_id: string; p_expected_version: number; p_request_id?: string };
         Returns: Json;
       };
+      customer_cancel_milk_day: {
+        Args: { p_date: string; p_product_id: string; p_request_id?: string; p_sku_id: string };
+        Returns: Json;
+      };
       customer_cancel_order: {
         Args: {
           p_order_id: string;
@@ -4514,6 +4685,10 @@ export type Database = {
           p_reason_text?: string;
           p_request_id?: string;
         };
+        Returns: Json;
+      };
+      customer_change_milk_day: {
+        Args: { p_idempotency_key: string; p_request: Json; p_request_id?: string };
         Returns: Json;
       };
       customer_create_milk_booking: {
@@ -4557,6 +4732,10 @@ export type Database = {
       };
       customer_issue_milk_checkout_session: {
         Args: { p_booking_id: string; p_return_url: string };
+        Returns: Json;
+      };
+      customer_milk_change_quote: {
+        Args: { p_request: Json; p_request_id?: string };
         Returns: Json;
       };
       customer_milk_days: { Args: { p_from?: string }; Returns: Json };
@@ -4873,7 +5052,11 @@ export type Database = {
         | 'order_cancelled'
         | 'refund_processed'
         | 'payment_failed'
-        | 'pack_ending';
+        | 'pack_ending'
+        | 'milk_booking_confirmed'
+        | 'milk_out_for_delivery'
+        | 'milk_delivery_failed'
+        | 'wallet_credited';
       notification_status: 'pending' | 'processing' | 'sent' | 'failed' | 'skipped';
       nutrition_source: 'ifct_2017' | 'supplier_label';
       nutrition_status: 'draft' | 'approved';
@@ -5107,6 +5290,10 @@ export const Constants = {
         'refund_processed',
         'payment_failed',
         'pack_ending',
+        'milk_booking_confirmed',
+        'milk_out_for_delivery',
+        'milk_delivery_failed',
+        'wallet_credited',
       ],
       notification_status: ['pending', 'processing', 'sent', 'failed', 'skipped'],
       nutrition_source: ['ifct_2017', 'supplier_label'],
