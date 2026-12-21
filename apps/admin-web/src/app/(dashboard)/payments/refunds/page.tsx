@@ -1,6 +1,5 @@
 import { formatInr } from '@samkrushi/shared';
-import type { Metadata, Route } from 'next';
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import { z } from 'zod';
 import {
   Alert,
@@ -18,6 +17,7 @@ import {
 import { requireCapability } from '@/lib/auth/session';
 import { refundListSchema } from '@/lib/server/rpc-schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { PayableLink } from '../../_payments/payable-link';
 import { RefundStatusBadge } from '../../_payments/status';
 import { PAYMENTS_DESCRIPTION, PAYMENTS_TITLE, PaymentsTabs } from '../../section-tabs';
 
@@ -136,7 +136,7 @@ export default async function RefundsPage({
             <Table caption="Refunds" bare>
               <thead>
                 <tr>
-                  <Th>Order</Th>
+                  <Th>Order or booking</Th>
                   <Th>Reason</Th>
                   <Th className="text-right">Amount</Th>
                   <Th>Requested by</Th>
@@ -147,12 +147,11 @@ export default async function RefundsPage({
                 {list.items.map((r) => (
                   <tr key={r.id}>
                     <Td>
-                      <Link
-                        className="font-semibold text-brand-deep hover:underline"
-                        href={`/orders/${r.orderId}` as Route}
-                      >
-                        {r.orderNumber}
-                      </Link>
+                      <PayableLink
+                        orderId={r.orderId}
+                        orderNumber={r.orderNumber}
+                        bookingNumber={r.bookingNumber}
+                      />
                       <span className="block text-[11.5px] text-ink-3">
                         {formatDateTimeIst(r.createdAt)}
                       </span>

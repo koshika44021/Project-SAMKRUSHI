@@ -87,13 +87,19 @@ const items = (json: Json): Json[] => (Array.isArray(json.items) ? (json.items a
 
 export async function createProviderOrder(
   config: RazorpayConfig,
-  input: { amountPaise: number; currency: string; receipt: string; orderId: string },
+  input: { amountPaise: number; currency: string; receipt: string } & (
+    { orderId: string } | { bookingId: string }
+  ),
 ): Promise<{ id: string; amount: number; currency: string }> {
   const json = await call(config, 'POST', '/v1/orders', {
     amount: input.amountPaise,
     currency: input.currency,
     receipt: input.receipt.slice(0, 40),
-    notes: { samkrushi_order_id: input.orderId },
+    // Our id in the provider's notes, for support lookups (a milk booking, ADR-0022 §4, or an order).
+    notes:
+      'bookingId' in input
+        ? { samkrushi_milk_booking_id: input.bookingId }
+        : { samkrushi_order_id: input.orderId },
   });
   if (
     typeof json.id !== 'string' ||

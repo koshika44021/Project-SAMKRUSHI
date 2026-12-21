@@ -27,6 +27,8 @@ interface Props {
   prefillContact: string | null;
   /** Seconds left on the stock and slot hold (decision 33), from the server's clock. */
   holdSeconds: number;
+  /** An order, or a milk booking's online part (ADR-0022 §4). */
+  kind: 'order' | 'milk';
   successUrl: string;
   failureUrl: string;
   dismissUrl: string;
@@ -46,8 +48,12 @@ const go = (url: string) => {
   window.location.href = url;
 };
 
-/** "Your items are held for 14:32 more minutes", or that the hold has ended. */
-function HoldNotice({ left }: { left: number }) {
+/**
+ * "Your items are held for 14:32 more minutes", or that the hold has ended. A milk booking holds
+ * its bottles the same way.
+ */
+function HoldNotice({ left, kind }: { left: number; kind: 'order' | 'milk' }) {
+  const what = kind === 'milk' ? 'milk days' : 'items';
   return (
     <div
       className="flex items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 py-3 text-[12.5px] leading-[18px]"
@@ -56,11 +62,13 @@ function HoldNotice({ left }: { left: number }) {
       <Icon name="clock" size={18} className="text-brand-deep" />
       {left > 0 ? (
         <span>
-          Your items are held for <b className="font-bold">{formatCountdown(left)}</b> more minutes.
+          Your {what} are held for <b className="font-bold">{formatCountdown(left)}</b> more
+          minutes.
         </span>
       ) : (
         <span>
-          The hold on your items has ended. Go back to the SAMKRUSHI app to check your order.
+          The hold on your {what} has ended. Go back to the SAMKRUSHI app to check your{' '}
+          {kind === 'milk' ? 'booking' : 'order'}.
         </span>
       )}
     </div>
@@ -83,7 +91,7 @@ export function HostedCheckout(props: Props) {
       amount: props.amountPaise,
       currency: props.currency,
       name: props.storeName,
-      description: `Order ${props.orderNumber}`,
+      description: `${props.kind === 'milk' ? 'Milk booking' : 'Order'} ${props.orderNumber}`,
       theme: { color: '#F98029' },
       ...(props.prefillContact ? { prefill: { contact: props.prefillContact } } : {}),
       retry: { enabled: true },
@@ -117,7 +125,7 @@ export function HostedCheckout(props: Props) {
       });
     return (
       <>
-        <HoldNotice left={left} />
+        <HoldNotice left={left} kind={props.kind} />
         <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-brand-deep/45 bg-tint p-4">
           <p className="text-xs font-semibold tracking-wide text-brand-deep uppercase">
             DEV payment simulator — no real money
@@ -166,7 +174,7 @@ export function HostedCheckout(props: Props) {
 
   return (
     <>
-      <HoldNotice left={left} />
+      <HoldNotice left={left} kind={props.kind} />
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
         nonce={props.nonce}

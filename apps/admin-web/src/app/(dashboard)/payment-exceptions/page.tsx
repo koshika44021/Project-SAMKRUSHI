@@ -1,6 +1,5 @@
 import { formatInr } from '@samkrushi/shared';
-import type { Metadata, Route } from 'next';
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import {
   Alert,
   Card,
@@ -16,6 +15,7 @@ import {
 import { requireCapability } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ResolvePaymentExceptionButton } from '../_payments/buttons';
+import { PayableLink } from '../_payments/payable-link';
 import { PaymentExceptionBadge } from '../_payments/status';
 import { PAYMENTS_DESCRIPTION, PAYMENTS_TITLE, PaymentsTabs } from '../section-tabs';
 
@@ -49,7 +49,7 @@ export default async function PaymentExceptionsPage({
   const { data, error } = await supabase
     .from('payment_exceptions')
     .select(
-      'id, exception_type, status, order_id, provider_order_id, provider_payment_id, expected_amount_paise, received_amount_paise, currency_code, resolution, resolution_note, resolved_at, created_at, order:orders(order_number)',
+      'id, exception_type, status, order_id, milk_booking_id, provider_order_id, provider_payment_id, expected_amount_paise, received_amount_paise, currency_code, resolution, resolution_note, resolved_at, created_at, order:orders(order_number), booking:milk_bookings(booking_number)',
     )
     .eq('status', status)
     .order('created_at', { ascending: false })
@@ -81,7 +81,8 @@ export default async function PaymentExceptionsPage({
             ]}
           />
           <span className="text-[12.5px] text-ink-2">
-            Quarantined payment events. An open exception blocks automatic changes on its order.
+            Quarantined payment events. An open exception blocks automatic changes on its order or
+            milk booking.
           </span>
         </Toolbar>
         {error ? (
@@ -101,7 +102,7 @@ export default async function PaymentExceptionsPage({
             <thead>
               <tr>
                 <Th>Type</Th>
-                <Th>Order</Th>
+                <Th>Order or booking</Th>
                 <Th>Provider ids</Th>
                 <Th>Expected / received</Th>
                 <Th>Raised</Th>
@@ -111,6 +112,7 @@ export default async function PaymentExceptionsPage({
             <tbody data-testid="payment-exceptions">
               {data.map((e) => {
                 const order = e.order as { order_number: string } | null;
+                const booking = e.booking as { booking_number: string } | null;
                 return (
                   <tr key={e.id}>
                     <Td className="max-w-xs">
@@ -120,16 +122,11 @@ export default async function PaymentExceptionsPage({
                       </span>
                     </Td>
                     <Td>
-                      {e.order_id && order ? (
-                        <Link
-                          className="font-semibold text-brand-deep hover:underline"
-                          href={`/orders/${e.order_id}` as Route}
-                        >
-                          {order.order_number}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
+                      <PayableLink
+                        orderId={e.order_id}
+                        orderNumber={order?.order_number ?? null}
+                        bookingNumber={booking?.booking_number ?? null}
+                      />
                     </Td>
                     <Td className="text-xs">
                       {e.provider_order_id ?? '—'}
@@ -144,7 +141,11 @@ export default async function PaymentExceptionsPage({
                     <Td className="text-xs text-ink-3">{formatDateTimeIst(e.created_at)}</Td>
                     <Td>
                       {e.status === 'open' ? (
-                        <ResolvePaymentExceptionButton id={e.id} type={e.exception_type} />
+                        <ResolvePaymentExceptionButton
+                          id={e.id}
+                          type={e.exception_type}
+                          milkBooking={e.milk_booking_id !== null}
+                        />
                       ) : (
                         <span className="text-xs">
                           {e.resolution} · {e.resolution_note}

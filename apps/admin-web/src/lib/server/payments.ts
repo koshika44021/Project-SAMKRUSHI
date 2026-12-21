@@ -31,7 +31,13 @@ export function paymentPageConfig(): PaymentPageConfig {
 export type CheckoutSessionView =
   | {
       state: 'ready';
-      orderId: string;
+      /** What is paid for: an order, or a milk booking's online part (ADR-0022 §4). */
+      kind?: 'order' | 'milk';
+      /** Set for an order. */
+      orderId?: string;
+      /** Set for a milk booking. */
+      bookingId?: string;
+      /** The order number, or the milk booking number (SAM-MLK-…). */
       orderNumber: string;
       amountPaise: number;
       currency: string;
@@ -56,11 +62,21 @@ export type CheckoutSessionView =
       deliveryFeePaise?: number;
       /** Exclusive tax only; inclusive tax is inside the prices. */
       taxPaise?: number;
+      // A milk booking's summary (migration 20261218120000).
+      productName?: string;
+      firstDate?: string;
+      lastDate?: string;
+      daysCount?: number;
+      bottlesCount?: number;
+      /** Paid from the SAMKRUSHI wallet first (decision 106). */
+      walletPaise?: number;
     }
   | {
       state: 'invalid' | 'used' | 'expired' | 'paid_or_closed' | 'unavailable';
+      kind?: 'order' | 'milk';
       returnUrl?: string;
-      orderId?: string;
+      orderId?: string | null;
+      bookingId?: string | null;
     };
 
 /** Exchanges the single-use session token (server only, service role). */
@@ -73,8 +89,19 @@ export async function openCheckoutSession(token: string): Promise<CheckoutSessio
   return data as CheckoutSessionView;
 }
 
-/** App return link with the outcome HINT only; the app always asks the server. */
-export function returnLink(returnUrl: string, orderId: string | undefined, result: string): string {
-  const params = new URLSearchParams({ ...(orderId ? { orderId } : {}), result });
+/**
+ * App return link with the outcome HINT only; the app always asks the server. It names the
+ * order (`orderId`) or the milk booking (`bookingId`) the payment was for.
+ */
+export function returnLink(
+  returnUrl: string,
+  ref: { orderId?: string | null | undefined; bookingId?: string | null | undefined },
+  result: string,
+): string {
+  const params = new URLSearchParams({
+    ...(ref.orderId ? { orderId: ref.orderId } : {}),
+    ...(ref.bookingId ? { bookingId: ref.bookingId } : {}),
+    result,
+  });
   return `${returnUrl}${returnUrl.includes('?') ? '&' : '?'}${params.toString()}`;
 }

@@ -493,7 +493,8 @@ export const paymentActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hosted_checkout'), url: z.url(), expiresAt: z.string() }),
   z.object({
     type: z.literal('none'),
-    reason: z.enum(['cod_confirmed', 'already_paid', 'order_closed']),
+    // wallet_paid: the SAMKRUSHI wallet covered it all, nothing to pay online (decision 106).
+    reason: z.enum(['cod_confirmed', 'already_paid', 'order_closed', 'wallet_paid']),
   }),
 ]);
 export type PaymentAction = z.infer<typeof paymentActionSchema>;

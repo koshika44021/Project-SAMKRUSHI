@@ -336,6 +336,60 @@ export async function walletBalance(userId: string): Promise<number> {
   return data?.balance_paise ?? 0;
 }
 
+// The DEV milk of seed 008: Fresh cow milk (DEV), 1 L at ₹64.
+const MILK_PRODUCT = '5eed0000-0000-4000-8001-000000000201';
+const MILK_LITRE = '5eed0000-0000-4000-8002-000000000202';
+
+export interface PlacedMilkBooking {
+  bookingId: string;
+  bookingNumber: string;
+  paymentUrl: string;
+}
+
+/**
+ * quote → create-milk-booking (ADR-0022 §3–§4): one 1 L bottle tomorrow, paid online without
+ * the wallet. An unpaid booking lapses with its hold, which gives the bottle back.
+ */
+export async function bookMilk(): Promise<PlacedMilkBooking> {
+  const c = await signedInCustomer();
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+    new Date(Date.now() + 24 * 3600_000),
+  );
+  const request = {
+    productId: MILK_PRODUCT,
+    addressId: c.addressId,
+    useWallet: false,
+    days: [{ date: tomorrow, skuId: MILK_LITRE, bottles: 1 }],
+  };
+  const quote = await call('get-milk-quote', c.token, request);
+  const created = await call('create-milk-booking', c.token, {
+    ...request,
+    quoteId: quote.quoteId,
+    idempotencyKey: randomUUID(),
+    returnUrl: RETURN_URL,
+  });
+  const booking = created.booking as { id: string; bookingNumber: string };
+  const action = created.paymentAction as { type: string; url: string };
+  return { bookingId: booking.id, bookingNumber: booking.bookingNumber, paymentUrl: action.url };
+}
+
+export async function waitForMilkBooking(
+  bookingId: string,
+  status: string,
+  ms = 15_000,
+): Promise<string> {
+  const until = Date.now() + ms;
+  for (;;) {
+    const { data } = await admin
+      .from('milk_bookings')
+      .select('status')
+      .eq('id', bookingId)
+      .single();
+    if (data && (data.status === status || Date.now() > until)) return data.status as string;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 /** A customer Edge Function call as the fixture customer (Phase 8: cancel-order, tickets). */
 export async function customerCall(name: string, body: unknown): Promise<Record<string, unknown>> {
   const c = await signedInCustomer();

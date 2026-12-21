@@ -1,6 +1,5 @@
 import { formatInr, PAYMENT_STATUS_LABELS, type PaymentStatus } from '@samkrushi/shared';
-import type { Metadata, Route } from 'next';
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import { z } from 'zod';
 import {
   Alert,
@@ -18,6 +17,7 @@ import {
 import { requireCapability } from '@/lib/auth/session';
 import { paymentListSchema } from '@/lib/server/rpc-schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { PayableLink } from '../_payments/payable-link';
 import { PaymentStatusBadge } from '../_payments/status';
 import { PAYMENTS_DESCRIPTION, PAYMENTS_TITLE, PaymentsTabs } from '../section-tabs';
 
@@ -124,7 +124,7 @@ export default async function PaymentsPage({
             <Table caption="Payments" bare>
               <thead>
                 <tr>
-                  <Th>Order</Th>
+                  <Th>Order or booking</Th>
                   <Th>Provider payment</Th>
                   <Th className="text-right">Amount</Th>
                   <Th className="text-right">Captured</Th>
@@ -136,12 +136,11 @@ export default async function PaymentsPage({
                 {list.items.map((p) => (
                   <tr key={p.id}>
                     <Td>
-                      <Link
-                        className="font-semibold text-brand-deep hover:underline"
-                        href={`/orders/${p.orderId}` as Route}
-                      >
-                        {p.orderNumber}
-                      </Link>
+                      <PayableLink
+                        orderId={p.orderId}
+                        orderNumber={p.orderNumber}
+                        bookingNumber={p.bookingNumber}
+                      />
                       <span className="block text-[11.5px] text-ink-3">
                         {formatDateTimeIst(p.createdAt)}
                       </span>

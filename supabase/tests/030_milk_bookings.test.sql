@@ -289,5 +289,19 @@ select is(tests.visible_rows(tests.uid('viewer'), 'milk_bookings'), 0::bigint, '
 select is(tests.state_as('cust', $$update public.milk_bookings set status = 'confirmed'$$), '42501', 'clients cannot change bookings');
 select is(tests.state_as('cust', $$update public.milk_booking_days set bottles = 9$$), '42501', 'nor days');
 
+-- -------------------------------------------- Payments & refunds (step 6.3 part 2)
+select tests.authenticate_as(tests.uid('fin'));
+select ok(exists (select 1 from jsonb_array_elements(public.admin_list_payments(null, 1, 100) -> 'items') x
+                   where x ->> 'bookingId' = tests.ctx('b1id') #>> '{}'
+                     and x ->> 'bookingNumber' = tests.ctx('b1') #>> '{booking,bookingNumber}'
+                     and x -> 'orderId' = 'null'::jsonb),
+  'the Payments tab lists a booking''s payment with its number');
+select ok(exists (select 1 from jsonb_array_elements(public.admin_list_refunds(null, 1, 100) -> 'items') x
+                   where x ->> 'bookingId' = tests.ctx('b3id') #>> '{}' and x -> 'orderNumber' = 'null'::jsonb),
+  'and the Refunds tab a booking''s refund');
+select tests.clear_authentication();
+select is(tests.state_as('cust', $$update public.milk_bookings set hold_expires_at = now()$$), '42501',
+  'only trusted server code may end a hold early');
+
 select * from finish();
 rollback;

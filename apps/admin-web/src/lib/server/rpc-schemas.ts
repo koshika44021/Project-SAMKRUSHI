@@ -310,13 +310,18 @@ export const zoneListSchema = z.array(
 );
 export type ZoneRow = z.infer<typeof zoneListSchema>[number];
 
-/** admin_list_payments (ADR-0018 §9): newest first, counts per status, 7-day summary. */
+/**
+ * admin_list_payments (ADR-0018 §9): newest first, counts per status, 7-day summary. A row
+ * belongs to an order or to a milk booking (ADR-0022 §4).
+ */
 export const paymentListSchema = z.object({
   items: z.array(
     z.object({
       id: z.uuid(),
-      orderId: z.uuid(),
-      orderNumber: z.string(),
+      orderId: z.uuid().nullable(),
+      orderNumber: z.string().nullable(),
+      bookingId: z.uuid().nullable(),
+      bookingNumber: z.string().nullable(),
       status: z.string(),
       amountPaise: z.number().int(),
       capturedPaise: z.number().int(),
@@ -332,13 +337,18 @@ export const paymentListSchema = z.object({
 });
 export type PaymentList = z.infer<typeof paymentListSchema>;
 
-/** admin_list_refunds (ADR-0018 §9): newest first, counts per status, open total. */
+/**
+ * admin_list_refunds (ADR-0018 §9): newest first, counts per status, open total. A milk
+ * booking's refunds come only from payment problems (ADR-0022 §4).
+ */
 export const refundListSchema = z.object({
   items: z.array(
     z.object({
       id: z.uuid(),
-      orderId: z.uuid(),
-      orderNumber: z.string(),
+      orderId: z.uuid().nullable(),
+      orderNumber: z.string().nullable(),
+      bookingId: z.uuid().nullable(),
+      bookingNumber: z.string().nullable(),
       amountPaise: z.number().int(),
       reason: z.string(),
       status: z.string(),

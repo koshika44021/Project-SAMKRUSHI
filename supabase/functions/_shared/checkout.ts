@@ -122,6 +122,52 @@ export async function ensureProviderOrder(
   return order.id;
 }
 
+/** The provider order for a milk booking's online part (ADR-0022 §4), created once. */
+export async function ensureMilkProviderOrder(
+  service: SupabaseClient,
+  config: RazorpayConfig,
+  payable: {
+    bookingId: string;
+    bookingNumber: string;
+    amountPaise: number;
+    currency: string;
+    providerOrderId: string | null;
+  },
+): Promise<string> {
+  if (payable.providerOrderId) return payable.providerOrderId;
+  const order = await createProviderOrder(config, {
+    amountPaise: payable.amountPaise,
+    currency: payable.currency,
+    receipt: payable.bookingNumber,
+    bookingId: payable.bookingId,
+  });
+  const { error } = await service.rpc('service_attach_milk_provider_order', {
+    p_booking_id: payable.bookingId,
+    p_provider_order_id: order.id,
+    p_amount_paise: payable.amountPaise,
+    p_currency: payable.currency,
+  });
+  if (error) throw new Error(`attach provider order failed: ${error.code}`);
+  return order.id;
+}
+
+/** A hosted-checkout session for a milk booking (customer JWT) as a payment action. */
+export async function milkCheckoutAction(
+  caller: SupabaseClient,
+  bookingId: string,
+  returnUrl: string,
+): Promise<PaymentAction | null> {
+  const { data, error } = await caller.rpc('customer_issue_milk_checkout_session', {
+    p_booking_id: bookingId,
+    p_return_url: returnUrl,
+  });
+  if (error || !data) return null;
+  const session = data as { token: string; expiresAt: string };
+  const url = paymentPageUrl(session.token);
+  if (!url) return null;
+  return { type: 'hosted_checkout', url, expiresAt: session.expiresAt };
+}
+
 /** Issues a hosted-checkout session (customer JWT) and builds the payment action. */
 export async function hostedCheckoutAction(
   caller: SupabaseClient,

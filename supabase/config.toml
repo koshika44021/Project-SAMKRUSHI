@@ -478,6 +478,28 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+# M2-6 milk bookings (ADR-0022 §3–§4): customer functions that check the
+# caller's JWT themselves and run the booking functions with it.
+[functions.get-milk-quote]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.create-milk-booking]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.get-milk-booking]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.resume-milk-payment]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 [functions.health]
 enabled = true
 verify_jwt = false

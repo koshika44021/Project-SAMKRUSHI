@@ -15,11 +15,11 @@ type Step = 'phone' | 'code' | 'confirm' | 'done';
 const RESEND_AFTER_SECONDS = 60;
 
 /**
- * What blocks a deletion today (DELETION_BLOCKER_MESSAGES). Family (M2-3), milk bookings and the
- * wallet (M2-6) extend it, as the m2 design's note shows.
+ * What blocks a deletion (DELETION_BLOCKER_MESSAGES, decision 82), in the words of the m2
+ * design's note (m2-admin 33).
  */
 const BLOCKERS_NOTE =
-  'We can’t delete an account while an order is in progress or a refund is still being processed.';
+  'We can’t delete an account while an order or a milk booking is active, a refund is pending, or your SAMKRUSHI wallet has money in it. Contact us and we’ll pay the balance to you. Your family details are deleted with the account.';
 
 /** "resend in 0:42", then a "Resend code" button. Remount (a new key) after each send. */
 function ResendCode({ onResend, disabled }: { onResend: () => void; disabled: boolean }) {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { bookMilk, type PlacedMilkBooking, waitForMilkBooking } from './checkout-fixture';
 import { runId, storageStateFor, TINY_PNG } from './fixtures';
 import { milkProductByName, retireMilkProduct } from './milk-fixture';
 
@@ -132,5 +133,42 @@ test.describe('finance: milk', () => {
     await expect(page.getByRole('link', { name: 'Milk', exact: true })).toHaveCount(0);
     await page.goto('/milk/products');
     await expect(page).toHaveURL(/forbidden/);
+  });
+});
+
+// M2-6 step 6.3 (ADR-0022 §4): a milk booking's online part on the hosted payment page, and on
+// Payments & refunds for finance.
+let paid: PlacedMilkBooking | null = null;
+
+test.describe('hosted payment page: milk (public)', () => {
+  test('shows the booking and pays it with the DEV simulator', async ({ page }) => {
+    const booking = await bookMilk();
+    // The URL targets the emulator host (10.0.2.2); the desktop browser uses the same path.
+    await page.goto(new URL(booking.paymentUrl).pathname);
+    await expect(page.getByTestId('pay-amount')).toHaveText('₹64.00');
+    await expect(page.getByText(`Milk booking #${booking.bookingNumber}`)).toBeVisible();
+    await expect(page.getByTestId('pay-summary')).toContainText(
+      'Fresh cow milk (DEV) · 1 day · 1 bottle',
+    );
+    await expect(page.getByText('Delivery', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('pay-hold')).toContainText(/milk days are held for \d+:\d{2}/);
+    await page.getByTestId('sim-pay-success').click();
+    expect(await waitForMilkBooking(booking.bookingId, 'confirmed')).toBe('confirmed');
+    paid = booking;
+  });
+});
+
+test.describe('finance: milk payments', () => {
+  test.use({ storageState: storageStateFor('finance') });
+
+  test('lists the booking on Payments', async ({ page }) => {
+    test.skip(!paid, 'needs the paid booking of the previous test');
+    await page.goto('/payments');
+    await expect(
+      page
+        .getByTestId('payments')
+        .getByTestId('payable-milk')
+        .filter({ hasText: paid?.bookingNumber ?? '' }),
+    ).toBeVisible();
   });
 });

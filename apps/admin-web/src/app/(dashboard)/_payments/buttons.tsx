@@ -309,11 +309,22 @@ const ACTION_LABELS = {
   re_reserve: 'Re-reserve stock and confirm',
 } as const;
 
-export function ResolvePaymentExceptionButton({ id, type }: { id: string; type: string }) {
+export function ResolvePaymentExceptionButton({
+  id,
+  type,
+  milkBooking = false,
+}: {
+  id: string;
+  type: string;
+  /** A milk booking's exception: refunded or resolved, never re-reserved (ADR-0022 §4). */
+  milkBooking?: boolean;
+}) {
   const { pending, error, run } = useRunner();
   const actions =
     type === 'capture_after_release'
-      ? (['re_reserve', 'refund', 'resolve'] as const)
+      ? milkBooking
+        ? (['refund', 'resolve'] as const)
+        : (['re_reserve', 'refund', 'resolve'] as const)
       : type === 'unknown_provider_order' || type === 'refund_mismatch'
         ? (['resolve'] as const)
         : (['resolve', 'refund'] as const);

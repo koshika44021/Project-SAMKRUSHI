@@ -45,7 +45,7 @@ const CLOSED_MESSAGES: Record<string, { title: string; body: string }> = {
   },
   paid_or_closed: {
     title: 'Nothing to pay',
-    body: 'This order is already paid or closed. Check it in the SAMKRUSHI app.',
+    body: 'This is already paid or closed. Check it in the SAMKRUSHI app.',
   },
   unavailable: {
     title: 'Payment is not available right now',
@@ -75,7 +75,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
     const message = CLOSED_MESSAGES[session.state === 'ready' ? 'unavailable' : session.state];
     const back =
       session.state !== 'ready' && session.returnUrl
-        ? returnLink(session.returnUrl, session.orderId, 'closed')
+        ? returnLink(session.returnUrl, session, 'closed')
         : null;
     return (
       <PayShell>
@@ -98,15 +98,18 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
 
   // Counted down on the device from the server's figure, so a wrong phone clock doesn't matter.
   const holdSeconds = session.holdSeconds ?? secondsUntil(session.expiresAt);
+  const milk = session.kind === 'milk';
 
   return (
     <PayShell>
       <section className="rounded-2xl border border-line bg-white p-4">
-        <p className="text-xs text-ink-3">Order #{session.orderNumber}</p>
+        <p className="text-xs text-ink-3">
+          {milk ? 'Milk booking' : 'Order'} #{session.orderNumber}
+        </p>
         <h1 className="mt-0.5 text-[26px] leading-8 font-bold text-ink" data-testid="pay-amount">
           {formatInr(session.amountPaise)}
         </h1>
-        <Summary session={session} />
+        {milk ? <MilkSummary session={session} /> : <Summary session={session} />}
       </section>
       <HostedCheckout
         nonce={nonce}
@@ -119,9 +122,10 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
         storeName={session.storeName ?? 'SAMKRUSHI'}
         prefillContact={session.prefillContact ?? null}
         holdSeconds={holdSeconds}
-        successUrl={returnLink(session.returnUrl, session.orderId, 'success')}
-        failureUrl={returnLink(session.returnUrl, session.orderId, 'failed')}
-        dismissUrl={returnLink(session.returnUrl, session.orderId, 'dismissed')}
+        kind={milk ? 'milk' : 'order'}
+        successUrl={returnLink(session.returnUrl, session, 'success')}
+        failureUrl={returnLink(session.returnUrl, session, 'failed')}
+        dismissUrl={returnLink(session.returnUrl, session, 'dismissed')}
       />
     </PayShell>
   );
@@ -172,6 +176,52 @@ function Summary({ session }: { session: Extract<CheckoutSessionView, { state: '
           ))}
         </dl>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * A milk booking's summary in the same card (ADR-0022 §4): "Fresh cow milk · 29 days · 31 bottles
+ * · Sat, 19 Dec – Mon, 18 Jan", then the milk total, the wallet part and the free delivery, as the
+ * app's milk payment shows them (design m2-app 22).
+ */
+function MilkSummary({ session }: { session: Extract<CheckoutSessionView, { state: 'ready' }> }) {
+  const { productName, firstDate, lastDate, daysCount, bottlesCount, subtotalPaise } = session;
+  const walletPaise = session.walletPaise ?? 0;
+  const line = [
+    productName ?? null,
+    daysCount !== undefined ? `${daysCount} ${daysCount === 1 ? 'day' : 'days'}` : null,
+    bottlesCount !== undefined
+      ? `${bottlesCount} ${bottlesCount === 1 ? 'bottle' : 'bottles'}`
+      : null,
+    firstDate && lastDate
+      ? firstDate === lastDate
+        ? formatBusinessDay(firstDate)
+        : `${formatBusinessDay(firstDate)} – ${formatBusinessDay(lastDate)}`
+      : null,
+  ].filter(Boolean);
+  const rows: [string, string][] = [];
+  if (subtotalPaise !== undefined) rows.push(['Milk', formatInr(subtotalPaise)]);
+  if (walletPaise > 0) rows.push(['Wallet', `− ${formatInr(walletPaise)}`]);
+  rows.push(['Delivery', 'Free']);
+  return (
+    <>
+      {line.length ? (
+        <p className="text-[12.5px] text-ink-2" data-testid="pay-summary">
+          {line.join(' · ')}
+        </p>
+      ) : null}
+      <dl className="mt-3 border-t border-line pt-1">
+        {rows.map(([label, value]) => (
+          <div
+            key={label}
+            className="flex justify-between gap-3 border-b border-dashed border-line-2 py-[7px] text-[13px]"
+          >
+            <dt className="text-ink-2">{label}</dt>
+            <dd className="text-right font-semibold text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </>
   );
 }

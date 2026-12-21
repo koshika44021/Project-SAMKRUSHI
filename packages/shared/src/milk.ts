@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import { catalogImageSchema, skuNetGrams, toDecimalString } from './catalog.ts';
+import {
+  idempotencyKeySchema,
+  paymentActionSchema,
+  paymentStatusSchema,
+  returnUrlSchema,
+} from './checkout.ts';
 import { reasonSchema } from './farmer.ts';
 import { nonNegativePaiseSchema } from './money.ts';
 import {
@@ -263,3 +269,229 @@ export function milkBookedPercent(booked: number, dailyLimit: number | null): nu
   if (!dailyLimit || dailyLimit <= 0) return booked > 0 ? 100 : 0;
   return Math.min(100, Math.round((booked / dailyLimit) * 100));
 }
+
+// ------------------------------------------------------------- bookings
+/** A booking covers at most 62 dates (two months of calendar; the window is about a month). */
+export const MILK_BOOKING_MAX_DAYS = 62;
+
+export const milkBookingDaySchema = z.object({
+  date: businessDateSchema,
+  skuId: z.uuid(),
+  bottles: z.int().min(1).max(999),
+});
+export type MilkBookingDay = z.infer<typeof milkBookingDaySchema>;
+
+/** `get-milk-quote` and `create-milk-booking` (ADR-0022 §3): one product, one address, the days. */
+export const milkBookingRequestSchema = z.object({
+  productId: z.uuid(),
+  addressId: z.uuid(),
+  /** "Use wallet balance", ticked when the wallet has money (decision 106). */
+  useWallet: z.boolean(),
+  days: z
+    .array(milkBookingDaySchema)
+    .min(1, 'Choose at least one day')
+    .max(MILK_BOOKING_MAX_DAYS)
+    .refine((days) => new Set(days.map((day) => day.date)).size === days.length, {
+      message: 'Each date may appear once',
+    }),
+});
+export type MilkBookingRequest = z.infer<typeof milkBookingRequestSchema>;
+
+export const MILK_DAY_ISSUE_TYPES = [
+  'date_closed',
+  'size_unavailable',
+  'quantity_invalid_step',
+  'quantity_above_max',
+  'sold_out',
+] as const;
+export const milkDayIssueSchema = z.object({
+  type: z.enum(MILK_DAY_ISSUE_TYPES),
+  firstDate: businessDateSchema.optional(),
+  lastDate: businessDateSchema.optional(),
+  minBottles: z.int().optional(),
+  stepBottles: z.int().optional(),
+  maxBottles: z.int().optional(),
+  bottlesLeft: z.int().optional(),
+});
+export type MilkDayIssue = z.infer<typeof milkDayIssueSchema>;
+
+export const MILK_BOOKING_ISSUE_TYPES = [
+  'product_unavailable',
+  'address_not_found',
+  'address_not_serviceable',
+] as const;
+export const milkBookingIssueSchema = z.object({
+  type: z.enum(MILK_BOOKING_ISSUE_TYPES),
+  result: z.string().optional(),
+  message: z.string().nullable().optional(),
+});
+
+/** What the app says for each issue (the server decides; these are the words). */
+export const MILK_ISSUE_MESSAGES: Record<
+  (typeof MILK_DAY_ISSUE_TYPES)[number] | (typeof MILK_BOOKING_ISSUE_TYPES)[number],
+  string
+> = {
+  date_closed: 'This day can no longer be booked.',
+  size_unavailable: 'This bottle size is not available.',
+  quantity_invalid_step: 'Choose a number of bottles this size allows.',
+  quantity_above_max: 'That is more bottles than one customer can book for this day.',
+  sold_out: 'This day has no more bottles of this size.',
+  product_unavailable: 'This milk is not available right now.',
+  address_not_found: 'Choose one of your saved addresses.',
+  address_not_serviceable: 'We do not deliver to this address yet.',
+};
+
+export const milkQuoteDaySchema = z.object({
+  date: businessDateSchema,
+  skuId: z.uuid(),
+  sizeLabel: z.string().nullable(),
+  volumeMl: z.int().nullable(),
+  bottles: z.int().min(1),
+  unitPricePaise: nonNegativePaiseSchema.nullable(),
+  amountPaise: nonNegativePaiseSchema.nullable(),
+  /** When this day closes: 00:00 IST at its start (decision 74). */
+  cutoffAt: z.string(),
+  issues: z.array(milkDayIssueSchema),
+});
+
+/** The server quote for a milk booking (non-binding; stored for create-milk-booking). */
+export const milkQuoteSchema = z.object({
+  quoteId: z.uuid(),
+  expiresAt: z.string(),
+  productId: z.uuid().nullable(),
+  productName: z.string().nullable(),
+  addressId: z.uuid().nullable(),
+  zoneId: z.uuid().nullable(),
+  days: z.array(milkQuoteDaySchema),
+  daysCount: z.int().min(0),
+  bottlesCount: z.int().min(0),
+  firstDate: businessDateSchema.nullable(),
+  lastDate: businessDateSchema.nullable(),
+  subtotalPaise: nonNegativePaiseSchema,
+  /** Milk has no delivery fee (decision 105). */
+  deliveryFeePaise: z.literal(0),
+  totalPaise: nonNegativePaiseSchema,
+  walletBalancePaise: nonNegativePaiseSchema,
+  useWallet: z.boolean(),
+  /** Paid from the wallet first (decision 106). */
+  walletPaise: nonNegativePaiseSchema,
+  /** The rest, paid online through the hosted Razorpay page. */
+  onlinePaise: nonNegativePaiseSchema,
+  windowFirstDate: businessDateSchema,
+  windowLastDate: businessDateSchema,
+  issues: z.array(milkBookingIssueSchema),
+  canBook: z.boolean(),
+});
+export type MilkQuote = z.infer<typeof milkQuoteSchema>;
+
+export const MILK_BOOKING_STATUSES = ['pending_payment', 'confirmed', 'cancelled'] as const;
+export const MILK_DAY_STATUSES = [
+  'booked',
+  'cancelled',
+  'out_for_delivery',
+  'delivered',
+  'failed',
+  'credited',
+] as const;
+export type MilkDayStatus = (typeof MILK_DAY_STATUSES)[number];
+
+export const milkBookingSummarySchema = z.object({
+  id: z.uuid(),
+  bookingNumber: z.string(),
+  status: z.enum(MILK_BOOKING_STATUSES),
+  productId: z.uuid(),
+  productName: z.string(),
+  imageKey: z.string().nullable(),
+  address: z.object({
+    label: z.string().nullable(),
+    locality: z.string().nullable(),
+    line1: z.string().nullable(),
+    city: z.string().nullable(),
+  }),
+  firstDate: businessDateSchema,
+  lastDate: businessDateSchema,
+  daysCount: z.int().min(1),
+  bottlesCount: z.int().min(1),
+  subtotalPaise: nonNegativePaiseSchema,
+  deliveryFeePaise: z.literal(0),
+  totalPaise: nonNegativePaiseSchema,
+  walletPaise: nonNegativePaiseSchema,
+  onlinePaise: nonNegativePaiseSchema,
+  /** The online payment's status, or not_required when the wallet paid it all. */
+  paymentStatus: z.union([paymentStatusSchema, z.literal('not_required')]),
+  holdExpiresAt: z.string().nullable(),
+  createdAt: z.string(),
+  confirmedAt: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+  cancellationReason: z.string().nullable(),
+  days: z.array(
+    z.object({
+      id: z.uuid(),
+      date: businessDateSchema,
+      skuId: z.uuid(),
+      sizeLabel: z.string(),
+      volumeMl: z.int().min(1),
+      bottles: z.int().min(1),
+      unitPricePaise: nonNegativePaiseSchema,
+      amountPaise: nonNegativePaiseSchema,
+      status: z.enum(MILK_DAY_STATUSES),
+      cutoffAt: z.string(),
+    }),
+  ),
+});
+export type MilkBookingSummary = z.infer<typeof milkBookingSummarySchema>;
+
+export const createMilkBookingRequestSchema = milkBookingRequestSchema.extend({
+  quoteId: z.uuid(),
+  idempotencyKey: idempotencyKeySchema,
+  returnUrl: returnUrlSchema,
+});
+export type CreateMilkBookingRequest = z.infer<typeof createMilkBookingRequestSchema>;
+
+export const createMilkBookingDataSchema = z.object({
+  outcome: z.enum(['created', 'existing']),
+  booking: milkBookingSummarySchema,
+  /** `none` with `wallet_paid` when the wallet covered the booking (decision 106). */
+  paymentAction: paymentActionSchema,
+});
+export type CreateMilkBookingData = z.infer<typeof createMilkBookingDataSchema>;
+
+/** QUOTE_CHANGED payload of create-milk-booking. */
+export const milkQuoteChangedPayloadSchema = z.object({
+  reason: z.enum(['changed', 'expired', 'issues']),
+  quote: milkQuoteSchema,
+});
+
+export const milkBookingQuerySchema = z.object({ bookingId: z.uuid() });
+
+export const resumeMilkPaymentRequestSchema = z.object({
+  bookingId: z.uuid(),
+  returnUrl: returnUrlSchema,
+});
+export const resumeMilkPaymentDataSchema = z.object({
+  bookingId: z.uuid(),
+  paymentAction: paymentActionSchema,
+});
+
+/** My milk (design m2-app 23): the customer's days from every booking (`customer_milk_days`). */
+export const myMilkDataSchema = z.object({
+  businessDate: businessDateSchema,
+  days: z.array(
+    z.object({
+      id: z.uuid(),
+      date: businessDateSchema,
+      bookingId: z.uuid(),
+      bookingNumber: z.string(),
+      bookingStatus: z.enum(MILK_BOOKING_STATUSES),
+      productName: z.string(),
+      skuId: z.uuid(),
+      sizeLabel: z.string(),
+      volumeMl: z.int().min(1),
+      bottles: z.int().min(1),
+      amountPaise: nonNegativePaiseSchema,
+      status: z.enum(MILK_DAY_STATUSES),
+      cutoffAt: z.string(),
+    }),
+  ),
+});
+export type MyMilkData = z.infer<typeof myMilkDataSchema>;

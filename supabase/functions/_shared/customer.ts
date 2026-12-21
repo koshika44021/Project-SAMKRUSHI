@@ -43,6 +43,11 @@ const SAFE_MESSAGES: Record<string, string> = {
   'quote not found': 'Your order summary expired. Review your cart and try again.',
   order_not_payable: 'This order can no longer be paid.',
   'order not found': 'Order not found.',
+  // Milk bookings (ADR-0022 §3–§4).
+  booking_not_payable: 'This milk booking can no longer be paid.',
+  'booking not found': 'Milk booking not found.',
+  milk_limit_reached: 'A day just sold out. Review your booking and try again.',
+  wallet_insufficient: 'Your wallet balance changed. Review the payment again.',
 };
 
 /** Maps a PostgREST error to an envelope code + safe message (+ field). */
