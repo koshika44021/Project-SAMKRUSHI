@@ -1913,6 +1913,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
           version: number;
+          wallet_paise: number;
           zone_id: string;
         };
         ComputedFields: never;
@@ -1957,6 +1958,7 @@ export type Database = {
           updated_at?: string;
           user_id: string;
           version?: number;
+          wallet_paise?: number;
           zone_id: string;
         };
         Update: {
@@ -2000,6 +2002,7 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           version?: number;
+          wallet_paise?: number;
           zone_id?: string;
         };
         Relationships: [
@@ -3719,6 +3722,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          idempotency_key: string | null;
           kind: Database['public']['Enums']['wallet_entry_kind'];
           milk_booking_id: string | null;
           order_id: string | null;
@@ -3733,6 +3737,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          idempotency_key?: string | null;
           kind: Database['public']['Enums']['wallet_entry_kind'];
           milk_booking_id?: string | null;
           order_id?: string | null;
@@ -3746,6 +3751,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          idempotency_key?: string | null;
           kind?: Database['public']['Enums']['wallet_entry_kind'];
           milk_booking_id?: string | null;
           order_id?: string | null;

@@ -60,8 +60,30 @@ describe('customer cancellation contracts', () => {
         paymentStatus: 'captured',
         refundId: ID,
         refundStatus: 'pending',
+        walletPaise: 0,
       }).success,
     ).toBe(true);
+  });
+
+  it('says what went back to the wallet when the order was paid partly from it (decision 106)', () => {
+    const cancelled = customerCancelOrderDataSchema.parse({
+      outcome: 'cancelled',
+      orderId: ID,
+      paymentStatus: 'partially_refunded',
+      refundId: ID,
+      refundStatus: 'pending',
+      walletPaise: 3000,
+    });
+    expect(cancelled.outcome === 'cancelled' && cancelled.walletPaise).toBe(3000);
+    expect(
+      customerCancelOrderDataSchema.safeParse({
+        outcome: 'cancelled',
+        orderId: ID,
+        paymentStatus: 'voided',
+        refundId: null,
+        refundStatus: null,
+      }).success,
+    ).toBe(false);
   });
 
   it('requires a note to reject', () => {

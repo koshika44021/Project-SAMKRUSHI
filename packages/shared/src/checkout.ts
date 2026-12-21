@@ -84,6 +84,8 @@ export const customerCancelOrderDataSchema = z.discriminatedUnion('outcome', [
     paymentStatus: z.string(),
     refundId: z.uuid().nullable(),
     refundStatus: z.string().nullable(),
+    /** Back to the wallet at once: the wallet part of the order (decision 106). */
+    walletPaise: nonNegativePaiseSchema,
   }),
   z.object({ outcome: z.literal('requested'), orderId: z.uuid(), requestId: z.uuid() }),
 ]);
@@ -139,6 +141,12 @@ export const checkoutRequestSchema = z.object({
   slotId: z.uuid(),
   paymentMethod: paymentMethodSchema.default('online'),
   substitutionPreference: z.enum(SUBSTITUTION_PREFERENCES).default('no_substitution'),
+  /**
+   * "Use wallet balance" (decision 106): the app ticks it when the wallet has money. The wallet
+   * pays first for an online order and Razorpay takes the rest; cash on delivery never uses it.
+   * Off unless sent, so a request from an app without the wallet row is priced as before.
+   */
+  useWallet: z.boolean().default(false),
 });
 export type CheckoutRequest = z.output<typeof checkoutRequestSchema>;
 
@@ -259,6 +267,13 @@ export const checkoutQuoteSchema = z.object({
   deliveryFeePaise: nonNegativePaiseSchema,
   tax: taxSummarySchema,
   totalPaise: nonNegativePaiseSchema,
+  /** The customer's wallet balance now, shown next to "Use wallet balance". */
+  walletBalancePaise: nonNegativePaiseSchema,
+  useWallet: z.boolean(),
+  /** Paid from the wallet first: the smaller of the balance and the total (decision 106). */
+  walletPaise: nonNegativePaiseSchema,
+  /** What the online payment takes ("To pay now"); 0 for cash on delivery. */
+  onlinePaise: nonNegativePaiseSchema,
   currency: z.literal('INR'),
   minimumOrderPaise: nonNegativePaiseSchema,
   delivery: z
@@ -358,6 +373,9 @@ export const REFUND_STATUSES = [
 export const refundStatusSchema = z.enum(REFUND_STATUSES);
 export type RefundStatus = z.infer<typeof refundStatusSchema>;
 
+/** Wallet entries that give an order's money back to the wallet (`wallet_entry_kind`). */
+export const WALLET_CREDIT_KINDS = ['order_refund', 'payment_returned'] as const;
+
 export const orderAddressSnapshotSchema = z.object({
   label: z.string(),
   recipientName: z.string(),
@@ -396,6 +414,10 @@ export const orderSummarySchema = z.object({
   deliveryFeePaise: nonNegativePaiseSchema,
   tax: taxSummarySchema,
   totalPaise: nonNegativePaiseSchema,
+  /** Paid from the wallet when the order was placed (decision 106). */
+  walletPaise: nonNegativePaiseSchema,
+  /** The online payment's amount: the total less the wallet part; 0 for COD or a wallet-paid order. */
+  onlinePaise: nonNegativePaiseSchema,
   delivery: z.object({ date: businessDateSchema, startsAt: hhmm, endsAt: hhmm }),
   address: orderAddressSnapshotSchema,
   /** The order's packs (ADR-0021); empty for orders from before M2-5. */
@@ -459,6 +481,18 @@ export const orderStatusDataSchema = orderSummarySchema.extend({
       status: refundStatusSchema,
       createdAt: z.string(),
       processedAt: z.string().nullable(),
+    }),
+  ),
+  /**
+   * What came back to the wallet for this order, oldest first: a refund's wallet part
+   * (order_refund), or the wallet part of an order that wasn't paid in time or was cancelled
+   * before payment (payment_returned). Both reach the wallet at once (decision 106).
+   */
+  walletCredits: z.array(
+    z.object({
+      kind: z.enum(WALLET_CREDIT_KINDS),
+      amountPaise: nonNegativePaiseSchema,
+      createdAt: z.string(),
     }),
   ),
   /** Rider and delivery-code availability (Phase 7). */
@@ -607,9 +641,15 @@ export const createRefundRequestSchema = z.union([
   refundRequestSchema,
 ]);
 
+/**
+ * create-refund result. A refund goes to the card or UPI first and the rest to the wallet
+ * (decision 106): `refundId` and `status` are the provider part (null when the whole amount went
+ * to the wallet), `walletPaise` the part credited to the wallet at once.
+ */
 export const createRefundDataSchema = z.object({
-  refundId: z.uuid(),
-  status: refundStatusSchema,
+  refundId: z.uuid().nullable(),
+  status: refundStatusSchema.nullable(),
+  walletPaise: nonNegativePaiseSchema,
 });
 
 export const PAYMENT_EXCEPTION_ACTIONS = ['resolve', 'refund', 're_reserve'] as const;

@@ -1,6 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
-import { payOrder, placeOrder, waitForOrder } from './checkout-fixture';
-import { storageStateFor } from './fixtures';
+import {
+  fixtureCustomerId,
+  payOrder,
+  placeOrder,
+  setWalletBalance,
+  waitForOrder,
+  walletBalance,
+} from './checkout-fixture';
+import { E2E_PASSWORD, storageStateFor, USERS } from './fixtures';
 
 // Phase 6 (ADR-0014): hosted payment page (DEV simulator → tools/razorpay-mock
 // → signed webhook), staff cancellation with automatic refund, finance refund,
@@ -141,6 +148,69 @@ test.describe('finance', () => {
     );
     await page.getByRole('link', { name: 'Resolved' }).click();
     await expect(page).toHaveURL(/status=resolved/);
+  });
+});
+
+test.describe('super admin: an order paid partly from the wallet', () => {
+  test.use({ storageState: storageStateFor('super') });
+
+  // M2-6 step 6.3 part 3 (ADR-0022 §6, decision 106): the payment page charges the online rest
+  // and shows the wallet line; the order shows both parts; a refund goes to the card or UPI
+  // first and the rest to the wallet. The test puts the customer's balance back afterwards.
+  test('pays the rest online, then refunds the card first and the wallet at once', async ({
+    page,
+  }) => {
+    const id = await fixtureCustomerId();
+    const before = await walletBalance(id);
+    await setWalletBalance(id, 3000, USERS.finance.email, E2E_PASSWORD);
+    try {
+      const order = await placeOrder(1, ['three_day'], { useWallet: true });
+      expect(await walletBalance(id)).toBe(0);
+      await page.goto(new URL(order.paymentUrl).pathname);
+      await expect(page.getByTestId('pay-amount')).toHaveText('₹55.00');
+      await expect(page.getByText('− ₹30.00')).toBeVisible();
+      await expectAppReturn(page, () => page.getByTestId('sim-pay-success').click(), 'success');
+      await waitForOrder(order.orderId, (o) => o.status === 'confirmed');
+
+      await page.goto(`/orders/${order.orderId}`);
+      const payment = page.getByTestId('order-payment');
+      await expect(payment).toContainText(/SAMKRUSHI wallet\s*₹30\.00/);
+      await expect(payment).toContainText(/Razorpay ₹55\.00 · captured/);
+
+      await page.getByRole('button', { name: 'Refund' }).click();
+      const refund = page.getByRole('dialog');
+      await expect(refund.getByTestId('refund-split')).toContainText(
+        'Up to ₹55.00 goes back through Razorpay first',
+      );
+      await refund.getByLabel(/Amount in ₹/).fill('60');
+      await refund.getByLabel('Reason').fill('E2E late delivery');
+      await refund.getByRole('button', { name: 'Refund' }).click();
+      await expect(page.getByTestId('refund-notice')).toContainText(
+        "₹5.00 back to the customer's wallet. Refund submitted to Razorpay",
+      );
+      expect(await walletBalance(id)).toBe(500);
+      // Razorpay's confirmation changes the order again; cancel from the page that shows it.
+      await expect(async () => {
+        await page.reload();
+        await expect(page.getByTestId('refunds')).toContainText('processed', { timeout: 1000 });
+      }).toPass({ timeout: 20_000 });
+
+      // Cancelling it gives the rest of the wallet part back at once.
+      await page.getByRole('button', { name: 'Cancel order' }).click();
+      const cancel = page.getByRole('dialog');
+      await expect(cancel).toContainText('the wallet part back to the customer’s wallet at once');
+      await cancel.getByLabel('Reason').fill('E2E customer asked to cancel');
+      await cancel.getByRole('button', { name: 'Cancel order' }).click();
+      await expect(cancel).toBeHidden();
+      expect(await walletBalance(id)).toBe(3000);
+      await waitForOrder(order.orderId, (o) => o.payment_status === 'refunded');
+      await page.reload();
+      await expect(page.getByTestId('order-status')).toContainText('Refunded');
+      await expect(page.getByTestId('wallet-refund')).toHaveCount(2);
+      await expect(page.getByTestId('refunds')).toContainText('processed');
+    } finally {
+      await setWalletBalance(id, before, USERS.finance.email, E2E_PASSWORD);
+    }
   });
 });
 

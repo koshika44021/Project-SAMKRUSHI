@@ -32,7 +32,7 @@ function refresh(orderId?: string) {
 async function submitPolicyRefund(refundId: string | null): Promise<string> {
   if (!refundId) return '';
   const submitted = await callCreateRefund({ refundId });
-  return ` ${submitted.ok ? (REFUND_MESSAGES[submitted.data.status] ?? '') : 'The refund is retried automatically.'}`;
+  return ` ${submitted.ok ? (REFUND_MESSAGES[submitted.data.status ?? 'requested'] ?? '') : 'The refund is retried automatically.'}`;
 }
 
 export async function startPicking(input: unknown): Promise<ActionResult> {

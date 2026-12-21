@@ -68,7 +68,10 @@ export type CheckoutSessionView =
       lastDate?: string;
       daysCount?: number;
       bottlesCount?: number;
-      /** Paid from the SAMKRUSHI wallet first (decision 106). */
+      /**
+       * Paid from the SAMKRUSHI wallet first (decision 106), for a booking and, from migration
+       * 20261221120000, for an order; `amountPaise` is the online rest.
+       */
       walletPaise?: number;
     }
   | {

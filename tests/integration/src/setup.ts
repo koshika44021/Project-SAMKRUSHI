@@ -76,6 +76,21 @@ export async function userClient(
   return { client, userId };
 }
 
+/**
+ * Requests a test OTP. Files that share a test number can run back to back (vitest orders them
+ * by the last run's durations) within the local limit per number (`[auth.sms] max_frequency`),
+ * so wait as long as Auth asks and request again.
+ */
+export async function sendTestOtp(client: SupabaseClient, phone: string): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    const { error } = await client.auth.signInWithOtp({ phone });
+    if (!error) return;
+    const wait = /after (\d+) seconds?/.exec(error.message);
+    if (!wait || attempt >= 2) throw error;
+    await new Promise((resolve) => setTimeout(resolve, (Number(wait[1]) + 1) * 1000));
+  }
+}
+
 export const functionUrl = (name: string, params: Record<string, string> = {}) =>
   `${SUPABASE_URL}/functions/v1/${name}?${new URLSearchParams(params).toString()}`;
 

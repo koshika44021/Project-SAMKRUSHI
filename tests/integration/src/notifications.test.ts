@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type NotifyMock, startNotifyMock } from '../../../tools/notify-mock/server.ts';
-import { admin, anon, SUPABASE_URL } from './setup.ts';
+import { admin, anon, SUPABASE_URL, sendTestOtp } from './setup.ts';
 
 // Phase 9 (ADR-0017): push-token functions and the notification dispatcher
 // against tools/notify-mock (functions served with EXPO_PUSH_URL / SMS_API_URL
@@ -34,7 +34,7 @@ async function post(name: string, token: string | null, body: unknown) {
 
 async function signIn(phone: string) {
   const client = anon();
-  ok(await client.auth.signInWithOtp({ phone }));
+  await sendTestOtp(client, phone);
   const verified = ok(await client.auth.verifyOtp({ phone, token: '123456', type: 'sms' }));
   return { token: verified.data.session?.access_token ?? '', userId: verified.data.user?.id ?? '' };
 }

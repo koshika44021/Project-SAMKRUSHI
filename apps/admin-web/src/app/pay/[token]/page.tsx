@@ -131,7 +131,10 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
   );
 }
 
-/** "7 items · Tue, 15 Dec, 8–10 AM" and the money lines, as the app's order summary has them. */
+/**
+ * "7 items · Tue, 15 Dec, 8–10 AM" and the money lines, as the app's order summary has them, with
+ * the wallet part when the order was paid partly from the wallet (app design 11's wallet row).
+ */
 function Summary({ session }: { session: Extract<CheckoutSessionView, { state: 'ready' }> }) {
   const {
     itemCount,
@@ -142,6 +145,7 @@ function Summary({ session }: { session: Extract<CheckoutSessionView, { state: '
     discountPaise = 0,
     deliveryFeePaise,
     taxPaise = 0,
+    walletPaise = 0,
   } = session;
   const line = [
     itemCount !== undefined ? `${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : null,
@@ -155,6 +159,8 @@ function Summary({ session }: { session: Extract<CheckoutSessionView, { state: '
   if (deliveryFeePaise !== undefined)
     rows.push(['Delivery fee', deliveryFeePaise === 0 ? 'Free' : formatInr(deliveryFeePaise)]);
   if (taxPaise > 0) rows.push(['Tax', formatInr(taxPaise)]);
+  // Paid from the wallet first (decision 106); the amount above is the online rest.
+  if (walletPaise > 0) rows.push(['Wallet', `− ${formatInr(walletPaise)}`]);
 
   return (
     <>

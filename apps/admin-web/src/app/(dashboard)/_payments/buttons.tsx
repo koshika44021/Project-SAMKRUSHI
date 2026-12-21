@@ -44,14 +44,38 @@ function useRunner() {
   return { pending, error, notice, run };
 }
 
+/** An order paid partly ('part') or only ('only') from the SAMKRUSHI wallet (decision 106). */
+type WalletShare = 'part' | 'only' | null;
+
+/** What a cancellation does with the money, as cancel_order_core does it. */
+function cancelMoneyText(paid: boolean, wallet: WalletShare, refunded = false): string {
+  if (refunded) return 'Everything paid was already refunded; nothing more is refunded.';
+  if (!paid) {
+    return wallet
+      ? 'Nothing has been charged online; the payment is voided and the wallet part goes back to the customer’s wallet.'
+      : 'Nothing has been charged; the payment is voided.';
+  }
+  if (wallet === 'only') {
+    return 'The order was paid from the wallet; the paid amount goes back to the customer’s wallet at once (refund policy).';
+  }
+  return wallet
+    ? 'The paid amount is refunded in full (refund policy): the online part through Razorpay, the wallet part back to the customer’s wallet at once.'
+    : 'The paid amount is refunded in full through Razorpay (refund policy).';
+}
+
 export function CancelOrderButton({
   orderId,
   version,
   paid,
+  wallet = null,
+  refunded = false,
 }: {
   orderId: string;
   version: number;
   paid: boolean;
+  wallet?: WalletShare;
+  /** Everything paid (online and from the wallet) is back already. */
+  refunded?: boolean;
 }) {
   const { pending, error, notice, run } = useRunner();
   const [reason, setReason] = useState('');
@@ -67,10 +91,7 @@ export function CancelOrderButton({
             }}
           >
             <p className="text-sm text-ink-2">
-              Stock and the delivery slot are released.{' '}
-              {paid
-                ? 'The paid amount is refunded in full through Razorpay (refund policy).'
-                : 'Nothing has been charged; the payment is voided.'}
+              Stock and the delivery slot are released. {cancelMoneyText(paid, wallet, refunded)}
             </p>
             {error ? <Alert tone="danger">{error}</Alert> : null}
             <Field label="Reason" htmlFor={`cancel-${orderId}`} required>
@@ -106,11 +127,13 @@ export function DecideCancellationButtons({
   version,
   orderId,
   paid,
+  wallet = null,
 }: {
   cancellationId: string;
   version: number;
   orderId: string;
   paid: boolean;
+  wallet?: WalletShare;
 }) {
   const { pending, error, notice, run } = useRunner();
   const [note, setNote] = useState('');
@@ -138,7 +161,11 @@ export function DecideCancellationButtons({
             <p className="text-sm text-ink-2">
               The order is cancelled. Held stock is released and packed stock goes back to its
               batches; a rider assignment that has not left is closed.{' '}
-              {paid ? 'The paid amount is refunded through Razorpay.' : 'Nothing is charged.'}
+              {paid
+                ? wallet
+                  ? cancelMoneyText(paid, wallet)
+                  : 'The paid amount is refunded through Razorpay.'
+                : 'Nothing is charged.'}
             </p>
             {error ? <Alert tone="danger">{error}</Alert> : null}
             <Field label="Note (optional)" htmlFor={`approve-note-${cancellationId}`}>
@@ -207,16 +234,24 @@ export function DecideCancellationButtons({
 export function RefundButton({
   orderId,
   refundablePaise,
+  walletPaise = 0,
 }: {
   orderId: string;
+  /** Both parts: what Razorpay can still refund plus the wallet part left. */
   refundablePaise: number;
+  /** The wallet part left (decision 106): refunded after the online part, to the wallet. */
+  walletPaise?: number;
 }) {
   const { pending, error, notice, run } = useRunner();
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
+  const onlinePaise = refundablePaise - walletPaise;
   return (
     <div>
-      <ConfirmDialog triggerLabel="Refund" title="Refund through Razorpay">
+      <ConfirmDialog
+        triggerLabel="Refund"
+        title={walletPaise > 0 ? 'Refund' : 'Refund through Razorpay'}
+      >
         {(close) => (
           <form
             className="space-y-3"
@@ -242,10 +277,19 @@ export function RefundButton({
               );
             }}
           >
-            <p className="text-sm text-ink-2">
-              Refundable: <strong>{formatInr(refundablePaise)}</strong>. The order shows the refund
-              as completed only after Razorpay confirms it.
-            </p>
+            {walletPaise > 0 ? (
+              <p className="text-sm text-ink-2" data-testid="refund-split">
+                Refundable: <strong>{formatInr(refundablePaise)}</strong>.{' '}
+                {onlinePaise > 0
+                  ? `Up to ${formatInr(onlinePaise)} goes back through Razorpay first; the rest goes to the customer’s wallet at once.`
+                  : 'It goes back to the customer’s wallet at once: the order was paid from the wallet.'}
+              </p>
+            ) : (
+              <p className="text-sm text-ink-2">
+                Refundable: <strong>{formatInr(refundablePaise)}</strong>. The order shows the
+                refund as completed only after Razorpay confirms it.
+              </p>
+            )}
             {error ? <Alert tone="danger">{error}</Alert> : null}
             <Field
               label="Amount in ₹ (empty = full refundable amount)"

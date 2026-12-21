@@ -4,12 +4,14 @@ import {
   CHECKOUT_SETTING_KEYS,
   checkoutRequestSchema,
   createOrderRequestSchema,
+  createRefundDataSchema,
   orderListItemSchema,
   parseCheckoutSetting,
   paymentActionSchema,
   quoteChangedPayloadSchema,
   quoteLineIssueMessage,
   REFUND_STATUS_LABELS,
+  WALLET_CREDIT_KINDS,
 } from './checkout.ts';
 
 const SKU = '00000000-0000-4000-8000-000000000001';
@@ -53,6 +55,10 @@ const quote = {
   deliveryFeePaise: 5000,
   tax: { mode: 'inclusive', amountPaise: 0, configured: false },
   totalPaise: 9800,
+  walletBalancePaise: 0,
+  useWallet: false,
+  walletPaise: 0,
+  onlinePaise: 9800,
   currency: 'INR',
   minimumOrderPaise: 0,
   delivery: {
@@ -92,6 +98,18 @@ describe('checkout request contracts', () => {
     expect(parsed).not.toHaveProperty('totalPaise');
     expect(parsed.paymentMethod).toBe('online');
     expect(parsed.substitutionPreference).toBe('no_substitution');
+    // An app without the wallet row is priced as before (decision 106).
+    expect(parsed.useWallet).toBe(false);
+  });
+
+  it('takes "Use wallet balance" as a yes or no (decision 106)', () => {
+    const base = {
+      packs: [{ packType: 'three_day', lines: [{ skuId: SKU, quantity: 1 }] }],
+      addressId: ID,
+      slotId: ID,
+    };
+    expect(checkoutRequestSchema.parse({ ...base, useWallet: true }).useWallet).toBe(true);
+    expect(checkoutRequestSchema.safeParse({ ...base, useWallet: 'yes' }).success).toBe(false);
   });
 
   it('rejects empty carts, duplicate SKUs in a pack and fractional quantities', () => {
@@ -176,6 +194,41 @@ describe('QUOTE_CHANGED envelope', () => {
     const parsed = apiErrorSchema.parse(body);
     expect(httpStatusForErrorCode('QUOTE_CHANGED')).toBe(409);
     expect(quoteChangedPayloadSchema.parse(parsed.error.payload).quote.totalPaise).toBe(9800);
+  });
+
+  it('carries the wallet and online parts of the quote (decision 106)', () => {
+    const withWallet = {
+      ...quote,
+      walletBalancePaise: 3000,
+      useWallet: true,
+      walletPaise: 3000,
+      onlinePaise: 6800,
+    };
+    const parsed = quoteChangedPayloadSchema.parse({ reason: 'changed', quote: withWallet }).quote;
+    expect(parsed.walletPaise + parsed.onlinePaise).toBe(parsed.totalPaise);
+    const { walletPaise: _dropped, ...withoutWallet } = withWallet;
+    expect(
+      quoteChangedPayloadSchema.safeParse({ reason: 'changed', quote: withoutWallet }).success,
+    ).toBe(false);
+  });
+});
+
+describe('refunds split between the card or UPI and the wallet (decision 106)', () => {
+  it('describes a refund that went only to the wallet', () => {
+    expect(
+      createRefundDataSchema.parse({ refundId: null, status: null, walletPaise: 9000 }).walletPaise,
+    ).toBe(9000);
+    expect(
+      createRefundDataSchema.safeParse({ refundId: ID, status: 'pending', walletPaise: 1000 })
+        .success,
+    ).toBe(true);
+    expect(createRefundDataSchema.safeParse({ refundId: ID, status: 'pending' }).success).toBe(
+      false,
+    );
+  });
+
+  it('wallet credits name the ledger kinds', () => {
+    expect(WALLET_CREDIT_KINDS).toEqual(['order_refund', 'payment_returned']);
   });
 });
 

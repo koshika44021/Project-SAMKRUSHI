@@ -185,6 +185,7 @@ export interface PlacedOrder {
 export async function placeOrder(
   quantity = 1,
   packTypes: readonly string[] = ['three_day'],
+  { useWallet = false }: { useWallet?: boolean } = {},
 ): Promise<PlacedOrder> {
   const c = await signedInCustomer();
   const request = {
@@ -192,6 +193,8 @@ export async function placeOrder(
     addressId: c.addressId,
     slotId: SLOT,
     paymentMethod: 'online',
+    // "Use wallet balance" (decision 106): the wallet pays first, the payment page the rest.
+    ...(useWallet ? { useWallet } : {}),
   };
   const quote = await call('get-checkout-quote', c.token, request);
   const created = await call('create-order', c.token, {
@@ -334,6 +337,40 @@ export async function walletBalance(userId: string): Promise<number> {
     await admin.from('wallets').select('balance_paise').eq('user_id', userId).maybeSingle(),
   );
   return data?.balance_paise ?? 0;
+}
+
+/**
+ * Sets a customer's wallet balance with a staff credit or payout through the real RPC, as the
+ * E2E finance user (the ledger is append-only, so tests put the balance back this way).
+ */
+export async function setWalletBalance(
+  userId: string,
+  paise: number,
+  financeEmail: string,
+  password: string,
+): Promise<void> {
+  const { data: wallet } = ok(
+    await admin
+      .from('wallets')
+      .select('version, balance_paise')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  );
+  const delta = paise - (wallet?.balance_paise ?? 0);
+  if (delta === 0) return;
+  const financeClient = createClient(url, publishable, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  ok(await financeClient.auth.signInWithPassword({ email: financeEmail, password }));
+  ok(
+    await financeClient.rpc('admin_adjust_wallet', {
+      p_user_id: userId,
+      p_kind: delta > 0 ? 'credit' : 'payout',
+      p_amount_paise: Math.abs(delta),
+      p_expected_version: wallet?.version ?? 0,
+      p_reason: 'E2E wallet at checkout',
+    }),
+  );
 }
 
 // The DEV milk of seed 008: Fresh cow milk (DEV), 1 L at ₹64.

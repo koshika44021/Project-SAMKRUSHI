@@ -16,7 +16,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type RazorpayMock, startRazorpayMock } from '../../../tools/razorpay-mock/server.ts';
-import { admin, anon, functionUrl, SUPABASE_URL, userClient } from './setup.ts';
+import { admin, anon, functionUrl, SUPABASE_URL, sendTestOtp, userClient } from './setup.ts';
 
 // Phase 8 end to end (ADR-0016): cancel-order (instant + refund through the
 // provider; request + operations approval during picking), support ticket
@@ -83,7 +83,7 @@ async function waitFor<T>(
 
 async function signIn(phone: string) {
   const client = anon();
-  ok(await client.auth.signInWithOtp({ phone }));
+  await sendTestOtp(client, phone);
   const verified = ok(await client.auth.verifyOtp({ phone, token: '123456', type: 'sms' }));
   return {
     client,

@@ -99,13 +99,22 @@ const REASON_TEXT: Record<string, string> = { 'delivered (code verified)': 'code
  */
 function timelineStep(
   h: HistoryRow,
-  { packCount, cod, rider }: { packCount: number; cod: boolean; rider: string | null },
+  {
+    packCount,
+    cod,
+    walletOnly,
+    rider,
+  }: { packCount: number; cod: boolean; walletOnly: boolean; rider: string | null },
 ): { title: string; sub: string } {
   let title: string;
   let detail =
     h.reason && !TITLE_REASONS.has(h.reason) ? (REASON_TEXT[h.reason] ?? h.reason) : null;
   if (!h.old_status) {
-    title = cod ? 'Placed, cash on delivery' : 'Placed';
+    title = cod
+      ? 'Placed, cash on delivery'
+      : walletOnly
+        ? 'Placed, paid from the wallet'
+        : 'Placed';
   } else if (h.new_status !== h.old_status) {
     title =
       h.new_status === 'confirmed' && h.new_payment_status === 'captured'
@@ -144,7 +153,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const { data: order } = await supabase
     .from('orders')
     .select(
-      'id, order_number, status, payment_status, payment_method, subtotal_paise, discount_paise, delivery_fee_paise, tax_paise, tax_mode, tax_configured, total_paise, fulfilment_adjustment_paise, delivery_date, slot_starts_at, slot_ends_at, shipping_address_snapshot, reservation_expires_at, placed_at, confirmed_at, packed_at, delivered_at, cancelled_at, cancellation_reason, policy_versions, version',
+      'id, order_number, status, payment_status, payment_method, subtotal_paise, discount_paise, delivery_fee_paise, tax_paise, tax_mode, tax_configured, total_paise, wallet_paise, fulfilment_adjustment_paise, delivery_date, slot_starts_at, slot_ends_at, shipping_address_snapshot, reservation_expires_at, placed_at, confirmed_at, packed_at, delivered_at, cancelled_at, cancellation_reason, policy_versions, version',
     )
     .eq('id', id)
     .maybeSingle();
@@ -200,7 +209,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   ]);
   const items = itemRows ?? [];
   const riderIds = [...new Set((assignments ?? []).map((a) => a.rider_user_id))];
-  const [images, riders, history, payment, events, refunds, exceptions, sessions] =
+  const [images, riders, history, payment, events, refunds, exceptions, sessions, walletBack] =
     await Promise.all([
       items.length
         ? supabase
@@ -256,18 +265,38 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             .eq('order_id', id)
             .order('created_at')
         : null,
+      // What came back to the wallet: refunds' wallet parts and an unpaid order's wallet part.
+      payments && order.wallet_paise > 0
+        ? supabase
+            .from('wallet_entries')
+            .select('id, kind, amount_paise, reason, created_at')
+            .eq('order_id', id)
+            .in('kind', ['order_refund', 'payment_returned'])
+            .order('created_at')
+        : null,
     ]);
 
   const address = order.shipping_address_snapshot as Record<string, string | null>;
   const cod = order.payment_method === 'cod';
   const pay = payment?.data;
   const refundRows = refunds?.data ?? [];
-  const refundable = pay
+  const walletRows = walletBack?.data ?? [];
+  const paid = ['captured', 'partially_refunded', 'refunded'].includes(order.payment_status);
+  // Paid partly or only from the wallet (decision 106): the online payment is the rest.
+  const onlinePaise = cod ? 0 : order.total_paise - order.wallet_paise;
+  const walletOnly = !cod && order.wallet_paise > 0 && onlinePaise === 0;
+  const onlineRefundable = pay
     ? pay.captured_amount_paise -
       refundRows
         .filter((r) => !['failed', 'cancelled'].includes(r.status))
         .reduce((s, r) => s + r.amount_paise, 0)
     : 0;
+  // A refund goes to the card or UPI first and the rest to the wallet (create_refund).
+  const walletRefundable =
+    paid && order.payment_status !== 'refunded'
+      ? Math.max(0, order.wallet_paise - walletRows.reduce((s, e) => s + e.amount_paise, 0))
+      : 0;
+  const refundable = onlineRefundable + walletRefundable;
   // Mirrors order.cancellation_policy staffCancellableStatuses (decision 42); the RPC re-checks.
   const cancellable = ['pending_payment', 'confirmed', 'processing', 'packed'].includes(
     order.status,
@@ -300,15 +329,18 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   };
   const steps = ((history.data ?? []) as HistoryRow[]).map((h) => ({
     id: h.id,
-    ...timelineStep(h, { packCount: packs.length, cod, rider: riderAt(h.created_at) }),
+    ...timelineStep(h, { packCount: packs.length, cod, walletOnly, rider: riderAt(h.created_at) }),
   }));
-  const paid = ['captured', 'partially_refunded', 'refunded'].includes(order.payment_status);
   const paymentStatus = PAYMENT_STATUS_LABELS[order.payment_status as PaymentStatus];
+  // With a wallet part the online line names its amount, so the two lines add up to the total.
+  const razorpay = order.wallet_paise > 0 ? `Razorpay ${formatInr(onlinePaise)}` : 'Razorpay';
   const paymentText = cod
     ? `Cash on delivery · ${order.payment_status === 'cash_due' ? 'to collect' : paymentStatus.toLowerCase()}`
-    : pay?.captured_at
-      ? `Razorpay · captured ${formatTimeIst(pay.captured_at)}`
-      : `Razorpay · ${paymentStatus.toLowerCase()}`;
+    : walletOnly
+      ? `From the wallet · ${paymentStatus.toLowerCase()}`
+      : pay?.captured_at
+        ? `${razorpay} · captured ${formatTimeIst(pay.captured_at)}`
+        : `${razorpay} · ${paymentStatus.toLowerCase()}`;
   const placed = `placed ${formatDayTimeIst(order.placed_at)}`;
   const delivered = order.delivered_at
     ? ` · delivered ${formatDayTimeIst(order.delivered_at)}`
@@ -336,11 +368,20 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               <CancelOrderButton
                 orderId={order.id}
                 version={order.version}
-                paid={order.payment_status === 'captured'}
+                paid={
+                  order.payment_status === 'captured' ||
+                  order.payment_status === 'partially_refunded'
+                }
+                wallet={order.wallet_paise > 0 ? (walletOnly ? 'only' : 'part') : null}
+                refunded={order.payment_status === 'refunded'}
               />
             ) : null}
             {payments && refundable > 0 ? (
-              <RefundButton orderId={order.id} refundablePaise={refundable} />
+              <RefundButton
+                orderId={order.id}
+                refundablePaise={refundable}
+                walletPaise={walletRefundable}
+              />
             ) : null}
             {can(session, 'managePicking') &&
             LABEL_STATUSES.includes(order.status as OrderStatus) ? (
@@ -390,6 +431,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     order.payment_status === 'captured' ||
                     order.payment_status === 'partially_refunded'
                   }
+                  wallet={order.wallet_paise > 0 ? (walletOnly ? 'only' : 'part') : null}
                 />
               </div>
             ) : null}
@@ -581,7 +623,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               {order.fulfilment_adjustment_paise > 0 ? (
                 <Kv label="Removed at packing">− {formatInr(order.fulfilment_adjustment_paise)}</Kv>
               ) : null}
-              <Kv label={!cod && paid ? 'Paid online' : 'Payment'}>{paymentText}</Kv>
+              {order.wallet_paise > 0 ? (
+                <Kv label="SAMKRUSHI wallet">{formatInr(order.wallet_paise)}</Kv>
+              ) : null}
+              <Kv label={!cod && paid && !walletOnly ? 'Paid online' : 'Payment'}>{paymentText}</Kv>
             </dl>
           </Card>
 
@@ -619,7 +664,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                   ) : null}
                 </dl>
               ) : (
-                <p className="text-sm text-ink-2">Cash on delivery — no online payment.</p>
+                <p className="text-sm text-ink-2">
+                  {walletOnly
+                    ? 'Paid from the SAMKRUSHI wallet — no online payment.'
+                    : cod
+                      ? 'Cash on delivery — no online payment.'
+                      : 'No online payment.'}
+                </p>
               )}
               <div>
                 <h3 className="text-xs font-semibold text-ink-3 uppercase">Provider events</h3>
@@ -669,9 +720,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         </div>
       ) : null}
 
-      {payments && refundRows.length ? (
+      {payments && (refundRows.length || walletRows.length) ? (
         <div className="mt-4">
-          <Card title="Refunds">
+          <Card
+            title="Refunds"
+            description={
+              walletRows.length
+                ? 'To the card or UPI first; the rest of a refund, and the wallet part of an order not paid, back to the wallet at once'
+                : undefined
+            }
+          >
             <Table caption="Refunds">
               <thead>
                 <tr>
@@ -702,6 +760,24 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                         <RetryRefundButton refundId={r.id} orderId={order.id} />
                       ) : null}
                     </Td>
+                  </tr>
+                ))}
+                {walletRows.map((e) => (
+                  <tr key={e.id} data-testid="wallet-refund">
+                    <Td className="text-xs">
+                      {formatDateTimeIst(e.created_at)}
+                      <span className="block text-ink-3">wallet</span>
+                    </Td>
+                    <Td className="tabular-nums">{formatInr(e.amount_paise)}</Td>
+                    <Td>
+                      <Badge tone="success">
+                        {e.kind === 'order_refund' ? 'In the wallet' : 'Given back'}
+                      </Badge>
+                    </Td>
+                    <Td className="text-xs">
+                      {e.reason ?? 'The order wasn’t paid; its wallet part came back'}
+                    </Td>
+                    <Td />
                   </tr>
                 ))}
               </tbody>

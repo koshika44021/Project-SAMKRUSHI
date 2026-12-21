@@ -17,7 +17,8 @@ import { type RefundSubmission, submitRefund } from '../_shared/refunds.ts';
  * submitted to Razorpay here; once picking has started a request is created
  * for operations. The database decides which, from order.cancellation_policy.
  * A refund that cannot be submitted now stays `requested` and is retried by
- * reconcile-payments.
+ * reconcile-payments. The wallet part of the order comes back at once
+ * (`walletPaise`, decision 106).
  */
 Deno.serve(async (req) => {
   const early = preflight(req);

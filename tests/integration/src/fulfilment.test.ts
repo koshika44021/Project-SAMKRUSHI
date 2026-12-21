@@ -11,7 +11,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type RazorpayMock, startRazorpayMock } from '../../../tools/razorpay-mock/server.ts';
-import { admin, anon, functionUrl, SUPABASE_URL, userClient } from './setup.ts';
+import { admin, anon, functionUrl, SUPABASE_URL, sendTestOtp, userClient } from './setup.ts';
 
 // Phase 7 end to end (ADR-0015): goods receipt → paid order → picking →
 // short pack (stock consumed, shortfall refunded through the provider) →
@@ -205,7 +205,7 @@ beforeAll(async () => {
   );
 
   const signIn = anon();
-  ok(await signIn.auth.signInWithOtp({ phone: CUSTOMER }));
+  await sendTestOtp(signIn, CUSTOMER);
   const verified = ok(
     await signIn.auth.verifyOtp({ phone: CUSTOMER, token: '123456', type: 'sms' }),
   );

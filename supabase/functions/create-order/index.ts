@@ -23,10 +23,13 @@ import { razorpayConfig } from '../_shared/razorpay.ts';
  * Body: checkout request + { quoteId, idempotencyKey, returnUrl }.
  *
  * One transaction (customer JWT) revalidates against the quote, creates the
- * order + snapshots, reserves stock and slot. Then, for online payment, the
+ * order + snapshots, reserves stock and slot, and debits the wallet part when
+ * "Use wallet balance" is ticked (decision 106). Then, for the online part, the
  * Razorpay order is created on the server and a single-use hosted-checkout
- * session is issued. If the provider order cannot be created for a NEW
- * order, the order is cancelled and its holds released (compensation).
+ * session is issued; an order the wallet covers is confirmed already and
+ * returns `none` with `wallet_paid`. If the provider order cannot be created
+ * for a NEW order, the order is cancelled, its holds released and its wallet
+ * part given back (compensation).
  *
  * Retrying with the same idempotency key returns the same order.
  * 409 QUOTE_CHANGED carries the new quote in `error.payload`.
@@ -61,7 +64,9 @@ Deno.serve(async (req) => {
   if (limited) return limited;
 
   const config = request.paymentMethod === 'online' ? razorpayConfig() : null;
-  if (request.paymentMethod === 'online' && !config) {
+  // Without the wallet the whole order is paid online, so refuse before placing it. With the
+  // wallet, whether anything is left to pay online is known only once the order is placed.
+  if (request.paymentMethod === 'online' && !config && !request.useWallet) {
     log('error', 'payment_provider_not_configured', { requestId });
     return jsonError(
       req,
@@ -111,10 +116,26 @@ Deno.serve(async (req) => {
 
   if (order.paymentMethod === 'cod') {
     paymentAction = { type: 'none', reason: 'cod_confirmed' };
+  } else if (order.onlinePaise === 0 && order.walletPaise > 0) {
+    paymentAction = { type: 'none', reason: 'wallet_paid' };
   } else if (order.paymentStatus !== 'pending') {
     paymentAction = { type: 'none', reason: 'already_paid' };
   } else if (order.status !== 'pending_payment') {
     paymentAction = { type: 'none', reason: 'order_closed' };
+  } else if (!config) {
+    log('error', 'payment_provider_not_configured', { requestId });
+    if (outcome === 'created') {
+      await service.rpc('service_cancel_unpaid_order', {
+        p_order_id: order.id,
+        p_reason: 'Payment could not be started',
+      });
+    }
+    return jsonError(
+      req,
+      requestId,
+      'SERVICE_UNAVAILABLE',
+      'Online payment is not available right now. Nothing was charged.',
+    );
   } else {
     const { data: payable, error: payableError } = await caller.client.rpc(
       'customer_payable_order',
@@ -132,7 +153,7 @@ Deno.serve(async (req) => {
       try {
         await ensureProviderOrder(
           service,
-          config!,
+          config,
           payable as {
             orderId: string;
             orderNumber: string;
@@ -173,6 +194,11 @@ Deno.serve(async (req) => {
     }
   }
 
-  log('info', 'create_order', { requestId, outcome, method: order.paymentMethod });
+  log('info', 'create_order', {
+    requestId,
+    outcome,
+    method: order.paymentMethod,
+    wallet: order.walletPaise > 0,
+  });
   return jsonOk(req, requestId, createOrderDataSchema.parse({ outcome, order, paymentAction }));
 });

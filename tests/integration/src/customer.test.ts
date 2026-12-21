@@ -12,7 +12,7 @@ import {
 } from '@samkrushi/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, anon, functionUrl, SUPABASE_URL, userClient } from './setup.ts';
+import { admin, anon, functionUrl, SUPABASE_URL, sendTestOtp, userClient } from './setup.ts';
 
 // Phase 5 customer API end to end (ADR-0013): app config, serviceability,
 // slots, catalog search, phone OTP sign-in (local test numbers only) and
@@ -35,8 +35,7 @@ const address = {
 
 async function signInWithPhone(phone: string): Promise<{ client: SupabaseClient; token: string }> {
   const client = anon();
-  const sent = await client.auth.signInWithOtp({ phone });
-  if (sent.error) throw sent.error;
+  await sendTestOtp(client, phone);
   const verified = await client.auth.verifyOtp({ phone, token: '123456', type: 'sms' });
   if (verified.error || !verified.data.session) throw verified.error ?? new Error('no session');
   return { client, token: verified.data.session.access_token };

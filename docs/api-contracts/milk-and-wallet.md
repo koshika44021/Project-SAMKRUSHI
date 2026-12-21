@@ -49,6 +49,15 @@ super_admin and operations_admin change milk, each change with a reason (at leas
 
 A size's weight for the nutrient values is set with `admin_set_sku_net_weight`, as for piece and bunch sizes (decision 97).
 
+## The wallet at pack checkout (step 6.3 part 3)
+
+The pack checkout endpoints are described in [checkout.md](checkout.md). In short (decision 106):
+
+- `get-checkout-quote` and `create-order` take `useWallet` (false unless sent; the app ticks it when the wallet has money). The quote returns `walletBalancePaise`, `walletPaise` and `onlinePaise`; the hosted page charges `onlinePaise` and shows the wallet line.
+- An order the wallet covers is confirmed and paid at once: `paymentAction` `none` with `wallet_paid`, no online payment, `resume-payment` answers 409.
+- An unpaid order that lapses or is cancelled gives its wallet part back (`payment_returned`). A refund goes to the card or UPI first and the rest to the wallet at once (`order_refund`); `create-refund` returns `walletPaise`, and `refundId` null when everything went to the wallet. `get-order-status` lists both as `walletCredits`; `cancel-order` returns `walletPaise`.
+- Ledger entries that come from a refund or a return carry an idempotency key (the refund's key, or `returned:<order id>`), so a retry never credits twice.
+
 ## Wallet (staff RPCs, step 6.1)
 
 | RPC                                                                                                                        | Roles          | Result                                                                                                                                |

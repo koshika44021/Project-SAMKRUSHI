@@ -12,7 +12,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type RazorpayMock, startRazorpayMock } from '../../../tools/razorpay-mock/server.ts';
-import { admin, anon, functionUrl, SUPABASE_URL, userClient } from './setup.ts';
+import { admin, anon, functionUrl, SUPABASE_URL, sendTestOtp, userClient } from './setup.ts';
 
 // Phase 6 end to end (ADR-0014): quote → create-order (idempotent, atomic
 // reservation) → hosted session → provider payment (tools/razorpay-mock) →
@@ -139,8 +139,7 @@ async function openSession(url: string) {
 
 async function signInWithPhone(phone: string) {
   const client = anon();
-  const sent = await client.auth.signInWithOtp({ phone });
-  if (sent.error) throw sent.error;
+  await sendTestOtp(client, phone);
   const verified = await client.auth.verifyOtp({ phone, token: '123456', type: 'sms' });
   if (verified.error || !verified.data.session) throw verified.error ?? new Error('no session');
   return { client, token: verified.data.session.access_token };

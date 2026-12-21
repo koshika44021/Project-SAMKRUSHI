@@ -16,7 +16,10 @@ import { type RefundSubmission, submitRefund } from '../_shared/refunds.ts';
  * idempotencyKey } to request + submit. Finance/super may do both;
  * operations may submit only the refund their cancellation created (checked
  * in the database). The database bounds the amount (captured − prior
- * refunds); submission is duplicate-safe (see _shared/refunds.ts).
+ * refunds, plus the wallet part left); submission is duplicate-safe (see
+ * _shared/refunds.ts). A refund of an order paid partly from the wallet goes
+ * to the card or UPI first and the rest to the wallet at once (decision 106);
+ * when it all went to the wallet there is nothing to submit (`refundId` null).
  */
 Deno.serve(async (req) => {
   const early = preflight(req);
@@ -41,6 +44,7 @@ Deno.serve(async (req) => {
     return jsonError(req, requestId, 'SERVICE_UNAVAILABLE', 'Refunds are not available right now.');
 
   let refundId: string;
+  let walletPaise = 0;
   if ('refundId' in body.data) {
     refundId = body.data.refundId;
   } else {
@@ -61,7 +65,18 @@ Deno.serve(async (req) => {
         mapped.field ? [{ field: mapped.field, message: mapped.message }] : undefined,
       );
     }
-    refundId = (data as { refundId: string }).refundId;
+    const requested = data as { refundId: string | null; walletPaise?: number };
+    walletPaise = requested.walletPaise ?? 0;
+    // Everything went back to the wallet (decision 106): nothing to submit to Razorpay.
+    if (!requested.refundId) {
+      log('info', 'create_refund', { requestId, status: null, wallet: walletPaise > 0 });
+      return jsonOk(
+        req,
+        requestId,
+        createRefundDataSchema.parse({ refundId: null, status: null, walletPaise }),
+      );
+    }
+    refundId = requested.refundId;
   }
 
   // Role re-check (and current state) for the submission.
@@ -80,8 +95,8 @@ Deno.serve(async (req) => {
       submission as RefundSubmission,
       requestId,
     );
-    log('info', 'create_refund', { requestId, status });
-    return jsonOk(req, requestId, createRefundDataSchema.parse({ refundId, status }));
+    log('info', 'create_refund', { requestId, status, wallet: walletPaise > 0 });
+    return jsonOk(req, requestId, createRefundDataSchema.parse({ refundId, status, walletPaise }));
   } catch {
     log('error', 'create_refund_failed', { requestId });
     return jsonError(

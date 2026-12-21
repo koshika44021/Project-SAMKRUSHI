@@ -14,10 +14,13 @@ function functionsUrl(): string {
   ).replace(/\/$/, '');
 }
 
-/** Calls create-refund as the signed-in staff member. */
+/**
+ * Calls create-refund as the signed-in staff member. `refundId` and `status` are the Razorpay
+ * part; when a new refund went only to the customer's wallet they are null (decision 106).
+ */
 export async function callCreateRefund(
   body: unknown,
-): Promise<ActionResult<{ refundId: string; status: string }>> {
+): Promise<ActionResult<{ refundId: string | null; status: string | null; walletPaise: number }>> {
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getSession();
   const token = auth.session?.access_token;
