@@ -189,11 +189,13 @@ function Summary({ session }: { session: Extract<CheckoutSessionView, { state: '
 /**
  * A milk booking's summary in the same card (ADR-0022 §4): "Fresh cow milk · 29 days · 31 bottles
  * · Sat, 19 Dec – Mon, 18 Jan", then the milk total, the wallet part and the free delivery, as the
- * app's milk payment shows them (design m2-app 22).
+ * app's milk payment shows them (design m2-app 22). A change to another size also shows the part
+ * the day's booked milk already paid (ADR-0022 §5).
  */
 function MilkSummary({ session }: { session: Extract<CheckoutSessionView, { state: 'ready' }> }) {
   const { productName, firstDate, lastDate, daysCount, bottlesCount, subtotalPaise } = session;
   const walletPaise = session.walletPaise ?? 0;
+  const creditPaise = session.creditPaise ?? 0;
   const line = [
     productName ?? null,
     daysCount !== undefined ? `${daysCount} ${daysCount === 1 ? 'day' : 'days'}` : null,
@@ -208,6 +210,7 @@ function MilkSummary({ session }: { session: Extract<CheckoutSessionView, { stat
   ].filter(Boolean);
   const rows: [string, string][] = [];
   if (subtotalPaise !== undefined) rows.push(['Milk', formatInr(subtotalPaise)]);
+  if (creditPaise > 0) rows.push(['Already paid', `− ${formatInr(creditPaise)}`]);
   if (walletPaise > 0) rows.push(['Wallet', `− ${formatInr(walletPaise)}`]);
   rows.push(['Delivery', 'Free']);
   return (

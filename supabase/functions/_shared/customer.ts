@@ -48,6 +48,10 @@ const SAFE_MESSAGES: Record<string, string> = {
   'booking not found': 'Milk booking not found.',
   milk_limit_reached: 'A day just sold out. Review your booking and try again.',
   wallet_insufficient: 'Your wallet balance changed. Review the payment again.',
+  // Changing and cancelling paid milk days (ADR-0022 §5).
+  milk_day_closed: 'This day can no longer be changed.',
+  milk_change_pending: 'The last change to this day is waiting for its payment.',
+  'milk day not found': 'This day has no paid milk of this size.',
 };
 
 /** Maps a PostgREST error to an envelope code + safe message (+ field). */

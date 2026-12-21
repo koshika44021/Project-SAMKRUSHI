@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMilkCatalog,
+  cancelMilkDayDataSchema,
+  changeMilkDayDataSchema,
+  changeMilkDayRequestSchema,
   isMilkBaseUnit,
+  MILK_CHANGE_ISSUE_MESSAGES,
+  MILK_CHANGE_ISSUE_TYPES,
   type MilkAvailability,
   milkBookedPercent,
   milkCatalogDataSchema,
+  milkChangeQuoteChangedPayloadSchema,
+  milkChangeQuoteSchema,
+  milkDayChangeRequestSchema,
   milkSizeAddSchema,
   milkSizeLabel,
   milkSizeUpdateSchema,
@@ -188,5 +196,168 @@ describe('Milk › Products & limits forms', () => {
     expect(milkSizeUpdateSchema.safeParse(edit).success).toBe(true);
     expect(milkSizeUpdateSchema.safeParse({ ...edit, expectedVersion: 0 }).success).toBe(false);
     expect(milkSizeUpdateSchema.safeParse({ ...edit, pricePaise: 36.5 }).success).toBe(false);
+  });
+});
+
+describe('changing and cancelling a paid day (ADR-0022 §5, decisions 107, 109)', () => {
+  const line = { productId: PRODUCT, date: '2026-12-22', skuId: SKU_1000, bottles: 2 };
+
+  it('changes one line to a number of bottles of the same size or another', () => {
+    expect(milkDayChangeRequestSchema.safeParse(line).success).toBe(true);
+    expect(
+      milkDayChangeRequestSchema.safeParse({ ...line, newSkuId: SKU_500, useWallet: false })
+        .success,
+    ).toBe(true);
+    // A skip is cancel-milk-day, not 0 bottles.
+    expect(milkDayChangeRequestSchema.safeParse({ ...line, bottles: 0 }).success).toBe(false);
+    expect(milkDayChangeRequestSchema.safeParse({ ...line, bottles: 1000 }).success).toBe(false);
+    expect(milkDayChangeRequestSchema.safeParse({ ...line, bottles: 1.5 }).success).toBe(false);
+    expect(milkDayChangeRequestSchema.safeParse({ ...line, date: '2026-02-30' }).success).toBe(
+      false,
+    );
+  });
+
+  it('sends back the difference the quote showed, with a key and a return link', () => {
+    const change = {
+      ...line,
+      expectedDifferencePaise: -6400,
+      idempotencyKey: 'milk-change-0001-abcd',
+      returnUrl: 'samkrushi://checkout/return',
+    };
+    expect(changeMilkDayRequestSchema.safeParse(change).success).toBe(true);
+    expect(
+      changeMilkDayRequestSchema.safeParse({ ...change, expectedDifferencePaise: 6.4 }).success,
+    ).toBe(false);
+    const withoutDifference: Record<string, unknown> = { ...change };
+    delete withoutDifference.expectedDifferencePaise;
+    expect(changeMilkDayRequestSchema.safeParse(withoutDifference).success).toBe(false);
+    expect(
+      changeMilkDayRequestSchema.safeParse({ ...change, idempotencyKey: 'short' }).success,
+    ).toBe(false);
+  });
+
+  const quote = {
+    productId: PRODUCT,
+    date: '2026-12-22',
+    cutoffAt: '2026-12-21T18:30:00+00:00',
+    from: { skuId: SKU_1000, sizeLabel: '1 L', bottles: 2, amountPaise: 12800 },
+    to: {
+      skuId: SKU_1000,
+      sizeLabel: '1 L',
+      volumeMl: 1000,
+      bottles: 1,
+      unitPricePaise: 7000,
+      amountPaise: 6400,
+    },
+    payablePaise: 0,
+    creditPaise: 6400,
+    differencePaise: -6400,
+    walletBalancePaise: 0,
+    useWallet: true,
+    walletPaise: 0,
+    onlinePaise: 0,
+    issues: [],
+    canChange: true,
+  };
+
+  it('reads a credit as a negative difference', () => {
+    expect(milkChangeQuoteSchema.parse(quote).differencePaise).toBe(-6400);
+    const missing = {
+      ...quote,
+      from: null,
+      to: null,
+      creditPaise: 0,
+      differencePaise: 0,
+      issues: [{ type: 'day_not_found' }],
+      canChange: false,
+    };
+    expect(
+      milkChangeQuoteChangedPayloadSchema.parse({ reason: 'issues', quote: missing }).quote.issues,
+    ).toEqual([{ type: 'day_not_found' }]);
+    expect(
+      milkChangeQuoteSchema.safeParse({ ...quote, issues: [{ type: 'expired' }] }).success,
+    ).toBe(false);
+  });
+
+  it('has the words for every issue', () => {
+    for (const type of MILK_CHANGE_ISSUE_TYPES)
+      expect(MILK_CHANGE_ISSUE_MESSAGES[type]).toBeTruthy();
+  });
+
+  it('opens the hosted page only while a change waits for its online part', () => {
+    const change = {
+      id: '00000000-0000-4000-8000-00000000c001',
+      status: 'pending_payment',
+      productId: PRODUCT,
+      date: '2026-12-22',
+      from: { skuId: SKU_1000, bottles: 1, amountPaise: 6400 },
+      to: { skuId: SKU_1000, bottles: 2, amountPaise: 13400 },
+      payablePaise: 7000,
+      creditPaise: 0,
+      walletPaise: 2000,
+      onlinePaise: 5000,
+      bookingId: '00000000-0000-4000-8000-00000000b001',
+      bookingNumber: 'SAM-MLK-000042',
+      holdExpiresAt: '2026-12-21T11:15:00+00:00',
+      createdAt: '2026-12-21T11:00:00+00:00',
+      appliedAt: null,
+      cancelledAt: null,
+    };
+    const pending = changeMilkDayDataSchema.parse({
+      outcome: 'pending_payment',
+      change,
+      paymentAction: {
+        type: 'hosted_checkout',
+        url: 'https://pay.example/pay/abc',
+        expiresAt: '2026-12-21T11:10:00+00:00',
+      },
+    });
+    expect(pending.paymentAction?.type).toBe('hosted_checkout');
+    const fewer = changeMilkDayDataSchema.parse({
+      outcome: 'applied',
+      change: {
+        ...change,
+        status: 'applied',
+        payablePaise: 0,
+        creditPaise: 6400,
+        walletPaise: 0,
+        onlinePaise: 0,
+        bookingId: null,
+        bookingNumber: null,
+        holdExpiresAt: null,
+        appliedAt: '2026-12-21T11:00:00+00:00',
+      },
+      paymentAction: null,
+    });
+    expect(fewer.change.bookingId).toBeNull();
+  });
+
+  it('cancels a day once and answers already_cancelled after', () => {
+    expect(
+      cancelMilkDayDataSchema.parse({
+        outcome: 'cancelled',
+        date: '2026-12-22',
+        skuId: SKU_1000,
+        bottles: 2,
+        creditedPaise: 12800,
+        balancePaise: 12800,
+      }).outcome,
+    ).toBe('cancelled');
+    expect(
+      cancelMilkDayDataSchema.safeParse({
+        outcome: 'already_cancelled',
+        date: '2026-12-22',
+        skuId: SKU_1000,
+        balancePaise: 12800,
+      }).success,
+    ).toBe(true);
+    expect(
+      cancelMilkDayDataSchema.safeParse({
+        outcome: 'cancelled',
+        date: '2026-12-22',
+        skuId: SKU_1000,
+        balancePaise: 0,
+      }).success,
+    ).toBe(false);
   });
 });

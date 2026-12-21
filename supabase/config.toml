@@ -500,6 +500,22 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+# M2-6 changes of paid milk days (ADR-0022 §5): customer functions, as above.
+[functions.get-milk-change-quote]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.change-milk-day]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.cancel-milk-day]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 [functions.health]
 enabled = true
 verify_jwt = false

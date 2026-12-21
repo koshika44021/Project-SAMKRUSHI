@@ -1,6 +1,6 @@
--- M2-6 step 6.4 part 1 (ADR-0022 §5, §10; decisions 74, 75, 107, 108, 109): cancelling and
--- changing paid milk days, the change booking that pays for more milk, the milk notifications
--- and the midnight list. DEV synthetic data.
+-- M2-6 step 6.4 (ADR-0022 §5, §10; decisions 74, 75, 107, 108, 109): cancelling and changing
+-- paid milk days, the change booking that pays for more milk and its summary, the milk
+-- notifications and the midnight list. DEV synthetic data.
 begin;
 \ir _helpers.psql
 select * from no_plan();
@@ -262,6 +262,16 @@ select results_eq(
   $$select status::text, subtotal_paise, credit_paise, online_paise from public.milk_bookings where id = tests.uid('cb7')$$,
   $$values ('pending_payment', 6400::bigint, 3400::bigint, 3000::bigint)$$,
   'the old milk pays ₹34 of the new; ₹30 is paid online');
+-- Part 2 (20261221170000): the summary the API and the hosted page read names the kind and the credit.
+select results_eq(
+  $$select s ->> 'kind', (s ->> 'creditPaise')::bigint,
+           (s ->> 'walletPaise')::bigint + (s ->> 'onlinePaise')::bigint + (s ->> 'creditPaise')::bigint
+             = (s ->> 'totalPaise')::bigint
+      from (values (1, private.milk_booking_summary(tests.uid('cb7'))),
+                   (2, private.milk_booking_summary((tests.ctx('b1') #>> '{booking,id}')::uuid))) x (n, s)
+     order by n$$,
+  $$values ('change', 3400::bigint, true), ('booking', 0::bigint, true)$$,
+  'a booking''s summary names a change booking and the part its old milk pays');
 select results_eq($$select tests.booked('500', 7), tests.booked('1000', 7)$$, $$values (1, 1)$$,
   'both sizes are held until the payment');
 update public.milk_bookings set hold_expires_at = now() - interval '1 second' where id = tests.uid('cb7');

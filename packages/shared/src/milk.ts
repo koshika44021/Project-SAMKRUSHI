@@ -7,7 +7,7 @@ import {
   returnUrlSchema,
 } from './checkout.ts';
 import { reasonSchema } from './farmer.ts';
-import { nonNegativePaiseSchema } from './money.ts';
+import { nonNegativePaiseSchema, paiseSchema } from './money.ts';
 import {
   type NutritionSourceRow,
   productNutritionFromRow,
@@ -385,6 +385,8 @@ export const milkQuoteSchema = z.object({
 export type MilkQuote = z.infer<typeof milkQuoteSchema>;
 
 export const MILK_BOOKING_STATUSES = ['pending_payment', 'confirmed', 'cancelled'] as const;
+/** A change booking pays for more milk on one paid day (ADR-0022 §5). */
+export const MILK_BOOKING_KINDS = ['booking', 'change'] as const;
 export const MILK_DAY_STATUSES = [
   'booked',
   'cancelled',
@@ -399,6 +401,7 @@ export const milkBookingSummarySchema = z.object({
   id: z.uuid(),
   bookingNumber: z.string(),
   status: z.enum(MILK_BOOKING_STATUSES),
+  kind: z.enum(MILK_BOOKING_KINDS),
   productId: z.uuid(),
   productName: z.string(),
   imageKey: z.string().nullable(),
@@ -417,6 +420,11 @@ export const milkBookingSummarySchema = z.object({
   totalPaise: nonNegativePaiseSchema,
   walletPaise: nonNegativePaiseSchema,
   onlinePaise: nonNegativePaiseSchema,
+  /**
+   * A change booking to another size: the part the milk it replaces pays (decision 109), so
+   * wallet + online + credit = total. 0 for other bookings.
+   */
+  creditPaise: nonNegativePaiseSchema,
   /** The online payment's status, or not_required when the wallet paid it all. */
   paymentStatus: z.union([paymentStatusSchema, z.literal('not_required')]),
   holdExpiresAt: z.string().nullable(),
@@ -473,7 +481,12 @@ export const resumeMilkPaymentDataSchema = z.object({
   paymentAction: paymentActionSchema,
 });
 
-/** My milk (design m2-app 23): the customer's days from every booking (`customer_milk_days`). */
+/**
+ * My milk (design m2-app 23): the customer's days from every booking (`customer_milk_days`). A
+ * change waiting for its payment lists its added row with `bookingStatus` `pending_payment`, as a
+ * booking waiting for payment does; once a change to another size is paid, the old rows are
+ * `cancelled`.
+ */
 export const myMilkDataSchema = z.object({
   businessDate: businessDateSchema,
   days: z.array(
@@ -495,3 +508,183 @@ export const myMilkDataSchema = z.object({
   ),
 });
 export type MyMilkData = z.infer<typeof myMilkDataSchema>;
+
+// ------------------------------------------- changing and cancelling a paid day
+/**
+ * `get-milk-change-quote` and `change-milk-day` (ADR-0022 §5; decisions 107, 109): a paid day's
+ * milk of one size (the line) becomes a number of bottles of the same or another size before the
+ * day's cutoff. Cancelling the day is `cancel-milk-day`.
+ */
+export const milkDayChangeRequestSchema = z.object({
+  productId: z.uuid(),
+  date: businessDateSchema,
+  /** The size booked on the day. */
+  skuId: z.uuid(),
+  /** The size wanted; the same size when left out. */
+  newSkuId: z.uuid().optional(),
+  bottles: z.int().min(1).max(999),
+  /** Pay for more milk from the wallet first (decision 106); true when left out. */
+  useWallet: z.boolean().optional(),
+});
+export type MilkDayChangeRequest = z.infer<typeof milkDayChangeRequestSchema>;
+
+export const MILK_CHANGE_ISSUE_TYPES = [
+  'date_closed',
+  'day_not_found',
+  'change_pending',
+  'unchanged',
+  'size_unavailable',
+  'quantity_invalid_step',
+  'quantity_above_max',
+  'sold_out',
+] as const;
+export const milkChangeIssueSchema = z.object({
+  type: z.enum(MILK_CHANGE_ISSUE_TYPES),
+  /** date_closed: when the day closed. */
+  cutoffAt: z.string().optional(),
+  minBottles: z.int().optional(),
+  stepBottles: z.int().optional(),
+  /** quantity_above_max: the most bottles of the size this day can still have. */
+  maxBottles: z.int().optional(),
+  bottlesLeft: z.int().optional(),
+});
+export type MilkChangeIssue = z.infer<typeof milkChangeIssueSchema>;
+
+/** What the app says for each change issue (the server decides; these are the words). */
+export const MILK_CHANGE_ISSUE_MESSAGES: Record<(typeof MILK_CHANGE_ISSUE_TYPES)[number], string> =
+  {
+    date_closed: 'This day can no longer be changed.',
+    day_not_found: 'This day has no paid milk of this size.',
+    change_pending: 'The last change to this day is waiting for its payment.',
+    unchanged: 'Choose another size or number of bottles.',
+    size_unavailable: MILK_ISSUE_MESSAGES.size_unavailable,
+    quantity_invalid_step: MILK_ISSUE_MESSAGES.quantity_invalid_step,
+    quantity_above_max: MILK_ISSUE_MESSAGES.quantity_above_max,
+    sold_out: MILK_ISSUE_MESSAGES.sold_out,
+  };
+
+/** What a change costs. Stateless: nothing is held until change-milk-day. */
+export const milkChangeQuoteSchema = z.object({
+  productId: z.uuid(),
+  date: businessDateSchema,
+  /** When the day closes: 00:00 IST at its start (decision 74). */
+  cutoffAt: z.string(),
+  /** The day's paid milk of the size now; null when it has none. */
+  from: z
+    .object({
+      skuId: z.uuid(),
+      sizeLabel: z.string(),
+      bottles: z.int().min(1),
+      amountPaise: nonNegativePaiseSchema,
+    })
+    .nullable(),
+  /** The milk after the change; null when the new size isn't one of the product's. */
+  to: z
+    .object({
+      skuId: z.uuid(),
+      sizeLabel: z.string(),
+      volumeMl: z.int().min(1),
+      bottles: z.int().min(1),
+      /** The size's price today, which added bottles and a new size cost (decision 109). */
+      unitPricePaise: nonNegativePaiseSchema,
+      amountPaise: nonNegativePaiseSchema,
+    })
+    .nullable(),
+  /** More milk: paid at once, from the wallet first and online for the rest (decision 107). */
+  payablePaise: nonNegativePaiseSchema,
+  /** Less milk: credited to the wallet at once. */
+  creditPaise: nonNegativePaiseSchema,
+  /** payablePaise − creditPaise; change-milk-day takes it back as `expectedDifferencePaise`. */
+  differencePaise: paiseSchema,
+  walletBalancePaise: nonNegativePaiseSchema,
+  useWallet: z.boolean(),
+  walletPaise: nonNegativePaiseSchema,
+  onlinePaise: nonNegativePaiseSchema,
+  issues: z.array(milkChangeIssueSchema),
+  canChange: z.boolean(),
+});
+export type MilkChangeQuote = z.infer<typeof milkChangeQuoteSchema>;
+
+export const changeMilkDayRequestSchema = milkDayChangeRequestSchema.extend({
+  /** The quote's `differencePaise` the app showed: a different result answers QUOTE_CHANGED. */
+  expectedDifferencePaise: paiseSchema.min(-100_000_000).max(100_000_000),
+  idempotencyKey: idempotencyKeySchema,
+  /** Where the hosted page returns when more milk is paid online. */
+  returnUrl: returnUrlSchema,
+});
+export type ChangeMilkDayRequest = z.infer<typeof changeMilkDayRequestSchema>;
+
+export const MILK_DAY_CHANGE_STATUSES = ['applied', 'pending_payment', 'cancelled'] as const;
+
+/** A change of a paid day (`milk_day_changes`). */
+export const milkDayChangeSchema = z.object({
+  id: z.uuid(),
+  /**
+   * applied; pending_payment until the change booking's online part is paid (the day keeps its
+   * old milk until then); cancelled when that payment wasn't made in time.
+   */
+  status: z.enum(MILK_DAY_CHANGE_STATUSES),
+  productId: z.uuid(),
+  date: businessDateSchema,
+  from: z.object({ skuId: z.uuid(), bottles: z.int().min(1), amountPaise: nonNegativePaiseSchema }),
+  to: z.object({ skuId: z.uuid(), bottles: z.int().min(1), amountPaise: nonNegativePaiseSchema }),
+  payablePaise: nonNegativePaiseSchema,
+  /** Credited to the wallet. */
+  creditPaise: nonNegativePaiseSchema,
+  /** The payable part paid from the wallet, and the part paid online. */
+  walletPaise: nonNegativePaiseSchema,
+  onlinePaise: nonNegativePaiseSchema,
+  /** The change booking (SAM-MLK-…) of the new milk; null for fewer bottles of the same size. */
+  bookingId: z.uuid().nullable(),
+  bookingNumber: z.string().nullable(),
+  holdExpiresAt: z.string().nullable(),
+  createdAt: z.string(),
+  appliedAt: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+});
+export type MilkDayChange = z.infer<typeof milkDayChangeSchema>;
+
+export const changeMilkDayDataSchema = z.object({
+  /**
+   * applied: done (credited, or paid from the wallet); pending_payment: the rest is paid online;
+   * existing: the same idempotency key again (see `change.status`).
+   */
+  outcome: z.enum(['applied', 'pending_payment', 'existing']),
+  change: milkDayChangeSchema,
+  /** The hosted page while the change waits for its online part; null when nothing is paid online. */
+  paymentAction: paymentActionSchema.nullable(),
+});
+export type ChangeMilkDayData = z.infer<typeof changeMilkDayDataSchema>;
+
+/** QUOTE_CHANGED payload of change-milk-day. */
+export const milkChangeQuoteChangedPayloadSchema = z.object({
+  reason: z.enum(['changed', 'issues']),
+  quote: milkChangeQuoteSchema,
+});
+
+/** `cancel-milk-day` (design m2-app 24): the day's milk of one size, its amount to the wallet. */
+export const cancelMilkDayRequestSchema = z.object({
+  productId: z.uuid(),
+  date: businessDateSchema,
+  skuId: z.uuid(),
+});
+export type CancelMilkDayRequest = z.infer<typeof cancelMilkDayRequestSchema>;
+
+export const cancelMilkDayDataSchema = z.discriminatedUnion('outcome', [
+  z.object({
+    outcome: z.literal('cancelled'),
+    date: businessDateSchema,
+    skuId: z.uuid(),
+    bottles: z.int().min(1),
+    /** Credited to the wallet at once (decision 75). */
+    creditedPaise: nonNegativePaiseSchema,
+    balancePaise: nonNegativePaiseSchema,
+  }),
+  z.object({
+    outcome: z.literal('already_cancelled'),
+    date: businessDateSchema,
+    skuId: z.uuid(),
+    balancePaise: nonNegativePaiseSchema,
+  }),
+]);
+export type CancelMilkDayData = z.infer<typeof cancelMilkDayDataSchema>;

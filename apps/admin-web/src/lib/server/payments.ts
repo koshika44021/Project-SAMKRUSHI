@@ -73,6 +73,11 @@ export type CheckoutSessionView =
        * 20261221120000, for an order; `amountPaise` is the online rest.
        */
       walletPaise?: number;
+      /**
+       * A milk change to another size (migration 20261221170000): the part the day's booked milk
+       * pays (decision 109), so milk − credit − wallet = `amountPaise`.
+       */
+      creditPaise?: number;
     }
   | {
       state: 'invalid' | 'used' | 'expired' | 'paid_or_closed' | 'unavailable';

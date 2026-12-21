@@ -82,6 +82,11 @@ Milk products and daily limits; bookings by the day, paid upfront; changes and c
   - **Locks:** the wallet row, then the sizes and date (`private.lock_milk_days`), then the rows. `private.release_milk_booking` now takes the wallet row first too.
   - **Wallet entries** name the milk day (`wallet_entries.milk_booking_day_id`; `private.wallet_post` gains the parameter again, callers unchanged).
   - **The midnight list:** `private.close_milk_bookings(date)` runs at 00:05 IST (cron `35 18 * * *`), after the expiry job has settled the holds that ended at midnight, and writes `milk_day_totals` (bottles and days per date, size and zone of confirmed rows); a run again rewrites the date. The Milk page roles read it.
+- **Built in step 6.4 part 2** (2026-12-21; migration `20261221170000_milk_change_api.sql`; integration `milk-day-change.test.ts`; contracts in `docs/api-contracts/milk-and-wallet.md`):
+  - **Edge Functions** (customer JWT): `get-milk-change-quote` (bucket `quote`), `change-milk-day` and `cancel-milk-day` (bucket `createOrder`). `change-milk-day` answers 409 `QUOTE_CHANGED` with `{ reason, quote }` when the server's difference isn't the one the app showed. For a change booking with an online part it creates the Razorpay order and a hosted-checkout session, as `create-milk-booking` does; when the payment can't start, a new change booking is released (the bottles and the wallet part come back, the change is cancelled). `paymentAction` is null when nothing is paid online. A change waiting for payment is paid again through `resume-milk-payment` with its `bookingId`.
+  - **What the API shows of a change booking:** a booking's summary names its `kind` and `creditPaise` (the part the replaced milk pays), and the hosted page shows that part as "Already paid", so milk − already paid − wallet = the amount charged online.
+  - **My milk** (`customer_milk_days`) is unchanged: a change waiting for payment lists its added row with `bookingStatus` `pending_payment`, as a booking waiting for payment does, and once a size change is paid the old rows are `cancelled`. Step 6.7 builds the screen on these rows.
+  - Safe messages for `milk_day_closed`, `milk_change_pending` and `milk day not found` in `_shared/customer.ts`.
 
 ### 6. Wallet
 
